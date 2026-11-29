@@ -1,0 +1,128 @@
+import { supabase } from "../../../lib/supabase/client";
+
+export const PLATFORM_SETTING_KEYS = {
+  defaultCommissionRate: "default_commission_rate",
+  baseDeliveryFee: "default_delivery_base_fee",
+  perKmRate: "default_delivery_rate_per_km",
+  driverTimeoutMinutes: "driver_acceptance_timeout_minutes",
+} as const;
+
+export type PlatformSettingField = keyof typeof PLATFORM_SETTING_KEYS;
+
+export interface PlatformSettings {
+  defaultCommissionRate: number;
+  baseDeliveryFee: number;
+  perKmRate: number;
+  driverTimeoutMinutes: number;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+const DEFAULTS: PlatformSettings = {
+  defaultCommissionRate: 0,
+  baseDeliveryFee: 0,
+  perKmRate: 0,
+  driverTimeoutMinutes: 0,
+  updatedAt: null,
+  updatedBy: null,
+};
+
+export async function getPlatformSettings(): Promise<{
+  data: PlatformSettings;
+  error: any;
+}> {
+  try {
+    const { data, error } = await supabase
+      .from("app_settings")
+      .select("key, value, updated_at, updated_by")
+      .in("key", Object.values(PLATFORM_SETTING_KEYS));
+
+    if (error || !data) {
+      return { data: DEFAULTS, error: error || new Error("no data") };
+    }
+
+    const result: PlatformSettings = { ...DEFAULTS };
+    let latest: { updated_at: string | null; updated_by: string | null } | null = null;
+
+    for (const row of data) {
+      // القيمة رقم JSON؛ ونقبل النص الرقمي القديم أيضاً
+      const num = Number(row.value);
+      switch (row.key) {
+        case PLATFORM_SETTING_KEYS.defaultCommissionRate:
+          result.defaultCommissionRate = num;
+          break;
+        case PLATFORM_SETTING_KEYS.baseDeliveryFee:
+          result.baseDeliveryFee = num;
+          break;
+        case PLATFORM_SETTING_KEYS.perKmRate:
+          result.perKmRate = num;
+          break;
+        case PLATFORM_SETTING_KEYS.driverTimeoutMinutes:
+          result.driverTimeoutMinutes = num;
+          break;
+      }
+      if (
+        row.updated_at &&
+        (!latest?.updated_at || new Date(row.updated_at) > new Date(latest.updated_at))
+      ) {
+        latest = { updated_at: row.updated_at, updated_by: row.updated_by ?? null };
+      }
+    }
+
+    result.updatedAt = latest?.updated_at ?? null;
+    result.updatedBy = latest?.updated_by ?? null;
+    return { data: result, error: null };
+  } catch (err) {
+    return { data: DEFAULTS, error: err };
+  }
+}
+
+export async function getUserFullName(userId: string | null): Promise<string | null> {
+  if (!userId) return null;
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("full_name")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) return null;
+  return data?.full_name ?? null;
+}
+
+export interface FailedSetting {
+  field: PlatformSettingField;
+  error: any;
+}
+
+/**
+ * يحدّث المفاتيح التي تغيّرت فقط عبر update ولا ينشئ مفاتيح جديدة.
+ * القيم تُرسل أرقاماً كما هي لأن create_order_from_cart يقرأها بـ value::numeric.
+ */
+export async function updatePlatformSettings(
+  changes: Partial<Record<PlatformSettingField, number>>,
+  userId: string | null
+): Promise<FailedSetting[]> {
+  const fields = Object.keys(changes) as PlatformSettingField[];
+
+  const results = await Promise.all(
+    fields.map(async (field) => {
+      const { data, error } = await supabase
+        .from("app_settings")
+        .update({
+          value: changes[field] as number,
+          updated_at: new Date().toISOString(),
+          updated_by: userId,
+        })
+        .eq("key", PLATFORM_SETTING_KEYS[field])
+        .select("key");
+
+      if (error) return { field, error } as FailedSetting;
+      if (!data || data.length === 0) {
+        // لا صف مُحدَّث: غالباً رفض RLS بصمت أو مفتاح غير موجود
+        return { field, error: { code: "42501", message: "no row updated" } } as FailedSetting;
+      }
+      return null;
+    })
+  );
+
+  return results.filter((r): r is FailedSetting => r !== null);
+}

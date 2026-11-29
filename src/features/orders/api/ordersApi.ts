@@ -1,0 +1,359 @@
+import { supabase } from "../../../lib/supabase/client";
+import { AppError } from "../../../lib/http/appError";
+import type {
+  Order,
+  OrderStatus,
+  OrderArchiveFilters,
+  PaginatedOrdersResponse,
+  UpdateOrderStatusPayload,
+  AssignDriverPayload,
+} from "../types";
+import { mapOrderRpcError } from "./errors";
+
+export interface AvailableDriver {
+  id: string;
+  full_name: string;
+  phone: string;
+  avatar_url: string | null;
+  is_online: boolean;
+  vehicle_type: string | null;
+  plate_number: string | null;
+}
+
+export const LIVE_STATUSES: OrderStatus[] = [
+  "pending",
+  "accepted",
+  "preparing",
+  "ready_for_pickup",
+  "out_for_delivery",
+];
+
+export const ARCHIVE_STATUSES: OrderStatus[] = [
+  "delivered",
+  "cancelled",
+  "rejected",
+  "no_driver_found",
+];
+
+export const ORDER_SELECT = `
+  *,
+  restaurant:restaurants(id, restaurant_name, address, phone, logo_url),
+  driver:profiles!orders_driver_id_fkey(id, full_name, phone, avatar_url),
+  address:user_addresses(id, label, address, city, latitude, longitude),
+  items:order_items(id, menu_item_id, item_name, item_image_url, quantity, unit_price, total_price),
+  history:order_status_history(id, status, changed_by, changed_at, actor:profiles!order_status_history_changed_by_fkey(full_name, role))
+`;
+
+const toNumberOrNull = (v: any): number | null =>
+  v === null || v === undefined || v === "" ? null : Number(v);
+
+/**
+ * Maps Supabase order record and relations to application Order type
+ */
+export function mapRowToOrder(row: any): Order {
+  return {
+    id: String(row.id),
+    order_number: row.order_number || `ORD-${String(row.id).slice(0, 8)}`,
+    user_id: String(row.user_id || ""),
+    restaurant_id: String(row.restaurant_id || ""),
+    driver_id: row.driver_id ? String(row.driver_id) : null,
+    address_id: String(row.address_id || ""),
+    coupon_id: row.coupon_id ? String(row.coupon_id) : null,
+
+    subtotal_amount: Number(row.subtotal_amount || 0),
+    platform_commission_amount: Number(row.platform_commission_amount || 0),
+    delivery_base_fee: Number(row.delivery_base_fee || 0),
+    delivery_distance_km: row.delivery_distance_km ? Number(row.delivery_distance_km) : null,
+    delivery_rate_per_km: Number(row.delivery_rate_per_km || 0),
+    delivery_fee_amount: Number(row.delivery_fee_amount || 0),
+    discount_amount: Number(row.discount_amount || 0),
+    total_amount: Number(row.total_amount || 0),
+
+    payment_method: row.payment_method || "cash_on_delivery",
+    payment_status: row.payment_status || "pending",
+    status: (row.status as OrderStatus) || "pending",
+
+    note: row.note || null,
+    driver_accept_deadline: row.driver_accept_deadline || null,
+    estimated_prep_time_minutes: toNumberOrNull(row.estimated_prep_time_minutes),
+    created_at: row.created_at || new Date().toISOString(),
+    updated_at: row.updated_at || new Date().toISOString(),
+
+    restaurant: row.restaurant
+      ? {
+          id: String(row.restaurant.id),
+          restaurant_name: row.restaurant.restaurant_name || "مطعم مسجل",
+          phone: row.restaurant.phone || "",
+          address: row.restaurant.address || "",
+          logo_url: row.restaurant.logo_url || null,
+          logoUrl: row.restaurant.logo_url || null,
+        }
+      : undefined,
+
+    driver: row.driver
+      ? {
+          id: String(row.driver.id),
+          full_name: row.driver.full_name || "كابتن التوصيل",
+          phone: row.driver.phone || "",
+          avatar_url: row.driver.avatar_url || null,
+        }
+      : null,
+
+    address: row.address
+      ? {
+          id: String(row.address.id),
+          label: row.address.label ?? null,
+          address: row.address.address ?? null,
+          city: row.address.city ?? null,
+          latitude: toNumberOrNull(row.address.latitude),
+          longitude: toNumberOrNull(row.address.longitude),
+        }
+      : undefined,
+
+    customer: row.customer
+      ? {
+          id: String(row.customer.id),
+          full_name: row.customer.full_name ?? null,
+          phone: row.customer.phone ?? null,
+          username: row.customer.username ?? null,
+        }
+      : undefined,
+
+    items: Array.isArray(row.items)
+      ? row.items.map((it: any) => ({
+          id: String(it.id),
+          order_id: String(it.order_id || row.id),
+          menu_item_id: it.menu_item_id ? String(it.menu_item_id) : null,
+          item_name: it.item_name || "صنف وجبة",
+          item_image_url: it.item_image_url || null,
+          quantity: Number(it.quantity || 1),
+          unit_price: Number(it.unit_price || 0),
+          total_price: Number(it.total_price || 0),
+          created_at: it.created_at,
+        }))
+      : [],
+
+    history: Array.isArray(row.history)
+      ? row.history
+          .map((h: any) => ({
+            id: String(h.id),
+            order_id: String(h.order_id || row.id),
+            status: h.status as OrderStatus,
+            changed_by: h.changed_by ? String(h.changed_by) : null,
+            changed_by_name: h.actor?.full_name || (h.changed_by ? "مستخدم" : "النظام"),
+            changed_at: h.changed_at || new Date().toISOString(),
+          }))
+          .sort(
+            (x: { changed_at: string }, y: { changed_at: string }) =>
+              new Date(x.changed_at).getTime() - new Date(y.changed_at).getTime()
+          )
+      : [],
+  };
+}
+
+/**
+ * user_id يشير إلى auth.users لا profiles، فنجلب الزبائن باستعلام ثانٍ.
+ * فشل هذا الاستعلام لا يُسقط الطلبات.
+ */
+async function attachCustomers(orders: Order[]): Promise<Order[]> {
+  const ids = Array.from(new Set(orders.map((o) => o.user_id).filter(Boolean)));
+  if (ids.length === 0) return orders;
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, full_name, phone, username")
+    .in("id", ids);
+
+  if (error) {
+    console.warn("Failed to load order customers:", error.message);
+    return orders;
+  }
+
+  const byId = new Map<
+    string,
+    { id: string; full_name: string | null; phone: string | null; username: string | null }
+  >();
+  for (const p of data || []) {
+    byId.set(String(p.id), {
+      id: String(p.id),
+      full_name: p.full_name ?? null,
+      phone: p.phone ?? null,
+      username: p.username ?? null,
+    });
+  }
+
+  return orders.map((o) => ({ ...o, customer: byId.get(o.user_id) }));
+}
+
+export const ordersApi = {
+  /**
+   * Fetch active Live Orders directly from Supabase
+   */
+  async getLiveOrders(): Promise<Order[]> {
+    const { data, error } = await supabase
+      .from("orders")
+      .select(ORDER_SELECT)
+      .in("status", LIVE_STATUSES)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    return attachCustomers((data || []).map(mapRowToOrder));
+  },
+
+  /**
+   * Fetch completed/archived orders directly from Supabase with server-side pagination & filters
+   */
+  async getOrderArchive(filters: OrderArchiveFilters): Promise<PaginatedOrdersResponse> {
+    let query = supabase
+      .from("orders")
+      .select(ORDER_SELECT, { count: "exact" })
+      .in("status", ARCHIVE_STATUSES);
+
+    if (filters.status && filters.status !== "all") {
+      query = query.eq("status", filters.status);
+    }
+    if (filters.paymentStatus && filters.paymentStatus !== "all") {
+      query = query.eq("payment_status", filters.paymentStatus);
+    }
+    if (filters.restaurantId && filters.restaurantId !== "all") {
+      query = query.eq("restaurant_id", filters.restaurantId);
+    }
+    if (filters.search && filters.search.trim()) {
+      query = query.ilike("order_number", `%${filters.search.trim()}%`);
+    }
+    if (filters.startDate) {
+      query = query.gte("created_at", filters.startDate);
+    }
+    if (filters.endDate) {
+      query = query.lte("created_at", filters.endDate);
+    }
+
+    const from = (filters.page - 1) * filters.pageSize;
+    const to = from + filters.pageSize - 1;
+    query = query.order("created_at", { ascending: false }).range(from, to);
+
+    const { data, count, error } = await query;
+
+    if (error) throw error;
+
+    const totalCount = count || (data?.length ?? 0);
+    return {
+      data: await attachCustomers((data || []).map(mapRowToOrder)),
+      totalCount,
+      page: filters.page,
+      pageSize: filters.pageSize,
+      totalPages: Math.ceil(totalCount / filters.pageSize) || 1,
+    };
+  },
+
+  /**
+   * Fetch single order details by ID from Supabase
+   */
+  async getOrderById(id: string): Promise<Order> {
+    const { data, error } = await supabase
+      .from("orders")
+      .select(ORDER_SELECT)
+      .eq("id", id)
+      .single();
+
+    if (error || !data) {
+      throw new AppError({
+        message: "الطلب المطلوب غير موجود في قاعدة بيانات Supabase.",
+        status: 404,
+        code: "ORDER_NOT_FOUND",
+      });
+    }
+
+    const [order] = await attachCustomers([mapRowToOrder(data)]);
+    return order;
+  },
+
+  /**
+   * Change order status via the server function (validates transitions, writes audit log)
+   */
+  async updateOrderStatus(payload: UpdateOrderStatusPayload): Promise<Order> {
+    const { data, error } = await supabase.rpc("admin_set_order_status", {
+      p_order_id: payload.order_id,
+      p_status: payload.next_status,
+      p_reason: payload.reason?.trim() || null,
+      p_force: !!payload.is_force_override,
+    });
+
+    if (error) throw new Error(mapOrderRpcError(error));
+    return mapRowToOrder(data);
+  },
+
+  /**
+   * Assign a courier (or broadcast to all couriers when driver_id is null/broadcast)
+   */
+  async assignDriver(payload: AssignDriverPayload): Promise<Order> {
+    const { data, error } = await supabase.rpc("admin_assign_driver", {
+      p_order_id: payload.order_id,
+      p_driver_id:
+        payload.driver_id === "broadcast" || payload.driver_id === "release"
+          ? null
+          : payload.driver_id,
+    });
+
+    if (error) throw new Error(mapOrderRpcError(error));
+    return mapRowToOrder(data);
+  },
+
+  /**
+   * Confirm cash collection (server enforces admin-only)
+   */
+  async confirmPaymentCollection(orderId: string): Promise<Order> {
+    const { data, error } = await supabase.rpc("admin_confirm_payment", {
+      p_order_id: orderId,
+    });
+
+    if (error) throw new Error(mapOrderRpcError(error));
+    return mapRowToOrder(data);
+  },
+
+  /**
+   * Active, approved couriers merged with their driver_profiles (online first, then by name)
+   */
+  async getAvailableDrivers(): Promise<AvailableDriver[]> {
+    const { data: profiles, error } = await supabase
+      .from("profiles")
+      .select("id, full_name, phone, avatar_url")
+      .eq("role", "driver")
+      .eq("is_active", true)
+      .eq("is_approved", true);
+
+    if (error) throw error;
+    const list = profiles || [];
+    if (list.length === 0) return [];
+
+    const ids = list.map((p) => String(p.id));
+    const { data: dps, error: dpError } = await supabase
+      .from("driver_profiles")
+      .select("driver_id, is_online, vehicle_type, plate_number")
+      .in("driver_id", ids);
+
+    if (dpError) console.warn("Failed to load driver profiles:", dpError.message);
+
+    const dpById = new Map<string, any>();
+    for (const d of dps || []) dpById.set(String(d.driver_id), d);
+
+    return list
+      .map((p) => {
+        const dp = dpById.get(String(p.id));
+        return {
+          id: String(p.id),
+          full_name: p.full_name || "كابتن",
+          phone: p.phone || "",
+          avatar_url: p.avatar_url || null,
+          is_online: Boolean(dp?.is_online),
+          vehicle_type: dp?.vehicle_type || null,
+          plate_number: dp?.plate_number || null,
+        } as AvailableDriver;
+      })
+      .sort((a, b) => {
+        if (a.is_online !== b.is_online) return a.is_online ? -1 : 1;
+        return a.full_name.localeCompare(b.full_name, "ar");
+      });
+  },
+};

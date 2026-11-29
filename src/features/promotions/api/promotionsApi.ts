@@ -1,0 +1,531 @@
+import { supabase } from "../../../lib/supabase/client";
+import { dateInputToIso } from "../../../lib/utils";
+import type {
+  Coupon,
+  ItemDiscount,
+  OrderDiscountRecord,
+  PromoSettings,
+} from "../../../types";
+
+export interface MenuItemOption {
+  id: string;
+  name: string;
+  price: number;
+  restaurantId: string;
+  restaurantName?: string;
+}
+
+export const promotionsApi = {
+  // ==========================================
+  // COUPONS
+  // ==========================================
+  async getCoupons(): Promise<{ data: Coupon[]; error: any }> {
+    try {
+      const { data, error } = await supabase
+        .from("coupons")
+        .select("*, restaurant:restaurants(id, restaurant_name)")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.warn("Supabase fetch coupons error:", error);
+        return { data: [], error };
+      }
+
+      const mapped: Coupon[] = (data || []).map((c: any) => ({
+        id: String(c.id),
+        restaurantId: String(c.restaurant_id),
+        restaurantName: c.restaurant?.restaurant_name || "مطعم مسجل",
+        code: String(c.code).toUpperCase().trim(),
+        title: c.title || c.code,
+        description: c.description || "",
+        imageUrl: c.image_url || undefined,
+        discountType: c.discount_type === "fixed_amount" || c.discount_type === "fixed" ? "fixed" : "percentage",
+        discountValue: Number(c.discount_value || 0),
+        maxDiscountAmount: c.max_discount_amount != null ? Number(c.max_discount_amount) : undefined,
+        minOrderValue: Number(c.min_order_value || 0),
+        isActive: Boolean(c.is_active),
+        visibility: c.visibility === "PRIVATE" ? "PRIVATE" : "PUBLIC",
+        weekdays: Array.isArray(c.weekdays) ? c.weekdays : undefined,
+        dailyStart: c.daily_start || undefined,
+        dailyEnd: c.daily_end || undefined,
+        totalRedemptionLimit: c.total_redemption_limit != null ? Number(c.total_redemption_limit) : undefined,
+        perCustomerLimit: c.per_customer_limit != null ? Number(c.per_customer_limit) : undefined,
+        budgetAmount: c.budget_amount != null ? Number(c.budget_amount) : undefined,
+        usedCount: Number(c.used_count || 0),
+        spentAmount: Number(c.spent_amount || 0),
+        startDate: c.start_date || c.created_at,
+        endDate: c.end_date || undefined,
+        createdAt: c.created_at,
+        updatedAt: c.updated_at,
+      }));
+
+      return { data: mapped, error: null };
+    } catch (err) {
+      console.error("Exception fetching coupons:", err);
+      return { data: [], error: err };
+    }
+  },
+
+  async createCoupon(payload: {
+    restaurantId: string;
+    code: string;
+    title: string;
+    description?: string;
+    discountType: "percentage" | "fixed";
+    discountValue: number;
+    maxDiscountAmount?: number | null;
+    minOrderValue: number;
+    visibility: "PUBLIC" | "PRIVATE";
+    startDate?: string | null;
+    endDate?: string | null;
+    weekdays?: number[] | null;
+    dailyStart?: string | null;
+    dailyEnd?: string | null;
+    totalRedemptionLimit?: number | null;
+    perCustomerLimit?: number | null;
+    budgetAmount?: number | null;
+  }): Promise<{ data: any; error: any }> {
+    const cleanCode = payload.code.trim().toUpperCase();
+
+    const insertData: Record<string, any> = {
+      restaurant_id: payload.restaurantId,
+      code: cleanCode,
+      title: payload.title?.trim() || cleanCode,
+      description: payload.description?.trim() || null,
+      discount_type: payload.discountType,
+      discount_value: Number(payload.discountValue),
+      max_discount_amount: payload.discountType === "percentage" && payload.maxDiscountAmount ? Number(payload.maxDiscountAmount) : null,
+      min_order_value: Number(payload.minOrderValue || 0),
+      is_active: true,
+      visibility: payload.visibility || "PUBLIC",
+      start_date: payload.startDate ? dateInputToIso(payload.startDate, "start") : new Date().toISOString(),
+      end_date: payload.endDate ? dateInputToIso(payload.endDate, "end") : null,
+      weekdays: payload.weekdays && payload.weekdays.length > 0 ? payload.weekdays : null,
+      daily_start: payload.dailyStart || null,
+      daily_end: payload.dailyEnd || null,
+      total_redemption_limit: payload.totalRedemptionLimit ? Number(payload.totalRedemptionLimit) : null,
+      per_customer_limit: payload.perCustomerLimit ? Number(payload.perCustomerLimit) : null,
+      budget_amount: payload.budgetAmount ? Number(payload.budgetAmount) : null,
+      used_count: 0,
+      spent_amount: 0,
+    };
+
+    try {
+      const { data, error } = await supabase.from("coupons").insert(insertData).select().single();
+      if (error) {
+        return { data: null, error };
+      }
+      return { data, error: null };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
+
+  async updateCoupon(
+    id: string,
+    payload: {
+      code?: string;
+      title?: string;
+      description?: string;
+      discountType?: "percentage" | "fixed";
+      discountValue?: number;
+      maxDiscountAmount?: number | null;
+      minOrderValue?: number;
+      visibility?: "PUBLIC" | "PRIVATE";
+      startDate?: string | null;
+      endDate?: string | null;
+      weekdays?: number[] | null;
+      dailyStart?: string | null;
+      dailyEnd?: string | null;
+      totalRedemptionLimit?: number | null;
+      perCustomerLimit?: number | null;
+      budgetAmount?: number | null;
+    }
+  ): Promise<{ data: any; error: any }> {
+    const updateData: Record<string, any> = {};
+    if (payload.code !== undefined) updateData.code = payload.code.trim().toUpperCase();
+    if (payload.title !== undefined) updateData.title = payload.title.trim();
+    if (payload.description !== undefined) updateData.description = payload.description.trim() || null;
+    if (payload.discountType !== undefined) updateData.discount_type = payload.discountType;
+    if (payload.discountValue !== undefined) updateData.discount_value = Number(payload.discountValue);
+    if (payload.maxDiscountAmount !== undefined) {
+      updateData.max_discount_amount = payload.discountType === "fixed" ? null : payload.maxDiscountAmount;
+    }
+    if (payload.minOrderValue !== undefined) updateData.min_order_value = Number(payload.minOrderValue);
+    if (payload.visibility !== undefined) updateData.visibility = payload.visibility;
+    if (payload.startDate !== undefined) {
+      updateData.start_date = payload.startDate ? dateInputToIso(payload.startDate, "start") : null;
+    }
+    if (payload.endDate !== undefined) {
+      updateData.end_date = payload.endDate ? dateInputToIso(payload.endDate, "end") : null;
+    }
+    if (payload.weekdays !== undefined) updateData.weekdays = payload.weekdays;
+    if (payload.dailyStart !== undefined) updateData.daily_start = payload.dailyStart;
+    if (payload.dailyEnd !== undefined) updateData.daily_end = payload.dailyEnd;
+    if (payload.totalRedemptionLimit !== undefined) {
+      updateData.total_redemption_limit = payload.totalRedemptionLimit;
+    }
+    if (payload.perCustomerLimit !== undefined) {
+      updateData.per_customer_limit = payload.perCustomerLimit;
+    }
+    if (payload.budgetAmount !== undefined) updateData.budget_amount = payload.budgetAmount;
+
+    try {
+      const { data, error } = await supabase
+        .from("coupons")
+        .update(updateData)
+        .eq("id", id)
+        .select()
+        .single();
+
+      return { data, error };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
+
+  async toggleCouponActive(id: string, nextActive: boolean): Promise<{ success: boolean; error: any }> {
+    try {
+      const { error } = await supabase.from("coupons").update({ is_active: nextActive }).eq("id", id);
+      return { success: !error, error };
+    } catch (err) {
+      return { success: false, error: err };
+    }
+  },
+
+  async deleteCoupon(id: string): Promise<{ success: boolean; error: any }> {
+    try {
+      const { error } = await supabase.from("coupons").delete().eq("id", id);
+      return { success: !error, error };
+    } catch (err) {
+      return { success: false, error: err };
+    }
+  },
+
+  // ==========================================
+  // OFFERS / ITEM DISCOUNTS
+  // ==========================================
+  async getItemDiscounts(): Promise<{ data: ItemDiscount[]; error: any }> {
+    try {
+      const { data, error } = await supabase
+        .from("item_discounts")
+        .select(`
+          *,
+          menu_item:menu_items (
+            id,
+            name,
+            price,
+            restaurant_id,
+            restaurant:restaurants (
+              id,
+              restaurant_name
+            )
+          )
+        `)
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.warn("Supabase fetch item_discounts error:", error);
+        return { data: [], error };
+      }
+
+      const mapped: ItemDiscount[] = (data || []).map((row: any) => {
+        const item = row.menu_item;
+        const rest = item?.restaurant;
+        return {
+          id: String(row.id),
+          menuItemId: String(row.menu_item_id),
+          menuItemName: item?.name || "صنف مسجل",
+          menuItemPrice: Number(item?.price || 0),
+          restaurantId: String(item?.restaurant_id || rest?.id || ""),
+          restaurantName: rest?.restaurant_name || "مطعم مسجل",
+          title: row.title || `خصم على ${item?.name || "الصنف"}`,
+          description: row.description || "",
+          discountType: row.discount_type === "fixed_amount" ? "fixed_amount" : "percent",
+          discountValue: Number(row.discount_value || 0),
+          isFreeDelivery: Boolean(row.is_free_delivery),
+          validFrom: row.valid_from || undefined,
+          validUntil: row.valid_until || undefined,
+          isActive: Boolean(row.is_active ?? true),
+          weekdays: Array.isArray(row.weekdays) ? row.weekdays : undefined,
+          dailyStart: row.daily_start || undefined,
+          dailyEnd: row.daily_end || undefined,
+          totalRedemptionLimit: row.total_redemption_limit != null ? Number(row.total_redemption_limit) : undefined,
+          budgetAmount: row.budget_amount != null ? Number(row.budget_amount) : undefined,
+          usedCount: Number(row.used_count || 0),
+          spentAmount: Number(row.spent_amount || 0),
+          createdAt: row.created_at || new Date().toISOString(),
+          updatedAt: row.updated_at,
+        };
+      });
+
+      return { data: mapped, error: null };
+    } catch (err) {
+      console.error("Exception fetching item_discounts:", err);
+      return { data: [], error: err };
+    }
+  },
+
+  async createItemDiscount(payload: {
+    menuItemId: string;
+    title: string;
+    description?: string;
+    discountType: "percent" | "fixed_amount";
+    discountValue: number;
+    isFreeDelivery: boolean;
+    validFrom?: string | null;
+    validUntil?: string | null;
+    weekdays?: number[] | null;
+    dailyStart?: string | null;
+    dailyEnd?: string | null;
+    totalRedemptionLimit?: number | null;
+    budgetAmount?: number | null;
+  }): Promise<{ data: any; error: any }> {
+    const insertData: Record<string, any> = {
+      menu_item_id: payload.menuItemId,
+      title: payload.title.trim(),
+      description: payload.description?.trim() || null,
+      discount_type: payload.discountType,
+      discount_value: Number(payload.discountValue),
+      is_free_delivery: Boolean(payload.isFreeDelivery),
+      valid_from: payload.validFrom ? dateInputToIso(payload.validFrom, "start") : new Date().toISOString(),
+      valid_until: payload.validUntil ? dateInputToIso(payload.validUntil, "end") : null,
+      is_active: true,
+      weekdays: payload.weekdays && payload.weekdays.length > 0 ? payload.weekdays : null,
+      daily_start: payload.dailyStart || null,
+      daily_end: payload.dailyEnd || null,
+      total_redemption_limit: payload.totalRedemptionLimit ? Number(payload.totalRedemptionLimit) : null,
+      budget_amount: payload.budgetAmount ? Number(payload.budgetAmount) : null,
+      used_count: 0,
+      spent_amount: 0,
+    };
+
+    try {
+      const { data, error } = await supabase.from("item_discounts").insert(insertData).select().single();
+      return { data, error };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
+
+  async updateItemDiscount(
+    id: string,
+    payload: {
+      title?: string;
+      description?: string;
+      discountType?: "percent" | "fixed_amount";
+      discountValue?: number;
+      isFreeDelivery?: boolean;
+      validFrom?: string | null;
+      validUntil?: string | null;
+      weekdays?: number[] | null;
+      dailyStart?: string | null;
+      dailyEnd?: string | null;
+      totalRedemptionLimit?: number | null;
+      budgetAmount?: number | null;
+    }
+  ): Promise<{ data: any; error: any }> {
+    const updateData: Record<string, any> = {};
+    if (payload.title !== undefined) updateData.title = payload.title.trim();
+    if (payload.description !== undefined) updateData.description = payload.description.trim() || null;
+    if (payload.discountType !== undefined) updateData.discount_type = payload.discountType;
+    if (payload.discountValue !== undefined) updateData.discount_value = Number(payload.discountValue);
+    if (payload.isFreeDelivery !== undefined) updateData.is_free_delivery = Boolean(payload.isFreeDelivery);
+    if (payload.validFrom !== undefined) {
+      updateData.valid_from = payload.validFrom ? dateInputToIso(payload.validFrom, "start") : null;
+    }
+    if (payload.validUntil !== undefined) {
+      updateData.valid_until = payload.validUntil ? dateInputToIso(payload.validUntil, "end") : null;
+    }
+    if (payload.weekdays !== undefined) updateData.weekdays = payload.weekdays;
+    if (payload.dailyStart !== undefined) updateData.daily_start = payload.dailyStart;
+    if (payload.dailyEnd !== undefined) updateData.daily_end = payload.dailyEnd;
+    if (payload.totalRedemptionLimit !== undefined) updateData.total_redemption_limit = payload.totalRedemptionLimit;
+    if (payload.budgetAmount !== undefined) updateData.budget_amount = payload.budgetAmount;
+
+    try {
+      const { data, error } = await supabase.from("item_discounts").update(updateData).eq("id", id).select().single();
+      return { data, error };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
+
+  async toggleItemDiscountActive(id: string, nextActive: boolean): Promise<{ success: boolean; error: any }> {
+    try {
+      const { error } = await supabase.from("item_discounts").update({ is_active: nextActive }).eq("id", id);
+      return { success: !error, error };
+    } catch (err) {
+      return { success: false, error: err };
+    }
+  },
+
+  async deleteItemDiscount(id: string): Promise<{ success: boolean; error: any }> {
+    try {
+      const { error } = await supabase.from("item_discounts").delete().eq("id", id);
+      return { success: !error, error };
+    } catch (err) {
+      return { success: false, error: err };
+    }
+  },
+
+  // ==========================================
+  // MENU ITEMS (For dependent dropdown)
+  // ==========================================
+  async getMenuItemsByRestaurant(restaurantId: string): Promise<{ data: MenuItemOption[]; error: any }> {
+    try {
+      const { data, error } = await supabase
+        .from("menu_items")
+        .select("id, name, price, restaurant_id")
+        .eq("restaurant_id", restaurantId)
+        .order("name", { ascending: true });
+
+      if (error) {
+        return { data: [], error };
+      }
+
+      const mapped: MenuItemOption[] = (data || []).map((row: any) => ({
+        id: String(row.id),
+        name: row.name || "صنف بدون اسم",
+        price: Number(row.price || 0),
+        restaurantId: String(row.restaurant_id),
+      }));
+
+      return { data: mapped, error: null };
+    } catch (err) {
+      return { data: [], error: err };
+    }
+  },
+
+  // ==========================================
+  // USAGE LOGS (order_discounts)
+  // ==========================================
+  async getOrderDiscounts(filter: {
+    source: "COUPON" | "OFFER";
+    id: string;
+  }): Promise<{ data: OrderDiscountRecord[]; error: any }> {
+    try {
+      const column = filter.source === "COUPON" ? "coupon_id" : "item_discount_id";
+      const { data, error } = await supabase
+        .from("order_discounts")
+        .select(`
+          id,
+          order_id,
+          source,
+          coupon_id,
+          item_discount_id,
+          discount_type,
+          discount_amount,
+          reversed_at,
+          created_at,
+          order:orders (
+            id,
+            order_number,
+            total_amount,
+            created_at,
+            restaurant:restaurants (
+              restaurant_name
+            )
+          )
+        `)
+        .eq(column, filter.id)
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.warn("Supabase fetch order_discounts error:", error);
+        return { data: [], error };
+      }
+
+      const mapped: OrderDiscountRecord[] = (data || []).map((d: any) => {
+        const order = d.order;
+        return {
+          id: String(d.id),
+          orderId: String(d.order_id),
+          orderNumber: order?.order_number || String(d.order_id).substring(0, 8),
+          source: d.source,
+          couponId: d.coupon_id ? String(d.coupon_id) : undefined,
+          itemDiscountId: d.item_discount_id ? String(d.item_discount_id) : undefined,
+          discountType: d.discount_type,
+          discountAmount: Number(d.discount_amount || 0),
+          reversedAt: d.reversed_at || null,
+          createdAt: d.created_at,
+          restaurantName: order?.restaurant?.restaurant_name,
+        };
+      });
+
+      return { data: mapped, error: null };
+    } catch (err) {
+      return { data: [], error: err };
+    }
+  },
+
+  // ==========================================
+  // PROMO SETTINGS (app_settings)
+  // ==========================================
+  async getPromoSettings(): Promise<{ data: PromoSettings; error: any }> {
+    const defaults: PromoSettings = {
+      promoMaxDiscountPercent: 50,
+      promoMaxDiscountAmount: null,
+      promoMaxFreeDeliveryAmount: null,
+      promoCodeAttemptLimitPerHour: 10,
+      promoCommissionBasis: "pre_discount",
+      promoTimezone: "Asia/Damascus",
+    };
+
+    try {
+      const { data, error } = await supabase
+        .from("app_settings")
+        .select("key, value")
+        .like("key", "promo_%");
+
+      if (error || !data) {
+        return { data: defaults, error: error || new Error("no data") };
+      }
+
+      const result = { ...defaults };
+      for (const row of data) {
+        let val: any = row.value;
+        if (typeof val === "string") {
+          // قيم قديمة خُزّنت كنص JSON (مثل "50")؛ القيم الجديدة نصوص عادية
+          try {
+            val = JSON.parse(val);
+          } catch {
+            /* نص عادي: نبقيه كما هو */
+          }
+        }
+        if (row.key === "promo_max_discount_percent") {
+          result.promoMaxDiscountPercent = Number(val) || 50;
+        } else if (row.key === "promo_max_discount_amount") {
+          result.promoMaxDiscountAmount = val != null ? Number(val) : null;
+        } else if (row.key === "promo_max_free_delivery_amount") {
+          result.promoMaxFreeDeliveryAmount = val != null ? Number(val) : null;
+        } else if (row.key === "promo_code_attempt_limit_per_hour") {
+          result.promoCodeAttemptLimitPerHour = Number(val) || 10;
+        } else if (row.key === "promo_commission_basis") {
+          result.promoCommissionBasis = val === "post_discount" ? "post_discount" : "pre_discount";
+        } else if (row.key === "promo_timezone") {
+          result.promoTimezone = String(val) || "Asia/Damascus";
+        }
+      }
+      return { data: result, error: null };
+    } catch (err) {
+      return { data: defaults, error: err };
+    }
+  },
+
+  async updatePromoSetting(key: string, value: any): Promise<{ success: boolean; error: any }> {
+    try {
+      const { error } = await supabase
+        .from("app_settings")
+        .upsert({
+          key,
+          value,
+          updated_at: new Date().toISOString(),
+        });
+
+      return { success: !error, error };
+    } catch (err) {
+      return { success: false, error: err };
+    }
+  },
+};

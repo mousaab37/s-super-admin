@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-background" dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>نان بايتس إكسبرس - لوحة الإدارة المركزية Super Admin</title>
+<!-- Google Fonts: Plus Jakarta Sans & IBM Plex Sans Arabic -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS CDN with plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration verbatim from theme -->
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container": "#ebeef3",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed": "#3a0b00",
+            "tertiary": "#835400",
+            "surface-dim": "#d7dadf",
+            "on-secondary-container": "#007144",
+            "secondary-fixed-dim": "#78daa0",
+            "on-tertiary-fixed-variant": "#643f00",
+            "inverse-primary": "#ffb59e",
+            "on-tertiary-fixed": "#2a1800",
+            "background": "#f7f9ff",
+            "surface-bright": "#f7f9ff",
+            "on-error-container": "#93000a",
+            "on-surface-variant": "#5b4038",
+            "primary-fixed-dim": "#ffb59e",
+            "on-primary-fixed-variant": "#852400",
+            "surface": "#f7f9ff",
+            "secondary-container": "#91f4b8",
+            "secondary": "#006d41",
+            "on-primary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "primary": "#ae3200",
+            "tertiary-container": "#c98300",
+            "inverse-on-surface": "#eef1f6",
+            "outline-variant": "#e4beb3",
+            "on-surface": "#181c20",
+            "inverse-surface": "#2d3135",
+            "surface-variant": "#e0e3e8",
+            "primary-container": "#ff5a1f",
+            "tertiary-fixed": "#ffddb5",
+            "surface-container-low": "#f1f4f9",
+            "on-tertiary-container": "#3e2600",
+            "surface-container-high": "#e5e8ee",
+            "on-secondary-fixed": "#002110",
+            "primary-fixed": "#ffdbd0",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6",
+            "on-background": "#181c20",
+            "on-primary-container": "#541400",
+            "on-error": "#ffffff",
+            "on-secondary-fixed-variant": "#005230",
+            "surface-tint": "#ae3200",
+            "secondary-fixed": "#94f7bb",
+            "on-secondary": "#ffffff",
+            "outline": "#8f7067",
+            "tertiary-fixed-dim": "#ffb956",
+            "surface-container-highest": "#e0e3e8"
+          },
+          "borderRadius": {
+            "DEFAULT": "1rem",
+            "lg": "2rem",
+            "xl": "3rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1rem",
+            "gutter": "1rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "body-sm": ["IBM Plex Sans Arabic", "Plus Jakarta Sans", "sans-serif"],
+            "headline-md": ["IBM Plex Sans Arabic", "Plus Jakarta Sans", "sans-serif"],
+            "label-lg": ["IBM Plex Sans Arabic", "Plus Jakarta Sans", "sans-serif"],
+            "headline-xl": ["IBM Plex Sans Arabic", "Plus Jakarta Sans", "sans-serif"],
+            "headline-sm": ["IBM Plex Sans Arabic", "Plus Jakarta Sans", "sans-serif"],
+            "label-sm": ["IBM Plex Sans Arabic", "Plus Jakarta Sans", "sans-serif"],
+            "body-lg": ["IBM Plex Sans Arabic", "Plus Jakarta Sans", "sans-serif"],
+            "body-md": ["IBM Plex Sans Arabic", "Plus Jakarta Sans", "sans-serif"],
+            "label-md": ["IBM Plex Sans Arabic", "Plus Jakarta Sans", "sans-serif"],
+            "headline-lg": ["IBM Plex Sans Arabic", "Plus Jakarta Sans", "sans-serif"]
+          },
+          "fontSize": {
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-xl": ["32px", { "lineHeight": "40px", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-lg": ["26px", { "lineHeight": "34px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .material-symbols-outlined[data-weight="fill"] {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f4f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d7dadf;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #8f7067;
+    }
+  </style>
+</head>
+<body class="h-full bg-background text-on-surface antialiased overflow-x-hidden selection:bg-primary-container selection:text-on-primary">
+<!-- ========================================================================= -->
+<!-- 1. RIGHT SIDEBAR (SideNavBar Component Execution from JSON Blueprint)     -->
+<!-- ========================================================================= -->
+<aside class="fixed inset-y-0 right-0 z-40 w-72 flex flex-col justify-between py-6 px-4 bg-inverse-surface shadow-lg text-inverse-on-surface border-l border-surface-variant/10">
+<!-- Top Brand Cluster -->
+<div>
+<div class="flex items-center gap-3.5 px-3 mb-8">
+<div class="w-12 h-12 rounded-xl bg-primary-container flex items-center justify-center text-on-primary shadow-md shadow-primary-container/20 ring-2 ring-primary-fixed/20 shrink-0">
+<span class="material-symbols-outlined text-[28px]" data-weight="fill">restaurant</span>
+</div>
+<div class="overflow-hidden">
+<h1 class="text-headline-md font-headline-md font-bold text-surface tracking-tight truncate">نان بايتس إكسبرس</h1>
+<p class="text-label-sm font-label-sm text-surface-dim font-medium tracking-wide truncate mt-0.5">لوحة الإدارة المركزية Super Admin</p>
+</div>
+</div>
+<!-- Quick Action CTA inside sidebar -->
+<div class="px-2 mb-6">
+<button class="w-full h-11 bg-primary-container hover:bg-primary text-on-primary rounded-DEFAULT flex items-center justify-center gap-2 font-label-md text-label-md transition-all shadow-md hover:shadow-lg active:scale-[0.98]">
+<span class="material-symbols-outlined text-[18px]">add_circle</span>
+<span>إضافة مطعم جديد</span>
+</button>
+</div>
+<!-- Live Operations Status Pill inside Sidebar -->
+<div class="mx-2 mb-6 px-3.5 py-2.5 rounded-DEFAULT bg-surface-container-high/10 border border-surface-container-high/20 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="relative flex h-2.5 w-2.5">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary-container opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-secondary"></span>
+</span>
+<span class="text-label-sm font-label-sm text-surface-bright">نظام Realtime نشط</span>
+</div>
+<span class="text-label-sm font-label-sm font-semibold text-secondary-fixed">99.98%</span>
+</div>
+<!-- Primary Navigation Links (Derived from Shared JSON) -->
+<nav aria-label="القائمة الجانبية الرئيسية" class="space-y-1.5 px-1">
+<!-- 1: لوحة التحكم والطلبات الحية (Inactive) -->
+<a class="text-inverse-on-surface hover:text-surface hover:bg-surface-variant/20 rounded-DEFAULT px-4 py-3 flex items-center gap-3 transition-colors text-label-md font-label-md group" href="#">
+<span class="material-symbols-outlined text-surface-dim group-hover:text-surface text-[22px]">dashboard</span>
+<span class="truncate">لوحة التحكم والطلبات الحية</span>
+</a>
+<!-- 2: إدارة المستخدمين والأدوار (ACTIVE TAB for this unified management screen) -->
+<a class="bg-primary text-on-primary font-bold rounded-DEFAULT px-4 py-3 flex items-center gap-3 transition-colors text-label-md font-label-md shadow-sm" href="#">
+<span class="material-symbols-outlined text-white text-[22px]" data-weight="fill">group</span>
+<span class="truncate">إدارة المستخدمين والأدوار</span>
+<span class="mr-auto bg-primary-container text-on-primary text-[10px] font-bold px-2 py-0.5 rounded-full">FR-USR</span>
+</a>
+<!-- 3: المطاعم وقوائم الطعام (Inactive) -->
+<a class="text-inverse-on-surface hover:text-surface hover:bg-surface-variant/20 rounded-DEFAULT px-4 py-3 flex items-center gap-3 transition-colors text-label-md font-label-md group" href="#">
+<span class="material-symbols-outlined text-surface-dim group-hover:text-surface text-[22px]">restaurant_menu</span>
+<span class="truncate">المطاعم وقوائم الطعام</span>
+</a>
+<!-- 4: سجل العمليات والأمان (Inactive) -->
+<a class="text-inverse-on-surface hover:text-surface hover:bg-surface-variant/20 rounded-DEFAULT px-4 py-3 flex items-center gap-3 transition-colors text-label-md font-label-md group" href="#">
+<span class="material-symbols-outlined text-surface-dim group-hover:text-surface text-[22px]">security</span>
+<span class="truncate">سجل العمليات والأمان</span>
+</a>
+<!-- 5: التقارير والتحليلات (Inactive) -->
+<a class="text-inverse-on-surface hover:text-surface hover:bg-surface-variant/20 rounded-DEFAULT px-4 py-3 flex items-center gap-3 transition-colors text-label-md font-label-md group" href="#">
+<span class="material-symbols-outlined text-surface-dim group-hover:text-surface text-[22px]">monitoring</span>
+<span class="truncate">التقارير والتحليلات</span>
+</a>
+<!-- 6: الإعدادات العامة (Inactive) -->
+<a class="text-inverse-on-surface hover:text-surface hover:bg-surface-variant/20 rounded-DEFAULT px-4 py-3 flex items-center gap-3 transition-colors text-label-md font-label-md group" href="#">
+<span class="material-symbols-outlined text-surface-dim group-hover:text-surface text-[22px]">settings</span>
+<span class="truncate">الإعدادات العامة</span>
+</a>
+</nav>
+</div>
+<!-- Sidebar Footer Actions -->
+<div class="pt-4 border-t border-surface-variant/15 space-y-1.5 px-1">
+<a class="text-inverse-on-surface hover:text-surface hover:bg-surface-variant/20 rounded-DEFAULT px-4 py-2.5 flex items-center gap-3 transition-colors text-label-md font-label-md group" href="#">
+<span class="material-symbols-outlined text-surface-dim group-hover:text-surface text-[20px]">help</span>
+<span>المساعدة والدعم</span>
+</a>
+<a class="text-inverse-on-surface hover:text-error-container hover:bg-error/20 rounded-DEFAULT px-4 py-2.5 flex items-center gap-3 transition-colors text-label-md font-label-md group" href="#">
+<span class="material-symbols-outlined text-surface-dim group-hover:text-error-container text-[20px]">logout</span>
+<span>تسجيل الخروج</span>
+</a>
+<!-- Engine meta pill -->
+<div class="pt-3 px-3 flex items-center justify-between text-label-sm font-label-sm text-surface-dim/70">
+<span>الإصدار Enterprise v4.8</span>
+<span class="font-mono text-[10px] bg-surface-dim/20 px-1.5 py-0.5 rounded">RLS-ACTIVE</span>
+</div>
+</div>
+</aside>
+<!-- ========================================================================= -->
+<!-- 2. TOP NAV BAR (TopNavBar Component Execution from JSON Blueprint)        -->
+<!-- ========================================================================= -->
+<header class="sticky top-0 z-30 flex justify-between items-center w-[calc(100%-18rem)] mr-72 px-8 py-3.5 bg-surface-container-lowest shadow-sm transition-all">
+<!-- Leading Area: Brand Subtext & Navigation Breadcrumb Links -->
+<div class="flex items-center gap-8">
+<div>
+<div class="flex items-center gap-2">
+<span class="text-headline-sm font-headline-sm font-bold text-primary">نان بايتس للإدارة الفائقة</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-label-sm font-label-sm bg-secondary-container/30 text-on-secondary-container font-semibold border border-secondary/20">
+<span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+            Supabase Realtime متصل
+          </span>
+</div>
+<p class="text-body-sm font-body-sm text-outline mt-0.5">مركز التحكم والإشراف على قواعد البيانات والمستخدمين والمطاعم</p>
+</div>
+<!-- Quick context links from TopNavBar spec -->
+<nav class="hidden xl:flex items-center gap-5 text-label-md font-label-md">
+<a class="border-b-2 border-primary text-primary font-bold pb-1 flex items-center gap-1.5" href="#">
+<span>الطلبات الحية (نشطة)</span>
+<span class="bg-primary/10 text-primary text-[11px] px-1.5 py-0.2 rounded-full font-bold">142</span>
+</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors pb-1 flex items-center gap-1.5" href="#">
+<span>الفروع المتصلة</span>
+<span class="bg-surface-container-high text-on-surface text-[11px] px-1.5 py-0.2 rounded-full font-bold">98</span>
+</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors pb-1 flex items-center gap-1.5" href="#">
+<span>تنبيهات النظام</span>
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+</a>
+</nav>
+</div>
+<!-- Trailing Actions: Global Search (⌘K), Sync Action, Status Icons, Admin Identity -->
+<div class="flex items-center gap-4">
+<!-- Search Input Header with ⌘K Badge -->
+<div class="relative w-64 xl:w-72">
+<input class="w-full h-10 pr-9 pl-12 rounded-full bg-surface-container-low border border-outline-variant/60 text-body-sm font-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all text-right" placeholder="بحث بالرمز، البريد، المطعم... (⌘K)" type="text"/>
+<span class="material-symbols-outlined absolute right-3 top-2.5 text-outline text-[18px]">search</span>
+<kbd class="absolute left-3 top-2.5 px-1.5 py-0.5 text-[10px] font-mono text-outline bg-surface-container rounded border border-outline-variant/40">⌘K</kbd>
+</div>
+<!-- Trailing Primary Action button: تحديث مباشر -->
+<button class="h-10 px-4 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-full flex items-center gap-2 text-label-md font-label-md transition-all active:scale-95 shadow-sm">
+<span class="material-symbols-outlined text-primary text-[18px]">sync</span>
+<span>تحديث مباشر</span>
+</button>
+<!-- Trailing Icon Actions Cluster -->
+<div class="flex items-center gap-1.5 border-r border-surface-variant pr-3">
+<button class="relative w-9 h-9 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant transition-colors" title="التنبيهات">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-primary-container rounded-full"></span>
+</button>
+<button class="w-9 h-9 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant transition-colors" title="إعدادات سريعة">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+</button>
+<button class="w-9 h-9 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant transition-colors" title="تغيير اللغة">
+<span class="material-symbols-outlined text-[20px]">language</span>
+</button>
+</div>
+<!-- Super Admin Profile Identity Card -->
+<div class="flex items-center gap-3 pr-2 pl-1 py-1 rounded-full bg-surface-container-low border border-outline-variant/50">
+<div class="relative">
+<img alt="صورة المدير التنفيذي للنظام" class="w-8 h-8 rounded-full object-cover ring-2 ring-primary-container" data-alt="An executive portrait of a distinguished Saudi administrator dressed in professional crisp attire, soft corporate lighting, contemporary office background with warm amber glow, highly polished editorial executive aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDXJx9k0EycyylSADL0djl7l_TylTrvW2T2WAGkkw8mZPdGA3JN_TbdhdCmUOaF8GY-MhzYYyYfYvkSSkJukDjQhr2lqFosoHGj1vmpfjA-ld0Nzskf7zSipiBsAmwBMVvdZb3GRaony-Z276Kn1ne00_F5R4kmYKIQBC3sex8UEFZPdB6L1V78IbNepIK7-l6a4JzhzLT_AkxaE-Fw9KVJySjGe7LHE1MlYqYCCL9C"/>
+<span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-secondary rounded-full border-2 border-surface-container-lowest" title="متصل الآن"></span>
+</div>
+<div class="text-right leading-tight ml-2">
+<div class="flex items-center gap-1">
+<span class="text-label-md font-label-md font-bold text-on-surface">سعود العتيبي</span>
+<span class="material-symbols-outlined text-secondary text-[16px]" data-weight="fill" title="MFA Verified">verified</span>
+</div>
+<span class="text-label-sm font-label-sm text-outline">Super Admin • MFA نشط</span>
+</div>
+</div>
+</div>
+</header>
+<!-- ========================================================================= -->
+<!-- 3. MAIN WORKSPACE CANVAS (Multi-Tab Management View)                      -->
+<!-- ========================================================================= -->
+<main class="w-[calc(100%-18rem)] mr-72 p-8 space-y-7">
+<!-- Top Interactive Tab Switcher Bar (PRD Fulfillments) -->
+<section class="bg-surface-container-lowest rounded-DEFAULT p-2.5 shadow-sm border border-outline-variant/40 flex flex-wrap items-center justify-between gap-3">
+<div class="flex flex-wrap items-center gap-2" role="tablist">
+<!-- Tab 1: Users & Roles (FR-USR) - Active -->
+<button class="px-4 py-2.5 rounded-full bg-primary-container text-on-primary font-label-md text-label-md flex items-center gap-2 shadow-md shadow-primary-container/20 transition-all cursor-pointer">
+<span class="material-symbols-outlined text-[19px]">badge</span>
+<span>إدارة المستخدمين والأدوار</span>
+<span class="bg-on-primary/20 text-on-primary text-[11px] font-bold px-2 py-0.5 rounded-full">12,480</span>
+</button>
+<!-- Tab 2: Restaurants & Menu (FR-RST / FR-MNU) -->
+<button class="px-4 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md flex items-center gap-2 transition-all cursor-pointer border border-outline-variant/30">
+<span class="material-symbols-outlined text-[19px] text-tertiary">storefront</span>
+<span>المطاعم والكتالوج وقوائم الطعام</span>
+<span class="bg-surface-container-high text-on-surface text-[11px] font-bold px-2 py-0.5 rounded-full">148 نشط</span>
+</button>
+<!-- Tab 3: Security & Audit Log (FR-AUD) -->
+<button class="px-4 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md flex items-center gap-2 transition-all cursor-pointer border border-outline-variant/30">
+<span class="material-symbols-outlined text-[19px] text-primary">verified_user</span>
+<span>سجل الأمان والتدقيق (Append-Only)</span>
+<span class="bg-surface-container-high text-on-surface text-[11px] font-bold px-2 py-0.5 rounded-full">RLS مُفعل</span>
+</button>
+<!-- Tab 4: Financial Reports (FR-RPT) -->
+<button class="px-4 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md flex items-center gap-2 transition-all cursor-pointer border border-outline-variant/30">
+<span class="material-symbols-outlined text-[19px] text-secondary">payments</span>
+<span>التقارير والتحليلات المالية</span>
+<span class="bg-secondary-container/40 text-on-secondary-container text-[11px] font-bold px-2 py-0.5 rounded-full">1.2M ر.س</span>
+</button>
+<!-- Tab 5: System Settings & RLS (FR-SET) -->
+<button class="px-4 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md flex items-center gap-2 transition-all cursor-pointer border border-outline-variant/30">
+<span class="material-symbols-outlined text-[19px] text-outline">tune</span>
+<span>إعدادات المنصة وسياسات RLS</span>
+<span class="bg-surface-container-high text-outline text-[11px] font-bold px-1.5 py-0.5 rounded-full">v4.8</span>
+</button>
+</div>
+<!-- Quick Export / Filter action on Tab bar -->
+<div class="flex items-center gap-2 mr-auto">
+<button class="h-9 px-3.5 rounded-full border border-outline-variant/60 bg-surface hover:bg-surface-container-low text-on-surface font-label-sm text-label-sm flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[17px]">file_download</span>
+<span>تصدير السجلات CSV</span>
+</button>
+<button class="h-9 px-3.5 rounded-full border border-outline-variant/60 bg-surface hover:bg-surface-container-low text-on-surface font-label-sm text-label-sm flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[17px]">filter_list</span>
+<span>تخصيص العرض</span>
+</button>
+</div>
+</section>
+<!-- ======================================================================= -->
+<!-- SECTION A: Users & Roles Management (FR-USR)                            -->
+<!-- ======================================================================= -->
+<section class="space-y-6">
+<!-- Metrics Overview Row (High level stats Bento style) -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+<!-- Metric 1: Total Users -->
+<div class="bg-surface-container-lowest rounded-DEFAULT p-5 shadow-sm border border-outline-variant/40 flex items-center justify-between hover:shadow-md transition-shadow">
+<div>
+<span class="text-body-sm font-body-sm text-outline">إجمالي المستخدمين المسجلين</span>
+<div class="text-headline-lg font-headline-lg font-bold text-on-surface mt-1">12,480</div>
+<div class="flex items-center gap-1 mt-1.5 text-secondary text-label-sm font-label-sm font-bold">
+<span class="material-symbols-outlined text-[16px]">trending_up</span>
+<span>+14.2% مقارنة بالشهر السابق</span>
+</div>
+</div>
+<div class="w-12 h-12 rounded-2xl bg-surface-container-low flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[26px]">groups</span>
+</div>
+</div>
+<!-- Metric 2: Customers -->
+<div class="bg-surface-container-lowest rounded-DEFAULT p-5 shadow-sm border border-outline-variant/40 flex items-center justify-between hover:shadow-md transition-shadow">
+<div>
+<span class="text-body-sm font-body-sm text-outline">العملاء النشطون (Customers)</span>
+<div class="text-headline-lg font-headline-lg font-bold text-on-surface mt-1">11,850</div>
+<div class="flex items-center gap-1 mt-1.5 text-secondary text-label-sm font-label-sm">
+<span class="material-symbols-outlined text-[16px]">arrow_drop_up</span>
+<span>94.9% من مجمل الحسابات</span>
+</div>
+</div>
+<div class="w-12 h-12 rounded-2xl bg-surface-container-low flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[26px]">person_check</span>
+</div>
+</div>
+<!-- Metric 3: Vendors / Store Managers -->
+<div class="bg-surface-container-lowest rounded-DEFAULT p-5 shadow-sm border border-outline-variant/40 flex items-center justify-between hover:shadow-md transition-shadow">
+<div>
+<span class="text-body-sm font-body-sm text-outline">أصحاب المطاعم (Vendors)</span>
+<div class="text-headline-lg font-headline-lg font-bold text-on-surface mt-1">148</div>
+<div class="flex items-center gap-1 mt-1.5 text-tertiary text-label-sm font-label-sm">
+<span class="material-symbols-outlined text-[16px]">store</span>
+<span>12 مطعم قيد الاعتماد</span>
+</div>
+</div>
+<div class="w-12 h-12 rounded-2xl bg-surface-container-low flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[26px]">storefront</span>
+</div>
+</div>
+<!-- Metric 4: Drivers -->
+<div class="bg-surface-container-lowest rounded-DEFAULT p-5 shadow-sm border border-outline-variant/40 flex items-center justify-between hover:shadow-md transition-shadow">
+<div>
+<span class="text-body-sm font-body-sm text-outline">كباتن التوصيل (Drivers)</span>
+<div class="text-headline-lg font-headline-lg font-bold text-on-surface mt-1">450</div>
+<div class="flex items-center gap-1 mt-1.5 text-secondary text-label-sm font-label-sm">
+<span class="material-symbols-outlined text-[16px]">two_wheeler</span>
+<span>320 كابتن أونلاين الآن</span>
+</div>
+</div>
+<div class="w-12 h-12 rounded-2xl bg-surface-container-low flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[26px]">directions_bike</span>
+</div>
+</div>
+<!-- Metric 5: Admins -->
+<div class="bg-surface-container-lowest rounded-DEFAULT p-5 shadow-sm border border-outline-variant/40 flex items-center justify-between hover:shadow-md transition-shadow">
+<div>
+<span class="text-body-sm font-body-sm text-outline">المشرفون (Admins)</span>
+<div class="text-headline-lg font-headline-lg font-bold text-on-surface mt-1">32</div>
+<div class="flex items-center gap-1 mt-1.5 text-outline text-label-sm font-label-sm">
+<span class="material-symbols-outlined text-[16px]">security</span>
+<span>صلاحيات MFA مفروضة</span>
+</div>
+</div>
+<div class="w-12 h-12 rounded-2xl bg-surface-container-low flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[26px]">shield_person</span>
+</div>
+</div>
+</div>
+<!-- Action & Search Toolbar for Users -->
+<div class="bg-surface-container-lowest rounded-DEFAULT p-4 shadow-sm border border-outline-variant/40 flex flex-wrap items-center justify-between gap-4">
+<div class="flex flex-wrap items-center gap-3 flex-1">
+<!-- Text Search Bar -->
+<div class="relative min-w-[280px] flex-1 max-w-md">
+<input class="w-full h-11 pr-10 pl-4 rounded-full bg-surface-container-low border border-outline-variant/50 text-body-sm font-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" placeholder="بحث بالاسم، البريد الإلكتروني، رقم الجوال (+966)..." type="text"/>
+<span class="material-symbols-outlined absolute right-3 top-3 text-outline text-[20px]">person_search</span>
+</div>
+<!-- Role Filter Dropdown -->
+<div class="relative">
+<select class="h-11 pr-4 pl-9 rounded-full bg-surface-container-low border border-outline-variant/50 text-body-sm font-body-sm font-medium text-on-surface appearance-none focus:outline-none focus:border-primary-container cursor-pointer">
+<option value="all">كل الأدوار (All Roles)</option>
+<option value="customer">عميل (Customer)</option>
+<option value="vendor">صاحب مطعم (Vendor)</option>
+<option value="driver">كابتن توصيل (Driver)</option>
+<option value="admin">مشرف إداري (Admin)</option>
+<option value="super_admin">مدير فائق (Super Admin)</option>
+</select>
+<span class="material-symbols-outlined absolute left-3 top-3 text-outline text-[18px] pointer-events-none">expand_more</span>
+</div>
+<!-- Account Status Dropdown -->
+<div class="relative">
+<select class="h-11 pr-4 pl-9 rounded-full bg-surface-container-low border border-outline-variant/50 text-body-sm font-body-sm font-medium text-on-surface appearance-none focus:outline-none focus:border-primary-container cursor-pointer">
+<option value="all">كل الحالات (نشط / موقوف)</option>
+<option value="active">نشط ومفعل (Active)</option>
+<option value="suspended">موقوف مؤقتاً (Suspended)</option>
+<option value="pending">في انتظار التحقق (Pending KYC)</option>
+</select>
+<span class="material-symbols-outlined absolute left-3 top-3 text-outline text-[18px] pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- Right Side: Primary Invite Button -->
+<div class="flex items-center gap-3">
+<button class="h-11 px-5 rounded-full bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md flex items-center gap-2 shadow-md shadow-primary-container/25 transition-all active:scale-[0.98]">
+<span class="material-symbols-outlined text-[20px]">person_add</span>
+<span>+ دعوة مستخدم جديد</span>
+</button>
+</div>
+</div>
+<!-- Quick Security Definer Verification Banner (PRD Security Spec) -->
+<div class="bg-surface-container-high/40 border border-surface-variant rounded-DEFAULT p-3.5 flex items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-secondary-container/50 text-on-secondary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">enhanced_encryption</span>
+</div>
+<div>
+<h4 class="text-label-md font-label-md font-bold text-on-surface">سياسة الأمان: تعيين الأدوار محمي بواسطة Security Definer RPC</h4>
+<p class="text-body-sm font-body-sm text-outline">أي تعديل على صلاحيات المستخدمين يستلزم توقيع جلسة المشرف الفائق ويسجل تلقائياً في سجل التدقيق غير القابل للتعديل (FR-AUD).</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-label-sm font-label-sm bg-surface-container-lowest px-3 py-1 rounded-full text-secondary font-mono border border-secondary/20">RPC: public.promote_user_role()</span>
+</div>
+</div>
+<!-- Comprehensive Users Table (FR-USR) -->
+<div class="bg-surface-container-lowest rounded-DEFAULT shadow-sm border border-outline-variant/40 overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-right border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant/40 text-label-md font-label-md text-on-surface-variant">
+<th class="py-3.5 px-6 font-semibold">الاسم والمستخدم</th>
+<th class="py-3.5 px-6 font-semibold">البريد الإلكتروني والهاتف</th>
+<th class="py-3.5 px-6 font-semibold">الدور الحالي (Role)</th>
+<th class="py-3.5 px-6 font-semibold">تاريخ التسجيل</th>
+<th class="py-3.5 px-6 font-semibold">حالة الحساب</th>
+<th class="py-3.5 px-6 font-semibold text-center">الإجراءات والتحكم</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/20 text-body-md font-body-md">
+<!-- User Row 1: Super Admin -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-container/15 text-primary-container font-bold flex items-center justify-center text-label-lg ring-1 ring-primary-container/30">
+                      س ع
+                    </div>
+<div>
+<div class="font-bold text-on-surface flex items-center gap-1.5">
+<span>سعود العتيبي</span>
+<span class="material-symbols-outlined text-secondary text-[16px]" data-weight="fill" title="MFA نشط">verified</span>
+</div>
+<span class="text-label-sm font-label-sm text-outline font-mono">UID: usr_99a80e11</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-6">
+<div class="text-on-surface font-medium">saud.otb@nanbites.sa</div>
+<div class="text-body-sm font-body-sm text-outline" dir="ltr">+966 50 123 4567</div>
+</td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-label-sm font-label-sm font-bold bg-primary text-on-primary shadow-xs">
+<span class="material-symbols-outlined text-[14px]">shield_person</span>
+<span>Super Admin</span>
+</span>
+</td>
+<td class="py-4 px-6 text-outline font-medium text-body-sm font-body-sm">
+                  12 يناير 2023 (منذ عامين)
+                </td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-sm font-label-sm font-semibold bg-secondary-container/40 text-on-secondary-container">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>نشط ومؤكد</span>
+</span>
+</td>
+<td class="py-4 px-6 text-center">
+<div class="inline-flex items-center gap-1">
+<button class="p-2 rounded-full hover:bg-surface-container text-on-surface-variant transition-colors" title="سجل الأمان">
+<span class="material-symbols-outlined text-[19px]">history</span>
+</button>
+<button class="p-2 rounded-full hover:bg-surface-container text-primary transition-colors" title="إدارة الصلاحيات">
+<span class="material-symbols-outlined text-[19px]">manage_accounts</span>
+</button>
+<button class="p-2 rounded-full hover:bg-surface-container text-outline" title="خيارات إضافية">
+<span class="material-symbols-outlined text-[19px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- User Row 2: Vendor -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-bold flex items-center justify-center text-label-lg ring-1 ring-tertiary/20">
+                      م ش
+                    </div>
+<div>
+<div class="font-bold text-on-surface">محمد الشمري</div>
+<span class="text-label-sm font-label-sm text-outline font-mono">UID: usr_771f8b42 • شاورما ستيشن</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-6">
+<div class="text-on-surface font-medium">m.alshammari@shawarma.com</div>
+<div class="text-body-sm font-body-sm text-outline" dir="ltr">+966 54 987 6543</div>
+</td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-label-sm font-label-sm font-bold bg-tertiary-fixed text-on-tertiary-fixed border border-tertiary/30">
+<span class="material-symbols-outlined text-[14px]">storefront</span>
+<span>Vendor (مدير مطعم)</span>
+</span>
+</td>
+<td class="py-4 px-6 text-outline font-medium text-body-sm font-body-sm">
+                  04 مارس 2024
+                </td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-sm font-label-sm font-semibold bg-secondary-container/40 text-on-secondary-container">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>نشط ومؤكد</span>
+</span>
+</td>
+<td class="py-4 px-6 text-center">
+<div class="inline-flex items-center gap-1">
+<button class="p-2 rounded-full hover:bg-surface-container text-on-surface-variant transition-colors" title="عرض السجل">
+<span class="material-symbols-outlined text-[19px]">history</span>
+</button>
+<button class="p-2 rounded-full hover:bg-surface-container text-primary transition-colors" title="تعديل الدور">
+<span class="material-symbols-outlined text-[19px]">manage_accounts</span>
+</button>
+<button class="p-2 rounded-full hover:bg-error-container/20 text-error transition-colors" title="تعليق الحساب">
+<span class="material-symbols-outlined text-[19px]">block</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- User Row 3: Driver -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed text-on-secondary-fixed font-bold flex items-center justify-center text-label-lg ring-1 ring-secondary/20">
+                      ف خ
+                    </div>
+<div>
+<div class="font-bold text-on-surface">فيصل خالد الدوسري</div>
+<span class="text-label-sm font-label-sm text-outline font-mono">UID: usr_drv_1120 • أسطول الرياض</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-6">
+<div class="text-on-surface font-medium">faisal.khalid@gmail.com</div>
+<div class="text-body-sm font-body-sm text-outline" dir="ltr">+966 55 443 2211</div>
+</td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-label-sm font-label-sm font-bold bg-secondary-fixed text-on-secondary-fixed border border-secondary/30">
+<span class="material-symbols-outlined text-[14px]">two_wheeler</span>
+<span>Driver (كابتن توصيل)</span>
+</span>
+</td>
+<td class="py-4 px-6 text-outline font-medium text-body-sm font-body-sm">
+                  18 يوليو 2024
+                </td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-sm font-label-sm font-semibold bg-secondary-container/40 text-on-secondary-container">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>نشط ومؤكد</span>
+</span>
+</td>
+<td class="py-4 px-6 text-center">
+<div class="inline-flex items-center gap-1">
+<button class="p-2 rounded-full hover:bg-surface-container text-on-surface-variant transition-colors" title="عرض السجل">
+<span class="material-symbols-outlined text-[19px]">history</span>
+</button>
+<button class="p-2 rounded-full hover:bg-surface-container text-primary transition-colors" title="تعديل الدور">
+<span class="material-symbols-outlined text-[19px]">manage_accounts</span>
+</button>
+<button class="p-2 rounded-full hover:bg-error-container/20 text-error transition-colors" title="تعليق الحساب">
+<span class="material-symbols-outlined text-[19px]">block</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- User Row 4: Customer (Suspended) -->
+<tr class="hover:bg-surface-container-low/60 transition-colors bg-error-container/10">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-error-container text-on-error-container font-bold flex items-center justify-center text-label-lg ring-1 ring-error/20">
+                      ر ح
+                    </div>
+<div>
+<div class="font-bold text-on-surface">ريان الحربي</div>
+<span class="text-label-sm font-label-sm text-outline font-mono">UID: usr_cus_8891 • حظر أمني مؤقت</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-6">
+<div class="text-on-surface font-medium">rayan.harbi99@outlook.com</div>
+<div class="text-body-sm font-body-sm text-outline" dir="ltr">+966 56 332 1100</div>
+</td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-label-sm font-label-sm font-semibold bg-surface-container-high text-on-surface">
+<span class="material-symbols-outlined text-[14px]">person</span>
+<span>Customer (عميل)</span>
+</span>
+</td>
+<td class="py-4 px-6 text-outline font-medium text-body-sm font-body-sm">
+                  22 أغسطس 2024
+                </td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-sm font-label-sm font-semibold bg-error-container text-on-error-container">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+<span>موقوف (Suspended)</span>
+</span>
+</td>
+<td class="py-4 px-6 text-center">
+<div class="inline-flex items-center gap-1">
+<button class="p-2 rounded-full hover:bg-surface-container text-on-surface-variant transition-colors" title="عرض سبب الإيقاف">
+<span class="material-symbols-outlined text-[19px]">report</span>
+</button>
+<button class="p-2 rounded-full hover:bg-surface-container text-secondary transition-colors" title="إلغاء الإيقاف">
+<span class="material-symbols-outlined text-[19px]">check_circle</span>
+</button>
+<button class="p-2 rounded-full hover:bg-surface-container text-outline" title="خيارات إضافية">
+<span class="material-symbols-outlined text-[19px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- User Row 5: Admin (Operations) -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-fixed text-on-primary-fixed font-bold flex items-center justify-center text-label-lg ring-1 ring-primary/20">
+                      ن م
+                    </div>
+<div>
+<div class="font-bold text-on-surface">نورة المطيري</div>
+<span class="text-label-sm font-label-sm text-outline font-mono">UID: usr_adm_0032 • مشرف دعم العمليات</span>
+</div>
+</div>
+</td>
+<td class="py-4 px-6">
+<div class="text-on-surface font-medium">noura.m@nanbites.sa</div>
+<div class="text-body-sm font-body-sm text-outline" dir="ltr">+966 50 887 7665</div>
+</td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-label-sm font-label-sm font-bold bg-primary-fixed text-on-primary-fixed border border-primary/30">
+<span class="material-symbols-outlined text-[14px]">admin_panel_settings</span>
+<span>Admin (مشرف نظام)</span>
+</span>
+</td>
+<td class="py-4 px-6 text-outline font-medium text-body-sm font-body-sm">
+                  15 أكتوبر 2023
+                </td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-sm font-label-sm font-semibold bg-secondary-container/40 text-on-secondary-container">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>نشط ومؤكد</span>
+</span>
+</td>
+<td class="py-4 px-6 text-center">
+<div class="inline-flex items-center gap-1">
+<button class="p-2 rounded-full hover:bg-surface-container text-on-surface-variant transition-colors" title="عرض السجل">
+<span class="material-symbols-outlined text-[19px]">history</span>
+</button>
+<button class="p-2 rounded-full hover:bg-surface-container text-primary transition-colors" title="تعديل الدور">
+<span class="material-symbols-outlined text-[19px]">manage_accounts</span>
+</button>
+<button class="p-2 rounded-full hover:bg-surface-container text-outline" title="خيارات إضافية">
+<span class="material-symbols-outlined text-[19px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Pagination Footer -->
+<div class="bg-surface-container-low px-6 py-3 border-t border-outline-variant/30 flex items-center justify-between">
+<div class="text-body-sm font-body-sm text-outline">
+            عرض <span class="font-bold text-on-surface">1 - 5</span> من أصل <span class="font-bold text-on-surface">12,480</span> مستخدم
+          </div>
+<div class="flex items-center gap-1">
+<button class="w-8 h-8 rounded-full border border-outline-variant/50 flex items-center justify-center text-outline hover:bg-surface disabled:opacity-40" disabled="">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+<button class="w-8 h-8 rounded-full bg-primary-container text-on-primary font-bold text-label-sm font-label-sm">1</button>
+<button class="w-8 h-8 rounded-full text-on-surface hover:bg-surface-container font-medium text-label-sm font-label-sm">2</button>
+<button class="w-8 h-8 rounded-full text-on-surface hover:bg-surface-container font-medium text-label-sm font-label-sm">3</button>
+<span class="px-1 text-outline">...</span>
+<button class="w-8 h-8 rounded-full text-on-surface hover:bg-surface-container font-medium text-label-sm font-label-sm">250</button>
+<button class="w-8 h-8 rounded-full border border-outline-variant/50 flex items-center justify-center text-on-surface hover:bg-surface">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- ======================================================================= -->
+<!-- SECTION B: Restaurants & Catalog Overview (FR-RST / FR-MNU)             -->
+<!-- ======================================================================= -->
+<section class="space-y-4 pt-4 border-t border-outline-variant/30">
+<div class="flex items-center justify-between">
+<div>
+<div class="flex items-center gap-2">
+<h2 class="text-headline-sm font-headline-sm font-bold text-on-surface">المطاعم والكتالوج وقوائم الطعام (FR-RST / FR-MNU)</h2>
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-label-sm font-label-sm font-bold">148 مطعم شريك</span>
+</div>
+<p class="text-body-sm font-body-sm text-outline mt-0.5">مراقبة حالة المطاعم الحية، رسوم التوصيل، وتقييمات العملاء وإدارة قوائم الوجبات</p>
+</div>
+<button class="h-10 px-5 rounded-full bg-primary hover:bg-primary/90 text-on-primary font-label-md text-label-md flex items-center gap-2 shadow-sm transition-all active:scale-[0.98]">
+<span class="material-symbols-outlined text-[18px]">add_business</span>
+<span>+ إضافة مطعم جديد</span>
+</button>
+</div>
+<!-- Restaurant Cards Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+<!-- Card 1: شاورما ستيشن -->
+<div class="bg-surface-container-lowest rounded-DEFAULT border border-outline-variant/40 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+<div class="relative h-40 bg-surface-dim">
+<img alt="شاورما ستيشن - الفرع الرئيسي" class="w-full h-full object-cover" data-alt="A mouth-watering gourmet shawarma wrap sliced with melted garlic sauce and crispy seasoned fries, set on an artisanal dark slate platter, warm culinary restaurant lighting, highly appetizing presentation with vibrant amber tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuApOYZXLrLsuLbFMgbQW2og9bvfOGsIRPOmzOptvAKMtQdLXHSVPlJI16a-TSmZtLMCKn_O5cjSgAoMpV10EquFqIg1qxFTWE06QokTN8ajFVbWd3MViLe-4uy-d84wyArCDzghHnt7hCJ_7nrDtS2YeqFwVLuTQZD5le-zsUEKXv_VsxpH1z9nn7hdYqM5OKa88eetEJFipCDVszQ2TfXrqxzVf0LPva42CcT385Me"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+<!-- Floating status switch pill -->
+<div class="absolute top-3 right-3 bg-white/95 backdrop-blur-sm px-3 py-1 rounded-full flex items-center gap-2 shadow-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary animate-pulse"></span>
+<span class="text-label-sm font-label-sm font-bold text-secondary">مفتوح الآن ويستقبل الطلبات</span>
+</div>
+<!-- Rating badge -->
+<div class="absolute bottom-3 right-3 text-white flex items-center gap-1 text-label-md font-label-md font-bold">
+<span class="material-symbols-outlined text-[#FFA800] text-[18px]" data-weight="fill">star</span>
+<span>4.9</span>
+<span class="text-white/80 text-[11px] font-normal">(1,240 تقييم)</span>
+</div>
+<div class="absolute bottom-3 left-3 bg-black/50 backdrop-blur-md px-2.5 py-1 rounded-full text-white text-label-sm font-label-sm">
+<span>توصيل: 12 ر.س</span>
+</div>
+</div>
+<div class="p-5 space-y-3">
+<div class="flex items-start justify-between">
+<div>
+<h3 class="text-headline-sm font-headline-sm font-bold text-on-surface">شاورما ستيشن (Shawarma Station)</h3>
+<p class="text-body-sm font-body-sm text-outline mt-0.5">المأكولات السريعة • شاورما • مشويات</p>
+</div>
+<span class="text-label-sm font-label-sm bg-surface-container px-2 py-0.5 rounded font-mono text-outline">ID: RST-108</span>
+</div>
+<div class="grid grid-cols-3 gap-2 py-2 px-3 bg-surface-container-low rounded-DEFAULT text-center">
+<div>
+<span class="text-label-sm font-label-sm text-outline">الأصناف</span>
+<div class="font-bold text-on-surface text-label-md font-label-md">34 صنف</div>
+</div>
+<div>
+<span class="text-label-sm font-label-sm text-outline">طلبات اليوم</span>
+<div class="font-bold text-primary text-label-md font-label-md">86 طلب</div>
+</div>
+<div>
+<span class="text-label-sm font-label-sm text-outline">المالك</span>
+<div class="font-bold text-on-surface text-label-md font-label-md truncate">م. الشمري</div>
+</div>
+</div>
+<div class="flex items-center gap-2 pt-1">
+<button class="flex-1 h-9 rounded-full bg-primary-container/10 hover:bg-primary-container text-primary-container hover:text-on-primary font-label-sm text-label-sm font-bold flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[16px]">menu_book</span>
+<span>إدارة القائمة (34)</span>
+</button>
+<button class="h-9 px-3 rounded-full border border-outline-variant/60 hover:bg-surface-container text-on-surface font-label-sm text-label-sm flex items-center justify-center transition-colors" title="تعديل البيانات">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+<button class="h-9 px-3 rounded-full border border-outline-variant/60 hover:bg-error-container/20 text-error font-label-sm text-label-sm flex items-center justify-center transition-colors" title="إغلاق أو أرشفة">
+<span class="material-symbols-outlined text-[16px]">power_settings_new</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Card 2: سمبوسة وحلا البيت -->
+<div class="bg-surface-container-lowest rounded-DEFAULT border border-outline-variant/40 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+<div class="relative h-40 bg-surface-dim">
+<img alt="سمبوسة وحلا البيت" class="w-full h-full object-cover" data-alt="Golden crisp savory sambusas fried to perfection served alongside traditional sweet arabic pastries on a contemporary textured ceramic plate, culinary warm lighting with fine herbs garnish." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAqb0kP4Dx9oncI95mu0zbipNXnKoVHbJpGuxntWBV0ghb2M9i62yDjFtGOKBNH0zEkaWhkAPKh0zPAG03EHP2vr4E5mcRDfFie1JW4Zo5KRCsCk-8ozpTVS_DT7s-a4deSDWmHCwlCM_kK1Q5MSptP0nCFDPqErjcDT8ERaKQedx4NhqMQqTIYzCnuP0CldtDtGY-YtG7_G3erQyzK5uuZTpvjsybso1_m1eggx76q"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+<div class="absolute top-3 right-3 bg-white/95 backdrop-blur-sm px-3 py-1 rounded-full flex items-center gap-2 shadow-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary animate-pulse"></span>
+<span class="text-label-sm font-label-sm font-bold text-secondary">مفتوح الآن ويستقبل الطلبات</span>
+</div>
+<div class="absolute bottom-3 right-3 text-white flex items-center gap-1 text-label-md font-label-md font-bold">
+<span class="material-symbols-outlined text-[#FFA800] text-[18px]" data-weight="fill">star</span>
+<span>4.8</span>
+<span class="text-white/80 text-[11px] font-normal">(890 تقييم)</span>
+</div>
+<div class="absolute bottom-3 left-3 bg-black/50 backdrop-blur-md px-2.5 py-1 rounded-full text-white text-label-sm font-label-sm">
+<span>توصيل: 9 ر.س</span>
+</div>
+</div>
+<div class="p-5 space-y-3">
+<div class="flex items-start justify-between">
+<div>
+<h3 class="text-headline-sm font-headline-sm font-bold text-on-surface">سمبوسة وحلا البيت (Sambas &amp; Sweets)</h3>
+<p class="text-body-sm font-body-sm text-outline mt-0.5">معجنات تقليدية • سمبوسك • حلويات شرقية</p>
+</div>
+<span class="text-label-sm font-label-sm bg-surface-container px-2 py-0.5 rounded font-mono text-outline">ID: RST-204</span>
+</div>
+<div class="grid grid-cols-3 gap-2 py-2 px-3 bg-surface-container-low rounded-DEFAULT text-center">
+<div>
+<span class="text-label-sm font-label-sm text-outline">الأصناف</span>
+<div class="font-bold text-on-surface text-label-md font-label-md">28 صنف</div>
+</div>
+<div>
+<span class="text-label-sm font-label-sm text-outline">طلبات اليوم</span>
+<div class="font-bold text-primary text-label-md font-label-md">64 طلب</div>
+</div>
+<div>
+<span class="text-label-sm font-label-sm text-outline">المالك</span>
+<div class="font-bold text-on-surface text-label-md font-label-md truncate">ف. الدوسري</div>
+</div>
+</div>
+<div class="flex items-center gap-2 pt-1">
+<button class="flex-1 h-9 rounded-full bg-primary-container/10 hover:bg-primary-container text-primary-container hover:text-on-primary font-label-sm text-label-sm font-bold flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[16px]">menu_book</span>
+<span>إدارة القائمة (28)</span>
+</button>
+<button class="h-9 px-3 rounded-full border border-outline-variant/60 hover:bg-surface-container text-on-surface font-label-sm text-label-sm flex items-center justify-center transition-colors" title="تعديل البيانات">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+<button class="h-9 px-3 rounded-full border border-outline-variant/60 hover:bg-error-container/20 text-error font-label-sm text-label-sm flex items-center justify-center transition-colors" title="إغلاق أو أرشفة">
+<span class="material-symbols-outlined text-[16px]">power_settings_new</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Card 3: برجر نان الكلاسيكي (مغلق مؤقتاً) -->
+<div class="bg-surface-container-lowest rounded-DEFAULT border border-outline-variant/40 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+<div class="relative h-40 bg-surface-dim">
+<img alt="برجر نان الكلاسيكي" class="w-full h-full object-cover filter grayscale-[20%]" data-alt="Juicy smash burger with melted artisanal cheddar and caramelized onions tucked inside freshly baked warm naan bread, soft warm culinary studio lighting, rich colors." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCffk1SEpa71erywXRWexwfCMBSQ8BicN1Y_W4AuNOG9msOInBLbvDmKdC8F53bJUUzxyhhgiP5uk-ABQETvWtg2fs2nJobzPUCUehwHOCXX4U_Hqtz6h5UUWXclYYCi4jPujDnryQe7XG8zA8NWBL0r11ohEmFgtuJ-j8Z-8cTwekkiBuzhcgoakzv5kcDlnr1KlW3_Lh1IcLseoNDuNLWU-MaelaNwCSuZRWIH5fT"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent"></div>
+<!-- Suspended / Closed status pill -->
+<div class="absolute top-3 right-3 bg-error-container/95 text-on-error-container backdrop-blur-sm px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+<span class="text-label-sm font-label-sm font-bold">مغلق مؤقتاً (بطلب المتجر)</span>
+</div>
+<div class="absolute bottom-3 right-3 text-white flex items-center gap-1 text-label-md font-label-md font-bold">
+<span class="material-symbols-outlined text-[#FFA800] text-[18px]" data-weight="fill">star</span>
+<span>4.7</span>
+<span class="text-white/80 text-[11px] font-normal">(420 تقييم)</span>
+</div>
+<div class="absolute bottom-3 left-3 bg-black/50 backdrop-blur-md px-2.5 py-1 rounded-full text-white text-label-sm font-label-sm">
+<span>توصيل: 15 ر.س</span>
+</div>
+</div>
+<div class="p-5 space-y-3">
+<div class="flex items-start justify-between">
+<div>
+<h3 class="text-headline-sm font-headline-sm font-bold text-on-surface">برجر نان الكلاسيكي (Naan Burger)</h3>
+<p class="text-body-sm font-body-sm text-outline mt-0.5">برجر مبتكر • خبز النان الحرفي • صوصات خاصة</p>
+</div>
+<span class="text-label-sm font-label-sm bg-surface-container px-2 py-0.5 rounded font-mono text-outline">ID: RST-312</span>
+</div>
+<div class="grid grid-cols-3 gap-2 py-2 px-3 bg-surface-container-low rounded-DEFAULT text-center">
+<div>
+<span class="text-label-sm font-label-sm text-outline">الأصناف</span>
+<div class="font-bold text-on-surface text-label-md font-label-md">19 صنف</div>
+</div>
+<div>
+<span class="text-label-sm font-label-sm text-outline">طلبات اليوم</span>
+<div class="font-bold text-outline text-label-md font-label-md">0 (مغلق)</div>
+</div>
+<div>
+<span class="text-label-sm font-label-sm text-outline">المالك</span>
+<div class="font-bold text-on-surface text-label-md font-label-md truncate">ع. القحطاني</div>
+</div>
+</div>
+<div class="flex items-center gap-2 pt-1">
+<button class="flex-1 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm font-bold flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[16px]">menu_book</span>
+<span>إدارة القائمة (19)</span>
+</button>
+<button class="h-9 px-3 rounded-full border border-outline-variant/60 hover:bg-surface-container text-on-surface font-label-sm text-label-sm flex items-center justify-center transition-colors" title="تعديل البيانات">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+<button class="h-9 px-3 rounded-full bg-secondary-container/50 hover:bg-secondary-container text-on-secondary-container font-label-sm text-label-sm flex items-center justify-center transition-colors" title="إعادة التفعيل والفتح">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ======================================================================= -->
+<!-- SECTION C: Realtime Audit Log (FR-AUD - Append-Only)                    -->
+<!-- & SECTION D: Platform Settings & Security Status (FR-SET)               -->
+<!-- ======================================================================= -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4 border-t border-outline-variant/30">
+<!-- Section C: Append-Only Security Audit Log Stream (8 Cols) -->
+<section class="lg:col-span-8 bg-surface-container-lowest rounded-DEFAULT p-6 shadow-sm border border-outline-variant/40 space-y-5">
+<div class="flex items-center justify-between">
+<div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[22px]">history_toggle_off</span>
+<h2 class="text-headline-sm font-headline-sm font-bold text-on-surface">سجل التدقيق والأمان المباشر (FR-AUD)</h2>
+<span class="bg-secondary-container/40 text-on-secondary-container text-label-sm font-label-sm font-bold px-2 py-0.5 rounded-full">Append-Only Immutable</span>
+</div>
+<p class="text-body-sm font-body-sm text-outline mt-0.5">تدفق أحداث النظام والتغييرات الإدارية مع فوارق البيانات قبل/بعد (Data Diff)</p>
+</div>
+<button class="h-8 px-3 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface font-label-sm text-label-sm flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[16px]">filter_alt</span>
+<span>تصفية الأحداث</span>
+</button>
+</div>
+<!-- Audit Timeline Stream -->
+<div class="space-y-3 font-mono text-body-sm font-body-sm">
+<!-- Event 1: Role Promoted -->
+<div class="p-3.5 rounded-DEFAULT bg-surface-container-low/70 border border-outline-variant/30 hover:bg-surface-container-low transition-colors space-y-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2 font-sans">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="font-bold text-on-surface font-mono text-body-sm font-body-sm">user.role_changed</span>
+<span class="bg-surface-container-high px-2 py-0.5 rounded text-[11px] text-on-surface">Target: usr_771f8b42</span>
+</div>
+<span class="text-outline text-[11px] font-sans">منذ 6 دقائق • 14:32:10 GMT+3</span>
+</div>
+<div class="text-[12px] bg-inverse-surface text-inverse-on-surface p-2.5 rounded-DEFAULT overflow-x-auto text-left" dir="ltr">
+<div class="text-outline-variant font-medium">// Actor: سعود العتيبي (Super Admin - MFA Validated)</div>
+<div><span class="text-error">- role: "customer"</span></div>
+<div><span class="text-secondary-fixed">+ role: "vendor"</span></div>
+<div class="text-surface-dim/70">// RPC: promote_user_role() with security definer</div>
+</div>
+</div>
+<!-- Event 2: Restaurant Deactivated -->
+<div class="p-3.5 rounded-DEFAULT bg-surface-container-low/70 border border-outline-variant/30 hover:bg-surface-container-low transition-colors space-y-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2 font-sans">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span class="font-bold text-on-surface font-mono text-body-sm font-body-sm">restaurant.status_updated</span>
+<span class="bg-surface-container-high px-2 py-0.5 rounded text-[11px] text-on-surface">Target: RST-312 (Naan Burger)</span>
+</div>
+<span class="text-outline text-[11px] font-sans">منذ 34 دقيقة • 14:04:45 GMT+3</span>
+</div>
+<div class="text-[12px] bg-inverse-surface text-inverse-on-surface p-2.5 rounded-DEFAULT overflow-x-auto text-left" dir="ltr">
+<div class="text-outline-variant font-medium">// Actor: محمد الشمري (Vendor Self-Service API)</div>
+<div><span class="text-error">- is_active: true</span></div>
+<div><span class="text-secondary-fixed">+ is_active: false</span> (reason: "kitchen_maintenance")</div>
+</div>
+</div>
+<!-- Event 3: Order Refunded -->
+<div class="p-3.5 rounded-DEFAULT bg-surface-container-low/70 border border-outline-variant/30 hover:bg-surface-container-low transition-colors space-y-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2 font-sans">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="font-bold text-on-surface font-mono text-body-sm font-body-sm">order.refund_approved</span>
+<span class="bg-surface-container-high px-2 py-0.5 rounded text-[11px] text-on-surface">Order: #ORD-9842</span>
+</div>
+<span class="text-outline text-[11px] font-sans">منذ 1 ساعة • 13:21:05 GMT+3</span>
+</div>
+<div class="text-[12px] bg-inverse-surface text-inverse-on-surface p-2.5 rounded-DEFAULT overflow-x-auto text-left" dir="ltr">
+<div class="text-outline-variant font-medium">// Actor: نورة المطيري (Admin Operations)</div>
+<div><span class="text-surface-dim">amount: 84.50 SAR</span></div>
+<div><span class="text-secondary-fixed">+ refund_status: "processed"</span> to Customer Wallet (usr_cus_8891)</div>
+</div>
+</div>
+</div>
+<div class="pt-2 flex items-center justify-between border-t border-outline-variant/30">
+<span class="text-label-sm font-label-sm text-outline">يتم تخزين السجلات في قاعدة بيانات Supabase المشفرة بدون إمكانية الحذف (Append-Only)</span>
+<a class="text-primary font-label-sm font-label-sm font-bold hover:underline flex items-center gap-1" href="#">
+<span>فتح السجل الكامل</span>
+<span class="material-symbols-outlined text-[16px]">arrow_left</span>
+</a>
+</div>
+</section>
+<!-- Section D: Platform Operational Settings & RLS Status (4 Cols) -->
+<section class="lg:col-span-4 bg-surface-container-lowest rounded-DEFAULT p-6 shadow-sm border border-outline-variant/40 flex flex-col justify-between space-y-6">
+<div class="space-y-5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-outline text-[22px]">admin_panel_settings</span>
+<h2 class="text-headline-sm font-headline-sm font-bold text-on-surface">إعدادات المنصة وسياسات RLS</h2>
+</div>
+<span class="bg-primary-container text-on-primary text-[10px] font-bold px-2 py-0.5 rounded-full font-mono">FR-SET</span>
+</div>
+<!-- Setting Item 1: Commission -->
+<div class="p-3.5 rounded-DEFAULT bg-surface-container-low border border-outline-variant/30 space-y-1.5">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-label-md font-bold text-on-surface">عمولة المنصة من المبيعات</span>
+<span class="text-headline-sm font-headline-sm font-bold text-primary">15%</span>
+</div>
+<p class="text-body-sm font-body-sm text-outline">تطبق تلقائياً على كل طلب قبل التوزيع المالي للمطاعم</p>
+</div>
+<!-- Setting Item 2: Currency -->
+<div class="p-3.5 rounded-DEFAULT bg-surface-container-low border border-outline-variant/30 space-y-1.5">
+<div class="flex items-center justify-between">
+<span class="text-label-md font-label-md font-bold text-on-surface">عملة النظام الرئيسية</span>
+<span class="px-2.5 py-0.5 rounded bg-surface-container font-mono text-label-md font-label-md font-bold text-on-surface">SAR (ر.س)</span>
+</div>
+<p class="text-body-sm font-body-sm text-outline">الريال السعودي وفق أنظمة البنك المركزي ومصرفية سداد</p>
+</div>
+<!-- Setting Item 3: Maintenance Mode Toggle -->
+<div class="p-3.5 rounded-DEFAULT bg-surface-container-low border border-outline-variant/30 flex items-center justify-between">
+<div>
+<span class="text-label-md font-label-md font-bold text-on-surface">وضع الصيانة العام</span>
+<p class="text-body-sm font-body-sm text-outline">تعطيل استقبال الطلبات لكافة المستخدمين</p>
+</div>
+<!-- Switch UI (Off) -->
+<button aria-checked="false" class="w-12 h-6 bg-surface-variant rounded-full relative p-0.5 transition-colors focus:outline-none" type="button">
+<span class="w-5 h-5 bg-white rounded-full block shadow transform transition-transform translate-x-6"></span>
+</button>
+</div>
+<!-- Setting Item 4: RLS Enforcement Status -->
+<div class="p-3.5 rounded-DEFAULT bg-secondary-container/20 border border-secondary/30 space-y-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]" data-weight="fill">verified_user</span>
+<span class="text-label-md font-label-md font-bold text-on-secondary-container">Supabase Row-Level Security (RLS)</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-secondary-container/80">جميع الجداول (users, restaurants, orders, audit_logs) تخضع لقواعد العزل الصارم ومفصولة بحسب هوية المشرف والعميل.</p>
+<div class="flex items-center gap-2 pt-1 font-mono text-[11px] text-secondary">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>100% TABLES ENFORCED</span>
+</div>
+</div>
+</div>
+<!-- Save and Apply Changes Button -->
+<button class="w-full h-11 bg-on-surface hover:bg-black text-white rounded-DEFAULT font-label-md text-label-md flex items-center justify-center gap-2 transition-all shadow active:scale-[0.98]">
+<span class="material-symbols-outlined text-[18px]">save</span>
+<span>حفظ التعديلات وتحديث السياسات</span>
+</button>
+</section>
+</div>
+</main>
+</body></html>

@@ -1,0 +1,183 @@
+import React, { lazy, useEffect } from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AppLayout } from "./components/layout/AppLayout";
+import { RequireAuth, PublicOnly } from "./routes/RequireAuth";
+import { RoleGuard } from "./routes/RoleGuard";
+import { Login } from "./pages/Login";
+import { NotFound } from "./pages/NotFound";
+import { Toaster } from "./components/ui/sonner";
+import { useUIStore } from "./store/uiStore";
+import { useAuthStore } from "./store/authStore";
+
+const Dashboard = lazy(() => import("./pages/Dashboard").then((m) => ({ default: m.Dashboard })));
+const OrdersPage = lazy(() => import("./pages/OrdersPage").then((m) => ({ default: m.OrdersPage })));
+const RestaurantsPage = lazy(() => import("./pages/RestaurantsPage").then((m) => ({ default: m.RestaurantsPage })));
+const CategoriesPage = lazy(() => import("./pages/CategoriesPage").then((m) => ({ default: m.CategoriesPage })));
+const UsersPage = lazy(() => import("./pages/UsersPage").then((m) => ({ default: m.UsersPage })));
+const ClientsPage = lazy(() => import("./pages/ClientsPage").then((m) => ({ default: m.ClientsPage })));
+const DriversPage = lazy(() => import("./pages/DriversPage").then((m) => ({ default: m.DriversPage })));
+const LiveMapPage = lazy(() => import("./pages/LiveMapPage").then((m) => ({ default: m.LiveMapPage })));
+const OffersPage = lazy(() => import("./pages/OffersPage").then((m) => ({ default: m.OffersPage })));
+const NotificationsPage = lazy(() => import("./pages/NotificationsPage").then((m) => ({ default: m.NotificationsPage })));
+const CommissionsPage = lazy(() => import("./pages/CommissionsPage").then((m) => ({ default: m.CommissionsPage })));
+const CouponsPage = lazy(() => import("./pages/CouponsPage").then((m) => ({ default: m.CouponsPage })));
+const ItemDiscountsPage = lazy(() => import("./pages/ItemDiscountsPage").then((m) => ({ default: m.ItemDiscountsPage })));
+const DeliveryOffersPage = lazy(() => import("./pages/DeliveryOffersPage").then((m) => ({ default: m.DeliveryOffersPage })));
+const FinancePage = lazy(() => import("./pages/FinancePage").then((m) => ({ default: m.FinancePage })));
+const RestaurantSettlementsPage = lazy(() => import("./pages/RestaurantSettlementsPage").then((m) => ({ default: m.RestaurantSettlementsPage })));
+const DriverSettlementsPage = lazy(() => import("./pages/DriverSettlementsPage").then((m) => ({ default: m.DriverSettlementsPage })));
+const AuditLogsPage = lazy(() => import("./pages/AuditLogsPage").then((m) => ({ default: m.AuditLogsPage })));
+const RestaurantActivitiesPage = lazy(() => import("./pages/RestaurantActivitiesPage").then((m) => ({ default: m.RestaurantActivitiesPage })));
+const DriverActivitiesPage = lazy(() => import("./pages/DriverActivitiesPage").then((m) => ({ default: m.DriverActivitiesPage })));
+const ClientActivitiesPage = lazy(() => import("./pages/ClientActivitiesPage").then((m) => ({ default: m.ClientActivitiesPage })));
+const RatingsPage = lazy(() => import("./pages/RatingsPage").then((m) => ({ default: m.RatingsPage })));
+const ClientFaqPage = lazy(() => import("./pages/ClientFaqPage").then((m) => ({ default: m.ClientFaqPage })));
+const ClientPolicyPage = lazy(() => import("./pages/ClientPolicyPage").then((m) => ({ default: m.ClientPolicyPage })));
+const PromoSettingsPage = lazy(() => import("./pages/PromoSettingsPage").then((m) => ({ default: m.PromoSettingsPage })));
+const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const PlaceholderPage = lazy(() => import("./pages/PlaceholderPage").then((m) => ({ default: m.PlaceholderPage })));
+
+export default function App() {
+  const { theme } = useUIStore();
+  const { checkSession } = useAuthStore();
+
+  useEffect(() => {
+    // Check and restore real Supabase Auth session
+    checkSession();
+
+    // Sync initial dark mode class
+    if (theme === "dark") {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+  }, [theme, checkSession]);
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        {/* Public Login Route */}
+        <Route
+          path="/login"
+          element={
+            <PublicOnly>
+              <Login />
+            </PublicOnly>
+          }
+        />
+
+        {/* Protected Super Admin Dashboard Routes */}
+        <Route
+          path="/"
+          element={
+            <RequireAuth>
+              <AppLayout />
+            </RequireAuth>
+          }
+        >
+          <Route index element={<Dashboard />} />
+          <Route path="orders" element={<OrdersPage />} />
+          <Route path="orders/archive" element={<OrdersPage />} />
+          <Route path="live-orders" element={<OrdersPage />} />
+          <Route path="restaurants" element={<RestaurantsPage />} />
+          <Route path="categories" element={<CategoriesPage />} />
+          <Route path="commissions" element={<CommissionsPage />} />
+          <Route path="restaurant-commissions" element={<CommissionsPage />} />
+          <Route path="users" element={<UsersPage />} />
+          <Route path="support-team" element={<UsersPage />} />
+          <Route path="drivers" element={<DriversPage />} />
+          <Route path="drivers/map" element={<LiveMapPage />} />
+          <Route path="live-map" element={<LiveMapPage />} />
+          <Route path="offers" element={<OffersPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="customers" element={<ClientsPage />} />
+          <Route path="clients" element={<ClientsPage />} />
+          <Route path="promotions" element={<CouponsPage />} />
+          <Route path="coupons" element={<CouponsPage />} />
+          <Route path="item-discounts" element={<ItemDiscountsPage />} />
+          <Route path="restaurant-offers" element={<ItemDiscountsPage />} />
+          <Route
+            path="delivery-offers"
+            element={
+              <RoleGuard allowedRoles={["super_admin", "admin"]}>
+                <DeliveryOffersPage />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="delivery-discounts"
+            element={
+              <RoleGuard allowedRoles={["super_admin", "admin"]}>
+                <DeliveryOffersPage />
+              </RoleGuard>
+            }
+          />
+          <Route path="finance" element={<FinancePage />} />
+          <Route path="finances" element={<FinancePage />} />
+          <Route path="restaurant-settlements" element={<RestaurantSettlementsPage />} />
+          <Route path="finance/restaurants" element={<RestaurantSettlementsPage />} />
+          <Route path="driver-settlements" element={<DriverSettlementsPage />} />
+          <Route path="finance/drivers" element={<DriverSettlementsPage />} />
+          <Route path="audit-log" element={<AuditLogsPage />} />
+          <Route path="audit" element={<AuditLogsPage />} />
+          <Route path="activities/restaurants" element={<RestaurantActivitiesPage />} />
+          <Route path="restaurant-activities" element={<RestaurantActivitiesPage />} />
+          <Route path="activities/drivers" element={<DriverActivitiesPage />} />
+          <Route path="driver-activities" element={<DriverActivitiesPage />} />
+          <Route path="activities/clients" element={<ClientActivitiesPage />} />
+          <Route path="client-activities" element={<ClientActivitiesPage />} />
+          <Route path="ratings" element={<RatingsPage />} />
+          <Route path="client-app/faq" element={<ClientFaqPage />} />
+          <Route path="faq" element={<ClientFaqPage />} />
+          <Route path="client-app/policy" element={<ClientPolicyPage />} />
+          <Route path="policy" element={<ClientPolicyPage />} />
+          <Route
+            path="system-guardrails"
+            element={
+              <RoleGuard allowedRoles={["super_admin", "admin"]}>
+                <PromoSettingsPage />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="promo-settings"
+            element={
+              <RoleGuard allowedRoles={["super_admin", "admin"]}>
+                <PromoSettingsPage />
+              </RoleGuard>
+            }
+          />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route
+            path="zones"
+            element={
+              <RoleGuard allowedRoles={["super_admin", "admin"]}>
+                <PlaceholderPage
+                  title="نطاقات التوصيل والرسوم الجغرافية"
+                  subtitle="تحديد ورسم مضلعات مناطق التوصيل في دير الزور وحساب رسوم الكيلومتر والرسوم الأساسية."
+                  milestonePhase="نطاقات التوصيل والجيوفنسينغ (Delivery Zones)"
+                />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="support"
+            element={
+              <PlaceholderPage
+                title="تذاكر الدعم والنزاعات المباشرة"
+                subtitle="حل شكاوى الطلبات وتذاكر المطاعم والكباتن والعملاء في الوقت الفعلي."
+                milestonePhase="منظومة الدعم الفني وتذاكر النزاعات"
+              />
+            }
+          />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+
+        {/* Fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+
+      <Toaster />
+    </BrowserRouter>
+  );
+}

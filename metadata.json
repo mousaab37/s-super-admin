@@ -1,0 +1,6 @@
+{
+  "name": "Sombs Super Admin Dashboard | لوحة تحكم سمبس",
+  "description": "لوحة التحكم المركزية لمنصة سمبس لتوصيل الطعام وإدارة العمليات والشركاء والطلبات.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

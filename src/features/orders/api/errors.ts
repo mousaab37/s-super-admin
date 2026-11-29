@@ -1,0 +1,22 @@
+const RPC_ERROR_MESSAGES: Array<[string, string]> = [
+  ["FORBIDDEN", "ليست لديك صلاحية لهذه العملية"],
+  ["ORDER_NOT_FOUND", "الطلب غير موجود"],
+  ["INVALID_TRANSITION", "لا يمكن نقل الطلب إلى هذه الحالة من حالته الحالية"],
+  ["REASON_REQUIRED", "يجب كتابة سبب (3 أحرف على الأقل)"],
+  ["FORCE_ADMIN_ONLY", "التجاوز القسري للمشرف العام فقط"],
+  ["DRIVER_REQUIRED", 'لا يمكن جعل الطلب "في الطريق" قبل تعيين كابتن'],
+  ["ORDER_CLOSED", "الطلب مغلق ولا يمكن تعديل الكابتن"],
+  ["DRIVER_NOT_AVAILABLE", "هذا الكابتن غير مفعّل"],
+  ["ALREADY_COLLECTED", "تم تأكيد تحصيل هذا الطلب مسبقاً"],
+];
+
+export const DEFAULT_RPC_ERROR = "تعذّر تنفيذ العملية، حاول مرة أخرى";
+
+/** يحوّل خطأ دالة الخادم (رمز داخل `error.message`) إلى رسالة عربية. */
+export function mapOrderRpcError(error: any): string {
+  const message = String(error?.message ?? "");
+  for (const [code, text] of RPC_ERROR_MESSAGES) {
+    if (message.includes(code)) return text;
+  }
+  return DEFAULT_RPC_ERROR;
+}

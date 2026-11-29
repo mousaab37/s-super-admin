@@ -1,0 +1,701 @@
+import React, { useState, useEffect } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import {
+  LayoutDashboard,
+  UtensilsCrossed,
+  Bike,
+  ShoppingBag,
+  Users,
+  Wallet,
+  MapPin,
+  Tag,
+  Headphones,
+  ShieldCheck,
+  Settings,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  Layers,
+  FileCheck,
+  UserCheck,
+  Sparkles,
+  Bell,
+  Store,
+  CircleDot,
+  Percent,
+  Navigation,
+  Flame,
+  Truck,
+  Megaphone,
+  Coins,
+  TrendingUp,
+  Activity,
+  Star,
+  HelpCircle,
+  FileText,
+  Smartphone,
+  Sliders,
+} from "lucide-react";
+import { useUIStore } from "../../store/uiStore";
+import { useAuthStore } from "../../store/authStore";
+import { Button } from "../ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from "../ui/dropdown-menu";
+import { cn } from "../../lib/utils";
+import sombsLogo from "../../assets/logo.jpg";
+import type { NavItemConfig } from "../../types";
+
+const NAV_ITEMS: NavItemConfig[] = [
+  // 1. Dashboard (Unique Standalone)
+  {
+    id: "dashboard",
+    titleKey: "nav.dashboard",
+    path: "/",
+    iconName: "LayoutDashboard",
+  },
+  // 2. Live Orders (Unique Standalone)
+  {
+    id: "live-orders",
+    titleKey: "nav.liveOrders",
+    path: "/orders",
+    iconName: "ShoppingBag",
+  },
+  // 3. Restaurants & Menus (Dropdown Group - includes manage, categories, commissions, coupons)
+  {
+    id: "restaurants-group",
+    titleKey: "nav.restaurantsGroup",
+    iconName: "UtensilsCrossed",
+    children: [
+      {
+        id: "restaurants",
+        titleKey: "nav.restaurants",
+        path: "/restaurants",
+        iconName: "UtensilsCrossed",
+      },
+      {
+        id: "categories",
+        titleKey: "nav.categories",
+        path: "/categories",
+        iconName: "Layers",
+      },
+      {
+        id: "commissions",
+        titleKey: "nav.commissions",
+        path: "/commissions",
+        iconName: "Percent",
+      },
+    ],
+  },
+  // 4. Delivery & Drivers Fleet (كباتن والتوصيل - فوق العروض والإعلانات)
+  {
+    id: "delivery-group",
+    titleKey: "nav.deliveryGroup",
+    iconName: "Bike",
+    children: [
+      {
+        id: "drivers",
+        titleKey: "nav.drivers",
+        path: "/drivers",
+        iconName: "Bike",
+      },
+      {
+        id: "live-map",
+        titleKey: "nav.liveMap",
+        path: "/live-map",
+        iconName: "Navigation",
+      },
+      {
+        id: "delivery-zones",
+        titleKey: "nav.deliveryZones",
+        path: "/zones",
+        iconName: "MapPin",
+        roles: ["super_admin", "admin"],
+      },
+    ],
+  },
+  // 5. Offers & Promotions Group (الكوبونات، عروض الأصناف، عروض التوصيل، العروض الإعلانية)
+  {
+    id: "offers-group",
+    titleKey: "nav.offersGroup",
+    iconName: "Sparkles",
+    children: [
+      {
+        id: "coupons",
+        titleKey: "nav.coupons",
+        path: "/coupons",
+        iconName: "Tag",
+      },
+      {
+        id: "item-discounts",
+        titleKey: "nav.itemDiscounts",
+        path: "/item-discounts",
+        iconName: "Flame",
+      },
+      {
+        id: "delivery-offers",
+        titleKey: "nav.deliveryOffers",
+        path: "/delivery-offers",
+        iconName: "Truck",
+        roles: ["super_admin", "admin"],
+      },
+      {
+        id: "offers",
+        titleKey: "nav.adBanners",
+        path: "/offers",
+        iconName: "Megaphone",
+      },
+    ],
+  },
+  // 6. Activities Group (سجل الأنشطة: المطاعم، الكباتن، والزبائن)
+  {
+    id: "activities-group",
+    titleKey: "nav.activitiesGroup",
+    iconName: "Activity",
+    children: [
+      {
+        id: "restaurant-activities",
+        titleKey: "nav.restaurantActivities",
+        path: "/activities/restaurants",
+        iconName: "Store",
+      },
+      {
+        id: "driver-activities",
+        titleKey: "nav.driverActivities",
+        path: "/activities/drivers",
+        iconName: "Bike",
+      },
+      {
+        id: "client-activities",
+        titleKey: "nav.clientActivities",
+        path: "/activities/clients",
+        iconName: "Users",
+      },
+    ],
+  },
+  // 7. Push Notifications (Standalone Tab)
+  {
+    id: "notifications",
+    titleKey: "nav.notifications",
+    path: "/notifications",
+    iconName: "Bell",
+  },
+  // 8. Customers / Clients (Unique Standalone)
+  {
+    id: "clients",
+    titleKey: "nav.customers",
+    path: "/clients",
+    iconName: "Users",
+  },
+  // 9. Ratings Management (Unique Standalone - 5 stars only)
+  {
+    id: "ratings",
+    titleKey: "nav.ratings",
+    path: "/ratings",
+    iconName: "Star",
+  },
+  // 10. Client App Content Group (FAQ & Policy pages)
+  {
+    id: "client-app-group",
+    titleKey: "nav.clientAppGroup",
+    iconName: "Smartphone",
+    children: [
+      {
+        id: "client-faq",
+        titleKey: "nav.clientFaq",
+        path: "/client-app/faq",
+        iconName: "HelpCircle",
+      },
+      {
+        id: "client-policy",
+        titleKey: "nav.clientPolicy",
+        path: "/client-app/policy",
+        iconName: "FileText",
+      },
+    ],
+  },
+  // 8. Support Team & Staff (Unique Standalone)
+  {
+    id: "users",
+    titleKey: "nav.users",
+    path: "/users",
+    iconName: "Headphones",
+  },
+  // 9. Finances & Settlements Group (مفصل إلى 3 أزرار مخصصة)
+  {
+    id: "finance-group",
+    titleKey: "nav.financeGroup",
+    iconName: "Wallet",
+    roles: ["super_admin", "admin"],
+    children: [
+      {
+        id: "finance-overview",
+        titleKey: "nav.financeOverview",
+        path: "/finance",
+        iconName: "TrendingUp",
+        roles: ["super_admin", "admin"],
+      },
+      {
+        id: "restaurant-settlements",
+        titleKey: "nav.restaurantSettlements",
+        path: "/restaurant-settlements",
+        iconName: "Store",
+        roles: ["super_admin", "admin"],
+      },
+      {
+        id: "driver-settlements",
+        titleKey: "nav.driverSettlements",
+        path: "/driver-settlements",
+        iconName: "Coins",
+        roles: ["super_admin", "admin"],
+      },
+    ],
+  },
+  // 10. Audit Logs & Security (Unique Standalone)
+  {
+    id: "audit-logs",
+    titleKey: "nav.auditLogs",
+    path: "/audit-log",
+    iconName: "ShieldCheck",
+    roles: ["super_admin", "admin"],
+  },
+  // 11. System Guardrails (Standalone Sidebar Button)
+  {
+    id: "system-guardrails",
+    titleKey: "nav.systemGuardrails",
+    path: "/system-guardrails",
+    iconName: "Sliders",
+    roles: ["super_admin", "admin"],
+  },
+  // 12. System Settings (Unique Standalone)
+  {
+    id: "settings",
+    titleKey: "nav.settings",
+    path: "/settings",
+    iconName: "Settings",
+  },
+];
+
+const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+  LayoutDashboard,
+  UtensilsCrossed,
+  Bike,
+  ShoppingBag,
+  Users,
+  Wallet,
+  MapPin,
+  Tag,
+  Headphones,
+  ShieldCheck,
+  Settings,
+  Layers,
+  FileCheck,
+  UserCheck,
+  Sparkles,
+  Bell,
+  Store,
+  CircleDot,
+  Percent,
+  Navigation,
+  Flame,
+  Truck,
+  Megaphone,
+  Coins,
+  TrendingUp,
+  Activity,
+  Star,
+  HelpCircle,
+  FileText,
+  Smartphone,
+  Sliders,
+};
+
+interface SidebarContentProps {
+  isCollapsed?: boolean;
+  onItemClick?: () => void;
+}
+
+export const SidebarContent: React.FC<SidebarContentProps> = ({
+  isCollapsed = false,
+  onItemClick,
+}) => {
+  const { t, i18n } = useTranslation();
+  const isRtl = i18n.language === "ar";
+  const { toggleSidebar } = useUIStore();
+  const { user } = useAuthStore();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Helper: check if a child route within a group is currently active
+  const isGroupChildActive = (item: NavItemConfig): boolean => {
+    if (!item.children || item.children.length === 0) return false;
+    return item.children.some((child) => {
+      if (child.path === "/") return location.pathname === "/";
+      return (
+        location.pathname === child.path ||
+        location.pathname.startsWith(`${child.path}/`)
+      );
+    });
+  };
+
+  // State for expanded accordion dropdowns
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {
+      "restaurants-group": true,
+      "delivery-group": true,
+      "offers-group": true,
+      "client-app-group": true,
+      "finance-group": true,
+    };
+    return initial;
+  });
+
+  // Keep active group opened automatically upon route change
+  useEffect(() => {
+    NAV_ITEMS.forEach((item) => {
+      if (item.children && isGroupChildActive(item)) {
+        setOpenGroups((prev) => ({ ...prev, [item.id]: true }));
+      }
+    });
+  }, [location.pathname]);
+
+  const toggleGroup = (groupId: string) => {
+    setOpenGroups((prev) => ({
+      ...prev,
+      [groupId]: !prev[groupId],
+    }));
+  };
+
+  const CollapseIcon = isRtl
+    ? isCollapsed
+      ? ChevronLeft
+      : ChevronRight
+    : isCollapsed
+    ? ChevronRight
+    : ChevronLeft;
+
+  const filteredNavItems = NAV_ITEMS.filter((item) => {
+    if (!item.roles || !user) return true;
+    return item.roles.includes(user.role);
+  });
+
+  return (
+    <div className="flex h-full w-full flex-col select-none overflow-hidden">
+      {/* Brand Header */}
+      <div
+        className={cn(
+          "flex h-16 items-center border-b border-border/80 shrink-0 transition-all",
+          isCollapsed ? "justify-center px-0 relative" : "justify-between px-4"
+        )}
+      >
+          {isCollapsed ? (
+            <div className="flex items-center justify-center gap-1.5 w-full px-2">
+              <button
+                type="button"
+                onClick={() => navigate("/")}
+                title={t("app.name")}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl overflow-hidden bg-white p-1 hover:scale-105 active:scale-95 transition-transform cursor-pointer shadow-2xs"
+              >
+                <img src={sombsLogo} alt="Sombs Logo" className="w-full h-full object-contain" />
+              </button>
+
+              {/* Dedicated Expand Button neatly contained inside the collapsed sidebar header */}
+              <Button
+                variant="ghost"
+                size="iconSm"
+                type="button"
+                onClick={toggleSidebar}
+                title="توسيع القائمة الجانبية (Expand sidebar)"
+                aria-label="Expand sidebar"
+                className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent shrink-0 transition-colors cursor-pointer"
+              >
+                <CollapseIcon className="h-4 w-4" />
+              </Button>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-3 overflow-hidden">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl overflow-hidden bg-white p-1">
+                  <img src={sombsLogo} alt="Sombs Logo" className="w-full h-full object-contain" />
+                </div>
+                <div className="flex flex-col overflow-hidden text-start">
+                  <span className="font-bold text-lg tracking-tight text-foreground truncate">
+                    {t("app.name")}
+                  </span>
+                </div>
+              </div>
+
+              {/* Desktop Collapse Toggle */}
+              <Button
+                variant="ghost"
+                size="iconSm"
+                type="button"
+                onClick={toggleSidebar}
+                aria-label="Toggle sidebar collapse"
+                className="hidden lg:flex text-muted-foreground hover:text-foreground shrink-0"
+              >
+                <CollapseIcon className="h-4 w-4" />
+              </Button>
+            </>
+          )}
+        </div>
+
+        {/* Navigation Items */}
+        <nav
+          className={cn(
+            "flex-1 min-h-0 overflow-y-auto py-2 space-y-1 pb-24 overscroll-contain",
+            isCollapsed ? "px-2" : "px-3"
+          )}
+        >
+          {filteredNavItems.map((item) => {
+            const Icon = iconMap[item.iconName] || LayoutDashboard;
+            const hasChildren = Boolean(item.children && item.children.length > 0);
+            const isGroupActive = hasChildren && isGroupChildActive(item);
+            const isOpen = Boolean(openGroups[item.id]);
+
+            // Case A: Dropdown Group (Restaurants, Delivery, Marketing)
+            if (hasChildren && item.children) {
+              const visibleChildren = item.children.filter(
+                (child) => !child.roles || !user || child.roles.includes(user.role)
+              );
+
+              // Sub-case A1: Collapsed Mode (Popout Floating DropdownMenu)
+              if (isCollapsed) {
+                return (
+                  <DropdownMenu key={item.id}>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        title={t(item.titleKey)}
+                        className={cn(
+                          "flex items-center justify-center h-10 w-10 mx-auto rounded-xl transition-all relative group cursor-pointer",
+                          isGroupActive
+                            ? "bg-primary/15 text-primary font-semibold ring-1 ring-primary/30"
+                            : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                        )}
+                      >
+                        <Icon className="h-5 w-5" />
+                        {isGroupActive && (
+                          <span className="absolute top-1.5 end-1.5 h-2 w-2 rounded-full bg-primary" />
+                        )}
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      side={isRtl ? "left" : "right"}
+                      align="start"
+                      className="min-w-[12rem] p-1.5 shadow-xl border bg-card"
+                    >
+                      <DropdownMenuLabel className="font-bold text-xs text-foreground px-2 py-1.5 flex items-center gap-2">
+                        <Icon className="h-4 w-4 text-primary" />
+                        <span>{t(item.titleKey)}</span>
+                      </DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      {visibleChildren.map((child) => {
+                        const ChildIcon =
+                          (child.iconName && iconMap[child.iconName]) || CircleDot;
+                        const isChildCurrent =
+                          location.pathname === child.path ||
+                          (child.path !== "/" &&
+                            location.pathname.startsWith(`${child.path}/`));
+
+                        return (
+                          <DropdownMenuItem
+                            key={child.id}
+                            onClick={() => {
+                              navigate(child.path);
+                              onItemClick?.();
+                            }}
+                            className={cn(
+                              "cursor-pointer text-xs flex items-center gap-2 rounded-lg py-2",
+                              isChildCurrent
+                                ? "bg-primary text-primary-foreground font-semibold"
+                                : ""
+                            )}
+                          >
+                            <ChildIcon className="h-4 w-4 shrink-0" />
+                            <span className="truncate flex-1">{t(child.titleKey)}</span>
+                            {child.badge && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/20">
+                                {child.badge}
+                              </span>
+                            )}
+                          </DropdownMenuItem>
+                        );
+                      })}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                );
+              }
+
+              // Sub-case A2: Expanded Mode (Collapsible Accordion Dropdown)
+              return (
+                <div key={item.id} className="space-y-1">
+                  {/* Group Dropdown Trigger */}
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(item.id)}
+                    className={cn(
+                      "w-full flex items-center justify-between rounded-xl text-sm font-medium transition-all group px-3 py-2 cursor-pointer select-none",
+                      isGroupActive
+                        ? "bg-accent/70 text-foreground font-semibold"
+                        : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+                    )}
+                  >
+                    <div className="flex items-center gap-3 truncate">
+                      <Icon
+                        className={cn(
+                          "h-5 w-5 shrink-0 transition-colors",
+                          isGroupActive
+                            ? "text-primary"
+                            : "text-muted-foreground group-hover:text-foreground"
+                        )}
+                      />
+                      <span className="truncate text-start">{t(item.titleKey)}</span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 ms-2 shrink-0">
+                      {isGroupActive && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                      )}
+                      <ChevronDown
+                        className={cn(
+                          "h-4 w-4 text-muted-foreground transition-transform duration-200",
+                          isOpen ? "rotate-180 text-foreground" : ""
+                        )}
+                      />
+                    </div>
+                  </button>
+
+                  {/* Dropdown Children Links */}
+                  {isOpen && (
+                    <div className="ps-3.5 pe-1 py-0.5 space-y-1 ms-3 border-s-2 border-border/60 transition-all">
+                      {visibleChildren.map((child) => {
+                        const ChildIcon =
+                          (child.iconName && iconMap[child.iconName]) || CircleDot;
+
+                        return (
+                          <NavLink
+                            key={child.id}
+                            to={child.path}
+                            onClick={onItemClick}
+                            className={({ isActive }) =>
+                              cn(
+                                "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all select-none group",
+                                isActive
+                                  ? "bg-primary text-primary-foreground font-semibold shadow-xs"
+                                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                              )
+                            }
+                          >
+                            {({ isActive }) => (
+                              <>
+                                <ChildIcon
+                                  className={cn(
+                                    "h-4 w-4 shrink-0 transition-colors",
+                                    isActive
+                                      ? "text-primary-foreground"
+                                      : "text-muted-foreground group-hover:text-foreground"
+                                  )}
+                                />
+                                <span className="truncate flex-1 text-start">
+                                  {t(child.titleKey)}
+                                </span>
+                                {child.badge && (
+                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-primary/20 text-primary">
+                                    {child.badge}
+                                  </span>
+                                )}
+                              </>
+                            )}
+                          </NavLink>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            // Case B: Unique Standalone Item (Dashboard, Live Orders, Customers, Users, Finances, etc.)
+            return (
+              <NavLink
+                key={item.id}
+                to={item.path || "/"}
+                onClick={onItemClick}
+                title={isCollapsed ? t(item.titleKey) : undefined}
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center rounded-xl text-sm font-medium transition-all group relative select-none",
+                    isCollapsed
+                      ? "justify-center h-9 w-9 mx-auto px-0"
+                      : "gap-3 px-3 py-2",
+                    isActive
+                      ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20 font-semibold"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <Icon
+                      className={cn(
+                        "h-5 w-5 shrink-0 transition-colors",
+                        isActive
+                          ? "text-primary-foreground"
+                          : "text-muted-foreground group-hover:text-foreground"
+                      )}
+                    />
+                    {!isCollapsed && (
+                      <span className="truncate flex-1 text-start">
+                        {t(item.titleKey)}
+                      </span>
+                    )}
+
+                    {!isCollapsed && item.badge && (
+                      <span
+                        className={cn(
+                          "ms-auto text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0",
+                          isActive
+                            ? "bg-white/20 text-white"
+                            : typeof item.badge === "number"
+                            ? "bg-primary/15 text-primary dark:bg-primary/25"
+                            : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                        )}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+
+                    {isCollapsed && item.badge && (
+                      <span className="absolute top-1.5 end-1.5 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />
+                    )}
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
+        </nav>
+    </div>
+  );
+};
+
+export const Sidebar: React.FC = () => {
+  const { isSidebarCollapsed } = useUIStore();
+
+  return (
+    <aside
+      className={cn(
+        "fixed top-0 bottom-0 z-50 hidden lg:flex flex-col border-e border-border bg-card transition-all duration-300 ease-in-out start-0 h-screen max-h-screen overflow-hidden",
+        isSidebarCollapsed ? "w-20" : "w-64"
+      )}
+    >
+      <SidebarContent isCollapsed={isSidebarCollapsed} />
+    </aside>
+  );
+};

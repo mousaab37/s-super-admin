@@ -1,0 +1,241 @@
+import { supabase } from "../../../lib/supabase/client";
+import type { Restaurant } from "../../../types";
+
+export interface SupabaseRestaurantRow {
+  id: string;
+  restaurant_name: string;
+  restaurant_description?: string | null;
+  address?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  phone?: string | null;
+  category_id?: string | null;
+  logo_url?: string | null;
+  thumbnail_url?: string | null;
+  rating?: number | null;
+  total_reviews?: number | null;
+  commission_rate?: number | null;
+  minimum_order?: number | null;
+  preparation_time_minutes?: number | null;
+  is_open?: boolean | null;
+  is_featured?: boolean | null;
+  is_active?: boolean | null;
+  created_at?: string | null;
+  owner_id?: string | null;
+}
+
+const isUuid = (val?: string | null): boolean =>
+  !!val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+
+export function mapRowToRestaurant(row: SupabaseRestaurantRow): Restaurant {
+  return {
+    id: String(row.id),
+    restaurantName: row.restaurant_name || "مطعم بدون اسم",
+    restaurantDescription: row.restaurant_description || "",
+    address: row.address || "دير الزور، سوريا",
+    latitude: Number(row.latitude) || 35.3359,
+    longitude: Number(row.longitude) || 40.1408,
+    phone: row.phone || "",
+    categoryId: row.category_id || undefined,
+    logoUrl: row.logo_url || undefined,
+    thumbnailUrl: row.thumbnail_url || undefined,
+    rating: row.rating != null ? Number(row.rating) : null,
+    totalReviews: Number(row.total_reviews) || 0,
+    commissionRate: Number(row.commission_rate) || 15.0,
+    minimumOrder: Number(row.minimum_order) || 15.0,
+    preparationTimeMinutes: Number(row.preparation_time_minutes) || 25,
+    isOpen: row.is_open ?? true,
+    isFeatured: row.is_featured ?? false,
+    isActive: row.is_active ?? true,
+    isApproved: true,
+    createdAt: row.created_at || new Date().toISOString(),
+  };
+}
+
+export const restaurantsSupabaseApi = {
+  /**
+   * Fetch all real restaurants from Supabase
+   */
+  async getRestaurants(): Promise<{ data: Restaurant[]; error: any }> {
+    try {
+      const { data, error } = await supabase
+        .from("restaurants")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.warn("Supabase fetch restaurants error:", error);
+        return { data: [], error };
+      }
+
+      const mapped = (data || []).map((row: any) => mapRowToRestaurant(row));
+      return { data: mapped, error: null };
+    } catch (err) {
+      console.error("Exception fetching restaurants from Supabase:", err);
+      return { data: [], error: err };
+    }
+  },
+
+  /**
+    * Insert a new real restaurant into Supabase
+   */
+  async createRestaurant(
+    payload: Omit<Restaurant, "id" | "rating" | "totalReviews" | "isApproved" | "createdAt"> & {
+      owner_id?: string | null;
+      ownerId?: string | null;
+    }
+  ): Promise<{ data: Restaurant | null; error: any }> {
+    try {
+      const ownerUuid = payload.owner_id || payload.ownerId;
+      const insertData: Record<string, any> = {
+        restaurant_name: payload.restaurantName,
+        restaurant_description: payload.restaurantDescription || "",
+        address: payload.address || "دير الزور، سوريا",
+        latitude: payload.latitude || 35.3359,
+        longitude: payload.longitude || 40.1408,
+        phone: payload.phone || "",
+        category_id: isUuid(payload.categoryId) ? payload.categoryId : null,
+        logo_url: payload.logoUrl || null,
+        thumbnail_url: payload.thumbnailUrl || null,
+        commission_rate: payload.commissionRate ?? 15.0,
+        minimum_order: payload.minimumOrder ?? 15.0,
+        preparation_time_minutes: payload.preparationTimeMinutes ?? 25,
+        is_open: payload.isOpen ?? true,
+        is_featured: payload.isFeatured ?? false,
+        is_active: payload.isActive ?? true,
+      };
+
+      if (ownerUuid && isUuid(ownerUuid)) {
+        insertData.owner_id = ownerUuid;
+      }
+
+      const { data, error } = await supabase
+        .from("restaurants")
+        .insert([insertData])
+        .select()
+        .single();
+
+      if (error) {
+        return { data: null, error };
+      }
+
+      return { data: mapRowToRestaurant(data), error: null };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
+
+  /**
+   * Update an existing restaurant in Supabase
+   */
+  async updateRestaurant(
+    id: string,
+    updates: Partial<Restaurant>
+  ): Promise<{ data: Restaurant | null; error: any }> {
+    try {
+      const updateData: Record<string, any> = {};
+      if (updates.restaurantName !== undefined) updateData.restaurant_name = updates.restaurantName;
+      if (updates.restaurantDescription !== undefined) updateData.restaurant_description = updates.restaurantDescription;
+      if (updates.address !== undefined) updateData.address = updates.address;
+      if (updates.latitude !== undefined) updateData.latitude = updates.latitude;
+      if (updates.longitude !== undefined) updateData.longitude = updates.longitude;
+      if (updates.phone !== undefined) updateData.phone = updates.phone;
+      if (updates.categoryId !== undefined) updateData.category_id = isUuid(updates.categoryId) ? updates.categoryId : null;
+      if (updates.logoUrl !== undefined) updateData.logo_url = updates.logoUrl;
+      if (updates.thumbnailUrl !== undefined) updateData.thumbnail_url = updates.thumbnailUrl;
+      if (updates.commissionRate !== undefined) updateData.commission_rate = updates.commissionRate;
+      if (updates.minimumOrder !== undefined) updateData.minimum_order = updates.minimumOrder;
+      if (updates.preparationTimeMinutes !== undefined) updateData.preparation_time_minutes = updates.preparationTimeMinutes;
+      if (updates.isOpen !== undefined) updateData.is_open = updates.isOpen;
+      if (updates.isFeatured !== undefined) updateData.is_featured = updates.isFeatured;
+      if (updates.isActive !== undefined) updateData.is_active = updates.isActive;
+
+      const { data, error } = await supabase
+        .from("restaurants")
+        .update(updateData)
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) {
+        return { data: null, error };
+      }
+
+      return { data: mapRowToRestaurant(data), error: null };
+    } catch (err) {
+      return { data: null, error: err };
+    }
+  },
+
+  /**
+   * Delete a restaurant from Supabase
+   */
+  async deleteRestaurant(id: string): Promise<{ success: boolean; error: any }> {
+    try {
+      const { error } = await supabase
+        .from("restaurants")
+        .delete()
+        .eq("id", id);
+
+      if (error) {
+        return { success: false, error };
+      }
+
+      return { success: true, error: null };
+    } catch (err) {
+      return { success: false, error: err };
+    }
+  },
+
+  /**
+   * Toggle restaurant open/closed in Supabase
+   */
+  async toggleOpen(id: string, currentIsOpen: boolean): Promise<{ success: boolean; error: any }> {
+    try {
+      const { error } = await supabase
+        .from("restaurants")
+        .update({ is_open: !currentIsOpen })
+        .eq("id", id);
+
+      return { success: !error, error };
+    } catch (err) {
+      return { success: false, error: err };
+    }
+  },
+
+  /**
+   * Toggle restaurant active/inactive in Supabase
+   */
+  async toggleActive(id: string, currentIsActive: boolean): Promise<{ success: boolean; error: any }> {
+    try {
+      const { error } = await supabase
+        .from("restaurants")
+        .update({ is_active: !currentIsActive })
+        .eq("id", id);
+
+      return { success: !error, error };
+    } catch (err) {
+      return { success: false, error: err };
+    }
+  },
+
+  /**
+   * Subscribe to real-time changes
+   */
+  subscribeToChanges(onUpdate: () => void) {
+    const channel = supabase
+      .channel("public:restaurants")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "restaurants" },
+        () => {
+          onUpdate();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  },
+};

@@ -1,0 +1,655 @@
+import React, { useState, useEffect, useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import {
+  Store,
+  Plus,
+  Percent,
+  Clock,
+  UtensilsCrossed,
+  Tag,
+  Star,
+  Search,
+  MapPin,
+  Phone,
+  MoreVertical,
+  Edit2,
+  Trash2,
+  Database,
+  RefreshCw,
+  ShieldCheck,
+  CheckCircle2,
+  AlertCircle,
+  HelpCircle,
+  Radio,
+  Power,
+} from "lucide-react";
+import { PageHeader } from "../components/shared/PageHeader";
+import { FilterBar } from "../components/shared/FilterBar";
+import { StatusBadge } from "../components/shared/StatusBadge";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import { Switch } from "../components/ui/switch";
+import { Card, CardContent } from "../components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "../components/ui/dropdown-menu";
+import { RestaurantFormModal } from "../features/restaurants/components/RestaurantFormModal";
+import { CommissionRateModal } from "../features/restaurants/components/CommissionRateModal";
+import { OperatingHoursEditorModal } from "../features/restaurants/components/OperatingHoursEditorModal";
+import { MenuManagementModal } from "../features/restaurants/components/MenuManagementModal";
+import { restaurantsSupabaseApi } from "../features/restaurants/api/restaurantsSupabaseApi";
+import { supabase } from "../lib/supabase/client";
+import { ConfirmDialog } from "../components/shared/ConfirmDialog";
+import { EmptyState } from "../components/shared/EmptyState";
+import { useAuthStore } from "../store/authStore";
+import { formatCurrency } from "../lib/utils";
+import type { Restaurant } from "../types";
+import { isSuperAdmin as checkSuperAdmin } from "../lib/roles";
+
+export const RestaurantsPage: React.FC = () => {
+  const { t } = useTranslation();
+  const { user } = useAuthStore();
+  const [categories, setCategories] = useState<{ id: string; categoryName: string }[]>([]);
+  const [deleteTarget, setDeleteTarget] = useState<Restaurant | null>(null);
+
+  // Live Supabase restaurants state
+  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+
+  // Search & Filter state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+
+  // Modals state
+  const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+  const [restaurantToEdit, setRestaurantToEdit] = useState<Restaurant | null>(null);
+
+  const [isCommissionModalOpen, setIsCommissionModalOpen] = useState(false);
+  const [commissionRestaurant, setCommissionRestaurant] = useState<Restaurant | null>(null);
+
+  const [isHoursModalOpen, setIsHoursModalOpen] = useState(false);
+  const [hoursRestaurant, setHoursRestaurant] = useState<Restaurant | null>(null);
+
+  const [isMenuModalOpen, setIsMenuModalOpen] = useState(false);
+  const [menuRestaurant, setMenuRestaurant] = useState<Restaurant | null>(null);
+
+  // Strict Role permissions gate
+  const isSuperAdmin = checkSuperAdmin(user);
+
+  // Fetch real restaurants from Supabase with smooth fallback
+  const loadRestaurants = useCallback(async (showLoadingSpinner = true) => {
+    if (showLoadingSpinner) {
+      setIsLoading(true);
+    } else {
+      setIsRefreshing(true);
+    }
+    setFetchError(null);
+
+    const { data, error } = await restaurantsSupabaseApi.getRestaurants();
+
+    if (error) {
+      console.warn("Supabase load error:", error);
+      setFetchError(error?.message || "تعذّر تحميل المطاعم");
+      setRestaurants([]);
+    } else {
+      setRestaurants(data || []);
+    }
+
+    const { data: cats, error: catsError } = await supabase
+      .from("categories")
+      .select("id, category_name")
+      .order("category_name");
+    if (catsError) {
+      console.warn("Failed to load categories:", catsError);
+    } else {
+      setCategories(
+        (cats || []).map((c: any) => ({ id: String(c.id), categoryName: c.category_name }))
+      );
+    }
+
+    setIsLoading(false);
+    setIsRefreshing(false);
+  }, []);
+
+  // Initialize and subscribe to Supabase Realtime
+  useEffect(() => {
+    loadRestaurants(true);
+
+    const unsubscribe = restaurantsSupabaseApi.subscribeToChanges(() => {
+      loadRestaurants(false);
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [loadRestaurants]);
+
+  // Handle toggling open/closed directly in Supabase
+  const handleToggleOpen = async (rst: Restaurant) => {
+    const newStatus = !rst.isOpen;
+    // Optimistic UI update
+    setRestaurants((prev) =>
+      prev.map((r) => (r.id === rst.id ? { ...r, isOpen: newStatus } : r))
+    );
+
+    const { success, error } = await restaurantsSupabaseApi.toggleOpen(rst.id, rst.isOpen);
+    if (!success) {
+      // Revert if error
+      setRestaurants((prev) =>
+        prev.map((r) => (r.id === rst.id ? { ...r, isOpen: rst.isOpen } : r))
+      );
+      if (error?.code === "42501") {
+        toast.error("ليست لديك صلاحية لهذه العملية.");
+        return;
+      }
+      toast.error(`تعذر تحديث حالة استقبال الطلبات: ${error?.message || "خطأ غير متوقع"}`);
+    } else {
+      toast.success(
+        `المطعم الآن ${newStatus ? "مفتوح ويستقبل الطلبات" : "مغلق حالياً"}.`
+      );
+    }
+  };
+
+  // Handle toggling active/inactive directly in Supabase
+  const handleToggleActive = async (rst: Restaurant) => {
+    const newStatus = !rst.isActive;
+    // Optimistic UI update
+    setRestaurants((prev) =>
+      prev.map((r) => (r.id === rst.id ? { ...r, isActive: newStatus } : r))
+    );
+
+    const { success, error } = await restaurantsSupabaseApi.toggleActive(rst.id, rst.isActive);
+    if (!success) {
+      // Revert if error
+      setRestaurants((prev) =>
+        prev.map((r) => (r.id === rst.id ? { ...r, isActive: rst.isActive } : r))
+      );
+      if (error?.code === "42501") {
+        toast.error("ليست لديك صلاحية لهذه العملية.");
+        return;
+      }
+      toast.error(`تعذر تحديث نشاط المطعم: ${error?.message || "خطأ غير متوقع"}`);
+    } else {
+      toast.success(
+        `تم ${newStatus ? "تفعيل" : "تعطيل"} حساب المطعم بنجاح.`
+      );
+    }
+  };
+
+  // Handle deleting restaurant directly from Supabase (after confirmation)
+  const handleDeleteRestaurant = async () => {
+    if (!deleteTarget) return;
+    const rst = deleteTarget;
+
+    const { success, error } = await restaurantsSupabaseApi.deleteRestaurant(rst.id);
+    if (!success) {
+      if (error?.code === "42501") {
+        toast.error("ليست لديك صلاحية لهذه العملية.");
+      } else {
+        toast.error(`تعذر حذف المطعم من Supabase: ${error?.message || "خطأ غير متوقع"}`);
+      }
+    } else {
+      toast.success(`تم حذف مطعم "${rst.restaurantName}" بنجاح.`);
+      loadRestaurants(false);
+    }
+    setDeleteTarget(null);
+  };
+
+  const handleOpenCommission = (restaurant: Restaurant) => {
+    if (!isSuperAdmin) {
+      toast.error(
+        "صلاحية غير كافية: تعديل نسب العمولات مقتصر على مسؤول النظام (Admin) فقط."
+      );
+      return;
+    }
+    setCommissionRestaurant(restaurant);
+    setIsCommissionModalOpen(true);
+  };
+
+  // Filtered restaurants
+  const filteredRestaurants = restaurants.filter((r) => {
+    if (
+      categoryFilter !== "all" &&
+      r.categoryId !== categoryFilter &&
+      !r.categoryIds?.includes(categoryFilter)
+    ) {
+      return false;
+    }
+    if (statusFilter === "active" && !r.isActive) return false;
+    if (statusFilter === "inactive" && r.isActive) return false;
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      const matchName = r.restaurantName.toLowerCase().includes(q);
+      const matchAddress = r.address.toLowerCase().includes(q);
+      const matchPhone = r.phone.includes(q);
+      return matchName || matchAddress || matchPhone;
+    }
+
+    return true;
+  });
+
+  // Calculate live stats
+  const totalCount = restaurants.length;
+  const activeCount = restaurants.filter((r) => r.isActive).length;
+  const openCount = restaurants.filter((r) => r.isOpen).length;
+  const avgCommission =
+    totalCount > 0
+      ? (
+          restaurants.reduce((acc, r) => acc + (r.commissionRate || 15), 0) /
+          totalCount
+        ).toFixed(1)
+      : "15.0";
+
+  return (
+    <div className="space-y-6">
+      {/* Page Header */}
+      <PageHeader
+        title="إدارة المطاعم والشركاء التجاريين"
+        subtitle="التحكم في بيانات المطاعم الحقيقية، نسب العمولات، جداول ساعات العمل وقوائم الطعام مباشرة عبر Supabase."
+        actions={
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => loadRestaurants(false)}
+              disabled={isRefreshing}
+              className="gap-1.5 text-xs h-9 bg-card"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-orange-500" : ""}`} />
+              <span>تحديث</span>
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                setRestaurantToEdit(null);
+                setIsFormModalOpen(true);
+              }}
+              className="gap-1.5 h-9 bg-orange-500 hover:bg-orange-600 text-white font-medium shadow-xs"
+            >
+              <Plus className="w-4 h-4" />
+              <span>إضافة مطعم جديد</span>
+            </Button>
+          </div>
+        }
+      />
+
+
+      {/* Filters and Search Bar */}
+      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div className="relative flex-1 max-w-md">
+          <Search className="w-4 h-4 text-muted-foreground absolute start-3 top-2.5 pointer-events-none" />
+          <Input
+            placeholder="بحث باسم المطعم، العنوان، أو رقم الهاتف..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="ps-9 text-xs bg-white dark:bg-card border-border shadow-2xs"
+          />
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Categories filter */}
+          <FilterBar
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+            options={[
+              { id: "all", label: "كافة التصنيفات" },
+              ...categories.map((cat) => ({
+                id: cat.id,
+                label: cat.categoryName,
+              })),
+            ]}
+          />
+
+          {/* Status filter (Active filter bar in orange background in light mode) */}
+          <FilterBar
+            value={statusFilter}
+            onChange={(val) => setStatusFilter(val as "all" | "active" | "inactive")}
+            options={[
+              { id: "all", label: "الكل", count: totalCount },
+              { id: "active", label: "النشطة", count: activeCount },
+              { id: "inactive", label: "المعطلة", count: totalCount - activeCount },
+            ]}
+          />
+        </div>
+      </div>
+
+      {/* Loading state skeleton */}
+      {isLoading && (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {[1, 2, 3].map((n) => (
+            <Card key={n} className="border p-4 space-y-3 bg-card animate-pulse">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-lg bg-muted shrink-0" />
+                <div className="space-y-1.5 flex-1">
+                  <div className="h-4 bg-muted rounded w-3/4" />
+                  <div className="h-3 bg-muted rounded w-1/2" />
+                </div>
+              </div>
+              <div className="h-10 bg-muted/50 rounded" />
+              <div className="h-8 bg-muted/40 rounded" />
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* Error state */}
+      {!isLoading && fetchError && (
+        <Card className="p-8 flex flex-col items-center gap-3 text-xs text-muted-foreground">
+          <AlertCircle className="w-6 h-6 text-rose-500" />
+          <span>تعذّر تحميل المطاعم: {fetchError}</span>
+          <Button variant="outline" size="sm" onClick={() => loadRestaurants(true)} className="gap-1.5 text-xs">
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>إعادة المحاولة</span>
+          </Button>
+        </Card>
+      )}
+
+      {/* Empty State when no real restaurants exist */}
+      {!isLoading && !fetchError && restaurants.length === 0 && (
+        <EmptyState icon={Store} title="لا توجد مطاعم بعد" description="أضف أول مطعم ليظهر هنا." />
+      )}
+
+      {/* No results for current filters */}
+      {!isLoading && !fetchError && restaurants.length > 0 && filteredRestaurants.length === 0 && (
+        <Card className="border border-dashed border-border/80 bg-card/60 p-10 text-center rounded-2xl shadow-xs">
+          <div className="max-w-md mx-auto space-y-4">
+            <div className="w-14 h-14 rounded-2xl bg-orange-500/10 border border-orange-500/20 text-orange-600 dark:text-orange-400 flex items-center justify-center mx-auto">
+              <Store className="w-7 h-7" />
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="font-bold text-base text-foreground">
+                {searchQuery || categoryFilter !== "all" || statusFilter !== "all"
+                  ? "لا توجد نتائج مطابقة لخيارات البحث أو التصفية"
+                  : "لا توجد مطاعم بعد"}
+              </h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {searchQuery || categoryFilter !== "all" || statusFilter !== "all"
+                  ? "جرّب تغيير كلمات البحث أو إعادة ضبط فلاتر الحالة والتصنيفات."
+                  : "تم تفريغ كافة البيانات التجريبية وربط النظام بـ Supabase بنجاح! يمكنك الآن إنشاء وإدارة مطاعمك الحقيقية الأولى وتخزينها في قاعدة البيانات السحابية."}
+              </p>
+            </div>
+            <div className="pt-2 flex items-center justify-center gap-2">
+              <Button
+                size="sm"
+                onClick={() => {
+                  setRestaurantToEdit(null);
+                  setIsFormModalOpen(true);
+                }}
+                className="gap-1.5 bg-orange-500 hover:bg-orange-600 text-white font-medium"
+              >
+                <Plus className="w-4 h-4" />
+                <span>إضافة أول مطعم حقيقي</span>
+              </Button>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {/* Restaurants Grid */}
+      {!isLoading && !fetchError && filteredRestaurants.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filteredRestaurants.map((rst) => (
+            <Card
+              key={rst.id}
+              className={`border shadow-xs transition-colors ${
+                !rst.isActive ? "opacity-65 bg-muted/20" : "bg-card"
+              }`}
+            >
+              <CardContent className="p-4 space-y-3.5">
+                {/* Header with image & name */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={
+                        rst.logoUrl ||
+                        "https://images.unsplash.com/photo-1550547660-d9450f859349?w=150&auto=format&fit=crop&q=80"
+                      }
+                      alt={rst.restaurantName}
+                      className="w-12 h-12 rounded-lg object-cover border shrink-0 bg-muted"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <h3 className="font-bold text-sm text-foreground truncate">
+                          {rst.restaurantName}
+                        </h3>
+                        {rst.isFeatured && (
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-600 font-semibold shrink-0">
+                            مميز
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5 flex-wrap">
+                        {rst.categoryNames && rst.categoryNames.length > 0 ? (
+                          <div className="flex items-center gap-1 flex-wrap">
+                            {rst.categoryNames.slice(0, 2).map((name, i) => (
+                              <span
+                                key={i}
+                                className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.2 rounded font-medium"
+                              >
+                                {name}
+                              </span>
+                            ))}
+                            {rst.categoryNames.length > 2 && (
+                              <span className="text-[10px] text-muted-foreground font-mono">
+                                +{rst.categoryNames.length - 2}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span>{rst.categoryName || "تصنيف عام"}</span>
+                        )}
+                        <span aria-hidden="true">·</span>
+                        <span className="flex items-center gap-0.5 text-amber-600 dark:text-amber-400 font-mono">
+                          <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                          {rst.rating != null && rst.totalReviews ? rst.rating.toFixed(1) : "—"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Dropdown Menu */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-1 focus-visible:ring-primary"
+                        aria-label="خيارات إضافية"
+                      >
+                        <MoreVertical className="w-4 h-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      sideOffset={6}
+                      className="w-56 text-xs bg-popover border border-border shadow-xl rounded-xl p-1.5"
+                    >
+                      <DropdownMenuLabel className="px-2.5 py-1.5 text-[11px] font-semibold text-muted-foreground">
+                        إجراءات المطعم
+                      </DropdownMenuLabel>
+                      <DropdownMenuSeparator className="my-1 bg-border/60" />
+                      <DropdownMenuItem
+                        onClick={() => {
+                          setRestaurantToEdit(rst);
+                          setIsFormModalOpen(true);
+                        }}
+                        className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg hover:bg-muted transition-colors"
+                      >
+                        <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
+                        <span>تعديل البيانات العامة</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => handleOpenCommission(rst)}
+                        disabled={!isSuperAdmin}
+                        className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg text-primary hover:bg-primary/10 transition-colors"
+                      >
+                        <Percent className="w-3.5 h-3.5" />
+                        <span>تعديل نسبة العمولة (إداري)</span>
+                      </DropdownMenuItem>
+                      {isSuperAdmin && (
+                        <DropdownMenuItem
+                          onClick={() => handleToggleActive(rst)}
+                          className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg hover:bg-muted transition-colors"
+                        >
+                          <Power className="w-3.5 h-3.5 text-muted-foreground" />
+                          <span>{rst.isActive ? "إيقاف المطعم" : "تفعيل المطعم"}</span>
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuSeparator className="my-1 bg-border/60" />
+                      <DropdownMenuItem
+                        onClick={() => setDeleteTarget(rst)}
+                        className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 focus:text-rose-600 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>حذف المطعم</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+
+                {/* Address and Phone */}
+                <div className="space-y-1 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-1.5 truncate">
+                    <MapPin className="w-3.5 h-3.5 shrink-0 text-muted-foreground/70" />
+                    <span className="truncate">{rst.address}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 shrink-0 text-muted-foreground/70" />
+                    <span className="font-mono" dir="ltr">
+                      {rst.phone}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Stats Strip: Commission, Preparation Time, Min Order */}
+                <div className="grid grid-cols-3 gap-2 p-2 rounded-lg bg-muted/30 border text-[11px] text-center">
+                  <div>
+                    <span className="text-muted-foreground block text-[10px]">العمولة</span>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCommission(rst)}
+                      className="font-mono font-bold text-orange-600 dark:text-orange-400 hover:underline"
+                      title={isSuperAdmin ? "انقر لتعديل النسبة" : "مقتصرة على المشرف"}
+                    >
+                      {rst.commissionRate}%
+                    </button>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block text-[10px]">وقت التجهيز</span>
+                    <span className="font-mono font-semibold text-foreground">
+                      {rst.preparationTimeMinutes} د
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block text-[10px]">الحد الأدنى</span>
+                    <span className="font-mono font-semibold text-foreground">
+                      {formatCurrency(rst.minimumOrder)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Action Buttons & Toggles */}
+                <div className="pt-2 border-t flex items-center justify-between gap-2 text-xs">
+                  {/* Is Open Toggle */}
+                  <div className="flex items-center gap-1.5">
+                    <Switch
+                      checked={rst.isOpen}
+                      onCheckedChange={() => handleToggleOpen(rst)}
+                    />
+                    <span
+                      className={`text-[11px] font-medium ${
+                        rst.isOpen
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      {rst.isOpen ? "مفتوح للطلب" : "مغلق"}
+                    </span>
+                  </div>
+
+                  {/* Quick Shortcuts */}
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setMenuRestaurant(rst);
+                        setIsMenuModalOpen(true);
+                      }}
+                      className="h-7 px-2 text-[11px] gap-1"
+                    >
+                      <UtensilsCrossed className="w-3 h-3" />
+                      <span>القائمة</span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setHoursRestaurant(rst);
+                        setIsHoursModalOpen(true);
+                      }}
+                      className="h-7 px-2 text-[11px] gap-1"
+                    >
+                      <Clock className="w-3 h-3" />
+                      <span>المواعيد</span>
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* Modals Container */}
+      <RestaurantFormModal
+        isOpen={isFormModalOpen}
+        onClose={() => setIsFormModalOpen(false)}
+        restaurantToEdit={restaurantToEdit}
+        onSuccess={() => loadRestaurants(false)}
+      />
+
+      <CommissionRateModal
+        isOpen={isCommissionModalOpen}
+        onClose={() => {
+          setIsCommissionModalOpen(false);
+          loadRestaurants(false);
+        }}
+        restaurant={commissionRestaurant}
+      />
+
+      <OperatingHoursEditorModal
+        isOpen={isHoursModalOpen}
+        onClose={() => setIsHoursModalOpen(false)}
+        restaurant={hoursRestaurant}
+      />
+
+      <MenuManagementModal
+        isOpen={isMenuModalOpen}
+        onClose={() => setIsMenuModalOpen(false)}
+        restaurant={menuRestaurant}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteRestaurant}
+        title="حذف المطعم"
+        description={`سيُحذف مطعم ${deleteTarget?.restaurantName ?? ""} نهائياً. متابعة؟`}
+        confirmLabel="حذف"
+        cancelLabel="إلغاء"
+        variant="destructive"
+      />
+    </div>
+  );
+};
