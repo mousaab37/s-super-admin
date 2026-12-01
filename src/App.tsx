@@ -28,6 +28,7 @@ const FinancePage = lazy(() => import("./pages/FinancePage").then((m) => ({ defa
 const RestaurantSettlementsPage = lazy(() => import("./pages/RestaurantSettlementsPage").then((m) => ({ default: m.RestaurantSettlementsPage })));
 const SettlementRequestsPage = lazy(() => import("./pages/SettlementRequestsPage").then((m) => ({ default: m.SettlementRequestsPage })));
 const DebtOverviewPage = lazy(() => import("./pages/DebtOverviewPage").then((m) => ({ default: m.DebtOverviewPage })));
+const RefusalCustomersPage = lazy(() => import("./pages/RefusalCustomersPage").then((m) => ({ default: m.RefusalCustomersPage })));
 const DriverSettlementsPage = lazy(() => import("./pages/DriverSettlementsPage").then((m) => ({ default: m.DriverSettlementsPage })));
 const AuditLogsPage = lazy(() => import("./pages/AuditLogsPage").then((m) => ({ default: m.AuditLogsPage })));
 const RestaurantActivitiesPage = lazy(() => import("./pages/RestaurantActivitiesPage").then((m) => ({ default: m.RestaurantActivitiesPage })));
@@ -163,6 +164,14 @@ export default function App() {
             element={
               <RoleGuard allowedRoles={["super_admin", "admin"]}>
                 <DebtOverviewPage />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="refusal-customers"
+            element={
+              <RoleGuard allowedRoles={["super_admin", "admin"]}>
+                <RefusalCustomersPage />
               </RoleGuard>
             }
           />

@@ -2,6 +2,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ordersApi } from "../api/ordersApi";
 import { ordersKeys } from "../queryKeys";
+import { ledgerKeys } from "../../finance/queryKeys";
+import { refusalKeys } from "../../users/queryKeys";
 import type {
   OrderArchiveFilters,
   UpdateOrderStatusPayload,
@@ -108,6 +110,41 @@ export function useConfirmPayment() {
     },
     onError: (error: Error) => {
       toast.error(error.message || "فشل تأكيد تحصيل المبلغ.");
+    },
+  });
+}
+
+/**
+ * Hook to record a customer's refusal of delivery (compensates the courier on the server)
+ */
+export function useMarkCustomerRefusal() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ orderId, reason }: { orderId: string; reason: string }) =>
+      ordersApi.markCustomerRefusal(orderId, reason),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ordersKeys.all });
+      queryClient.invalidateQueries({ queryKey: ledgerKeys.all });
+      queryClient.invalidateQueries({ queryKey: refusalKeys.all });
+      toast.success(`تم تسجيل رفض الزبون للطلب #${data.order_number}.`);
+    },
+  });
+}
+
+/**
+ * Hook to charge the restaurant for the courier's fee after a cancellation
+ */
+export function useApplyRestaurantCancelCharge() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ orderId, reason }: { orderId: string; reason: string }) =>
+      ordersApi.applyRestaurantCancelCharge(orderId, reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ordersKeys.all });
+      queryClient.invalidateQueries({ queryKey: ledgerKeys.all });
+      toast.success("تم تحميل المطعم أجرة الكابتن.");
     },
   });
 }

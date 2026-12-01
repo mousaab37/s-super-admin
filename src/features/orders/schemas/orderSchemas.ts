@@ -156,6 +156,7 @@ export const orderSchema = z.object({
   reject_reason: z.string().nullable().optional(),
   cancel_reason: z.string().nullable().optional(),
   restaurant_accepted_at: z.string().nullable().optional(),
+  driver_arrived_at: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
 

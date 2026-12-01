@@ -10,6 +10,8 @@ const RPC_ERROR_MESSAGES: Array<[string, string]> = [
   ["DRIVER_HAS_PENDING_OFFER", "هذا الكابتن لديه عرض طلب آخر بانتظار رده"],
   ["DRIVER_NOT_AVAILABLE", "هذا الكابتن غير مفعّل أو غير معتمد"],
   ["ALREADY_COLLECTED", "تم تأكيد تحصيل هذا الطلب مسبقاً"],
+  ["ALREADY_CHARGED", "تم تحميل المطعم لهذا الطلب من قبل"],
+  ["ORDER_NOT_CANCELLED", "هذا الإجراء للطلبات الملغاة أو المرفوضة فقط"],
 ];
 
 export const DEFAULT_RPC_ERROR = "تعذّر تنفيذ العملية، حاول مرة أخرى";

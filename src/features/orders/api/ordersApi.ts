@@ -144,6 +144,7 @@ export function mapRowToOrder(row: any): Order {
     reject_reason: row.reject_reason ?? null,
     cancel_reason: row.cancel_reason ?? null,
     restaurant_accepted_at: row.restaurant_accepted_at ?? null,
+    driver_arrived_at: row.driver_arrived_at ?? null,
     created_at: row.created_at || new Date().toISOString(),
     updated_at: row.updated_at || new Date().toISOString(),
 
@@ -402,6 +403,31 @@ export const ordersApi = {
 
     if (error) throw new Error(mapOrderRpcError(error));
     return mapRowToOrder(data);
+  },
+
+  /**
+   * Record that the customer refused delivery (out_for_delivery only; the server compensates the courier)
+   */
+  async markCustomerRefusal(orderId: string, reason: string): Promise<Order> {
+    const { data, error } = await supabase.rpc("admin_mark_customer_refusal", {
+      p_order_id: orderId,
+      p_reason: reason.trim(),
+    });
+
+    if (error) throw new Error(mapOrderRpcError(error));
+    return mapRowToOrder(data);
+  },
+
+  /**
+   * Charge the restaurant for the courier's fee after it cancelled/rejected an order with a courier on it
+   */
+  async applyRestaurantCancelCharge(orderId: string, reason: string): Promise<void> {
+    const { error } = await supabase.rpc("admin_apply_restaurant_cancel_charge", {
+      p_order_id: orderId,
+      p_reason: reason.trim(),
+    });
+
+    if (error) throw new Error(mapOrderRpcError(error));
   },
 
   /**

@@ -18,6 +18,8 @@ export const FAILURE_REASON_LABELS_AR: Record<string, string> = {
   no_driver: "لم يقبله أي كابتن",
   customer_cancelled: "ألغاه الزبون",
   admin_cancelled: "ألغته الإدارة",
+  customer_refused: "رفض الزبون الاستلام",
+  restaurant_cancelled: "ألغاه المطعم بعد القبول",
 };
 
 export function failureReasonLabel(code: string | null | undefined): string | null {

@@ -7,6 +7,7 @@ import {
   Bike,
   ShoppingBag,
   Users,
+  UserX,
   Wallet,
   MapPin,
   Tag,
@@ -42,6 +43,7 @@ import {
 import { useUIStore } from "../../store/uiStore";
 import { useAuthStore } from "../../store/authStore";
 import { useDebtOverview, useSettlements } from "../../features/finance/hooks/useLedger";
+import { useRefusalCustomers } from "../../features/users/hooks/useRefusals";
 import { Button } from "../ui/button";
 import {
   DropdownMenu,
@@ -202,6 +204,13 @@ const NAV_ITEMS: NavItemConfig[] = [
     path: "/clients",
     iconName: "Users",
   },
+  {
+    id: "refusal-customers",
+    titleKey: "nav.refusalCustomers",
+    path: "/refusal-customers",
+    iconName: "UserX",
+    roles: ["super_admin", "admin"],
+  },
   // 9. Ratings Management (Unique Standalone - 5 stars only)
   {
     id: "ratings",
@@ -311,6 +320,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Bike,
   ShoppingBag,
   Users,
+  UserX,
   Wallet,
   MapPin,
   Tag,
@@ -360,6 +370,10 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
   const pendingSettlements = useSettlements({ status: "pending" }, isFinanceAdmin, 60_000).data?.length ?? 0;
   const overLimitCount =
     useDebtOverview(isFinanceAdmin).data?.filter((row) => row.level === "over").length ?? 0;
+  const blockedCustomers =
+    useRefusalCustomers(isFinanceAdmin, 60_000).data?.filter((c) => c.ordering_blocked_at).length ?? 0;
+  const itemBadge = (item: NavItemConfig) =>
+    item.id === "refusal-customers" ? blockedCustomers || undefined : item.badge;
   const childBadge = (child: NavChildItemConfig) => {
     if (child.id === "settlement-requests") return pendingSettlements || undefined;
     if (child.id === "debt-overview") return overLimitCount || undefined;
@@ -489,6 +503,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
         >
           {filteredNavItems.map((item) => {
             const Icon = iconMap[item.iconName] || LayoutDashboard;
+            const badge = itemBadge(item);
             const hasChildren = Boolean(item.children && item.children.length > 0);
             const isGroupActive = hasChildren && isGroupChildActive(item);
             const isOpen = Boolean(openGroups[item.id]);
@@ -691,22 +706,22 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                       </span>
                     )}
 
-                    {!isCollapsed && item.badge && (
+                    {!isCollapsed && badge && (
                       <span
                         className={cn(
                           "ms-auto text-xs font-semibold px-2 py-0.5 rounded-md shrink-0",
                           isActive
                             ? "bg-white/20 text-white"
-                            : typeof item.badge === "number"
+                            : typeof badge === "number"
                             ? "bg-primary/15 text-primary dark:bg-primary/25"
                             : "bg-success/15 text-success"
                         )}
                       >
-                        {item.badge}
+                        {badge}
                       </span>
                     )}
 
-                    {isCollapsed && item.badge && (
+                    {isCollapsed && badge && (
                       <span className="absolute top-1.5 end-1.5 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />
                     )}
                   </>

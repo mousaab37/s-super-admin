@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -8,6 +8,8 @@ import {
   DialogFooter,
 } from "../../../components/ui/dialog";
 import { Button } from "../../../components/ui/button";
+import { ReasonDialog } from "../../../components/shared/ReasonDialog";
+import { useApplyRestaurantCancelCharge, useMarkCustomerRefusal } from "../hooks/useOrders";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { OrderMoneyBreakdown } from "./OrderMoneyBreakdown";
 import type { Order } from "../types";
@@ -50,8 +52,30 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
 }) => {
   const { user } = useAuthStore();
   const isSuperAdmin = checkSuperAdmin(user);
+  const [exception, setException] = useState<"refusal" | "cancel_charge" | null>(null);
+  const refusal = useMarkCustomerRefusal();
+  const cancelCharge = useApplyRestaurantCancelCharge();
 
   if (!order) return null;
+
+  const canMarkRefusal = isSuperAdmin && order.status === "out_for_delivery";
+  const canChargeRestaurant =
+    isSuperAdmin && (order.status === "cancelled" || order.status === "rejected") && !!order.driver;
+
+  const submitException = async (reason: string): Promise<string | null> => {
+    try {
+      if (exception === "refusal") {
+        await refusal.mutateAsync({ orderId: order.id, reason });
+      } else {
+        await cancelCharge.mutateAsync({ orderId: order.id, reason });
+      }
+      setException(null);
+      onClose();
+      return null;
+    } catch (err) {
+      return err instanceof Error ? err.message : "تعذّر تنفيذ العملية، حاول مرة أخرى";
+    }
+  };
 
   const formattedDate = formatDate(order.created_at);
   const failureLabel = failureReasonLabel(order.failure_reason);
@@ -192,6 +216,11 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                     <Phone className="w-3 h-3 text-muted-foreground" />
                     <span>{order.driver.phone}</span>
                   </div>
+                  {order.driver_arrived_at && (
+                    <div className="text-xs text-muted-foreground">
+                      وصل للمطعم: {formatDate(order.driver_arrived_at)}
+                    </div>
+                  )}
                 </>
               ) : (
                 <div className="py-2 text-xs text-warning">
@@ -362,6 +391,28 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
             </Button>
           )}
 
+          {canMarkRefusal && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setException("refusal")}
+              className="border-destructive text-destructive hover:bg-destructive/10"
+            >
+              رفض الزبون الاستلام
+            </Button>
+          )}
+
+          {canChargeRestaurant && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setException("cancel_charge")}
+              className="border-destructive text-destructive hover:bg-destructive/10"
+            >
+              تحميل المطعم أجرة الكابتن
+            </Button>
+          )}
+
           <Button
             variant="outline"
             size="sm"
@@ -383,6 +434,25 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      <ReasonDialog
+        open={exception === "refusal"}
+        onClose={() => setException(null)}
+        title="رفض الزبون الاستلام"
+        description="سيُلغى الطلب، ويُعوَّض الكابتن بدفعة الاستلام ومستحقه، ويُحسب رفض على الزبون. لا يمكن التراجع"
+        confirmLabel="تسجيل الرفض"
+        isPending={refusal.isPending}
+        onSubmit={submitException}
+      />
+      <ReasonDialog
+        open={exception === "cancel_charge"}
+        onClose={() => setException(null)}
+        title="تحميل المطعم أجرة الكابتن"
+        description="سيُدفع للكابتن الحد الأدنى للتوصيل ناقص عمولته، ويُخصم نفس المبلغ من رصيد المطعم. مرة واحدة لكل طلب"
+        confirmLabel="تحميل المطعم"
+        isPending={cancelCharge.isPending}
+        onSubmit={submitException}
+      />
     </Dialog>
   );
 };
