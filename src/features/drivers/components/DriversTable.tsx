@@ -18,6 +18,8 @@ import { DataTable } from "../../../components/shared/DataTable";
 import { FilterBar } from "../../../components/shared/FilterBar";
 import { StatusBadge } from "../../../components/shared/StatusBadge";
 import { ResetPasswordModal } from "../../../components/shared/ResetPasswordModal";
+import { DebtBlockedBadge } from "../../finance/components/DebtBlockedBadge";
+import { useBlockedDriverIds } from "../../finance/hooks/useBlockedDrivers";
 import { useAuthStore } from "../../../store/authStore";
 import { formatDate } from "../../../lib/utils";
 import { isSuperAdmin as checkSuperAdmin } from "../../../lib/roles";
@@ -58,6 +60,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isSuperAdmin = checkSuperAdmin(currentAdmin);
+  const blockedDriverIds = useBlockedDriverIds();
 
   const closeToggle = () => {
     if (isSubmitting) return;
@@ -137,15 +140,18 @@ export const DriversTable: React.FC<DriversTableProps> = ({
         enableGlobalFilter: false,
         accessorFn: (d) => (d.isActive ? "نشط" : "موقوف"),
         cell: ({ row }) => (
-          <StatusBadge
-            status={row.original.isActive ? "active" : "suspended"}
-            customLabel={row.original.isActive ? "نشط" : "موقوف"}
-            showIcon={false}
-          />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <StatusBadge
+              status={row.original.isActive ? "active" : "suspended"}
+              customLabel={row.original.isActive ? "نشط" : "موقوف"}
+              showIcon={false}
+            />
+            {blockedDriverIds.has(row.original.id) && <DebtBlockedBadge />}
+          </div>
         ),
       },
     ],
-    [],
+    [blockedDriverIds],
   );
 
   return (

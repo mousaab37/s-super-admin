@@ -17,6 +17,7 @@ import {
   ChevronRight,
   ChevronDown,
   Layers,
+  AlertTriangle,
   FileCheck,
   UserCheck,
   Sparkles,
@@ -40,7 +41,7 @@ import {
 } from "lucide-react";
 import { useUIStore } from "../../store/uiStore";
 import { useAuthStore } from "../../store/authStore";
-import { useSettlements } from "../../features/finance/hooks/useLedger";
+import { useDebtOverview, useSettlements } from "../../features/finance/hooks/useLedger";
 import { Button } from "../ui/button";
 import {
   DropdownMenu,
@@ -270,6 +271,13 @@ const NAV_ITEMS: NavItemConfig[] = [
         iconName: "FileCheck",
         roles: ["super_admin", "admin"],
       },
+      {
+        id: "debt-overview",
+        titleKey: "nav.debtOverview",
+        path: "/debt-overview",
+        iconName: "AlertTriangle",
+        roles: ["super_admin", "admin"],
+      },
     ],
   },
   // 10. Audit Logs & Security (Unique Standalone)
@@ -310,6 +318,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   ShieldCheck,
   Settings,
   Layers,
+  AlertTriangle,
   FileCheck,
   UserCheck,
   Sparkles,
@@ -349,8 +358,13 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
   const navigate = useNavigate();
   const isFinanceAdmin = user?.role === "admin" || user?.role === "super_admin";
   const pendingSettlements = useSettlements({ status: "pending" }, isFinanceAdmin, 60_000).data?.length ?? 0;
-  const childBadge = (child: NavChildItemConfig) =>
-    child.id === "settlement-requests" ? pendingSettlements || undefined : child.badge;
+  const overLimitCount =
+    useDebtOverview(isFinanceAdmin).data?.filter((row) => row.level === "over").length ?? 0;
+  const childBadge = (child: NavChildItemConfig) => {
+    if (child.id === "settlement-requests") return pendingSettlements || undefined;
+    if (child.id === "debt-overview") return overLimitCount || undefined;
+    return child.badge;
+  };
 
   // Helper: check if a child route within a group is currently active
   const isGroupChildActive = (item: NavItemConfig): boolean => {

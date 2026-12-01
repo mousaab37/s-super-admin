@@ -10,6 +10,8 @@ import {
 import { Button } from "../../../components/ui/button";
 import { Label } from "../../../components/ui/label";
 import { Input } from "../../../components/ui/input";
+import { DebtBlockedBadge } from "../../finance/components/DebtBlockedBadge";
+import { useBlockedDriverIds } from "../../finance/hooks/useBlockedDrivers";
 import { useAvailableDrivers } from "../hooks/useOrders";
 import { ARCHIVE_STATUSES } from "../api/ordersApi";
 import type { Order } from "../types";
@@ -36,6 +38,7 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
     isError: isDriversError,
     refetch: refetchDrivers,
   } = useAvailableDrivers(isOpen && !!order);
+  const blockedDriverIds = useBlockedDriverIds();
   const [selectedDriverId, setSelectedDriverId] = useState<string>("");
   const [reason, setReason] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -216,6 +219,9 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
                               title={driver.is_online ? "متصل" : "غير متصل"}
                             />
                             {driver.full_name}
+                            {blockedDriverIds.has(driver.id) && (
+                              <DebtBlockedBadge title="فوق سقف الدين. يمكنك تعيينه يدوياً" />
+                            )}
                           </div>
                           <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5 flex-wrap">
                             <span>{driver.vehicle_type || "—"}</span>

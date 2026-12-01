@@ -11,6 +11,25 @@ export interface LedgerBalanceRow {
   last_entry_at: string | null;
 }
 
+/** الحد الأدنى من بيانات الطرف لفتح كشفه وتسويته (يصلح لصف الأرصدة وصف المتأخرين). */
+export type LedgerAccountRef = Pick<LedgerBalanceRow, "account_id" | "account_name" | "balance_rounded">;
+
+export type DebtLevel = "warning" | "over";
+
+export interface DebtOverviewRow {
+  account_type: LedgerAccountType;
+  account_id: string;
+  account_name: string;
+  phone: string | null;
+  balance: number;
+  balance_rounded: number;
+  debt_limit: number;
+  usage_percent: number;
+  level: DebtLevel;
+  dispatch_blocked: boolean;
+  level_since: string | null;
+}
+
 export interface LedgerEntryDetail {
   entry_type: string;
   amount: number;

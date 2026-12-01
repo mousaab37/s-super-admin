@@ -32,14 +32,14 @@ import { BalanceBadge } from "./BalanceBadge";
 import { LedgerAccountActions } from "./LedgerAccountActions";
 import type {
   LedgerAccountType,
-  LedgerBalanceRow,
+  LedgerAccountRef,
   LedgerSettlementDetail,
   LedgerStatementRow,
 } from "../types";
 
 interface LedgerStatementSheetProps {
   accountType: LedgerAccountType;
-  account: LedgerBalanceRow | null;
+  account: LedgerAccountRef | null;
   onClose: () => void;
 }
 

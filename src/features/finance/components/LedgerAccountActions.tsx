@@ -2,11 +2,11 @@ import React, { useState } from "react";
 import { Button } from "../../../components/ui/button";
 import { AdjustmentDialog } from "./AdjustmentDialog";
 import { RecordSettlementDialog } from "./RecordSettlementDialog";
-import type { LedgerAccountType, LedgerBalanceRow } from "../types";
+import type { LedgerAccountRef, LedgerAccountType } from "../types";
 
 interface LedgerAccountActionsProps {
   accountType: LedgerAccountType;
-  account: LedgerBalanceRow;
+  account: LedgerAccountRef;
   size?: "sm" | "default";
 }
 

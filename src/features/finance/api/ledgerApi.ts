@@ -1,6 +1,8 @@
 import { supabase } from "../../../lib/supabase/client";
 import type {
   AddAdjustmentInput,
+  DebtLevel,
+  DebtOverviewRow,
   LedgerAccountType,
   LedgerBalanceRow,
   LedgerEntryDetail,
@@ -95,6 +97,20 @@ interface BalanceRpcRow {
   last_entry_at: string | null;
 }
 
+interface DebtOverviewRpcRow {
+  account_type: LedgerAccountType;
+  account_id: string;
+  account_name: string | null;
+  phone: string | null;
+  balance: number | string;
+  balance_rounded: number | string;
+  debt_limit: number | string;
+  usage_percent: number | string;
+  level: DebtLevel;
+  dispatch_blocked: boolean | null;
+  level_since: string | null;
+}
+
 interface StatementRpcRow {
   row_key: string;
   occurred_at: string;
@@ -141,6 +157,25 @@ export const ledgerApi = {
       balance_rounded: toNumber(row.balance_rounded),
       entries_count: toNumber(row.entries_count),
       last_entry_at: row.last_entry_at ?? null,
+    }));
+  },
+
+  async getDebtOverview(): Promise<DebtOverviewRow[]> {
+    const { data, error } = await supabase.rpc("admin_debt_overview");
+    if (error) throw mapLedgerRpcError(error);
+
+    return ((data ?? []) as DebtOverviewRpcRow[]).map((row) => ({
+      account_type: row.account_type,
+      account_id: String(row.account_id),
+      account_name: String(row.account_name ?? ""),
+      phone: row.phone ?? null,
+      balance: toNumber(row.balance),
+      balance_rounded: toNumber(row.balance_rounded),
+      debt_limit: toNumber(row.debt_limit),
+      usage_percent: toNumber(row.usage_percent),
+      level: row.level,
+      dispatch_blocked: Boolean(row.dispatch_blocked),
+      level_since: row.level_since ?? null,
     }));
   },
 

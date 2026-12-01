@@ -12,6 +12,15 @@ export function useLedgerBalances(accountType: LedgerAccountType) {
   });
 }
 
+/** الأطراف التي بلغت نسبة التحذير من سقف الدين أو تجاوزته (المتجاوزون أولاً). */
+export function useDebtOverview(enabled = true) {
+  return useQuery({
+    queryKey: ledgerKeys.debtOverview(),
+    queryFn: () => ledgerApi.getDebtOverview(),
+    enabled,
+  });
+}
+
 /** كشف حساب طرف واحد (يُفعَّل فقط عند فتح الكشف). */
 export function useLedgerStatement(params: LedgerStatementParams, enabled: boolean) {
   return useQuery({
