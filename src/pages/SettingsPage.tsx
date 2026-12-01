@@ -8,6 +8,8 @@ import {
   Save,
   RefreshCw,
   Loader2,
+  Wallet,
+  type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { Button } from "../components/ui/button";
@@ -46,6 +48,15 @@ const FIELD_LABELS: Record<PlatformSettingField, string> = {
   driverOfferTimeoutSeconds: "مهلة رد الكابتن على العرض (ثوانٍ)",
   driverMaxOffers: "أقصى عدد كباتن يُعرض عليهم الطلب",
   restaurantResponseTimeoutMinutes: "مهلة رد المطعم (دقائق)",
+  driverCommissionRate: "نسبة المنصة من رسوم التوصيل (%)",
+  deliveryMinFee: "الحد الأدنى لرسوم التوصيل (ل.س)",
+  deliveryDistanceFactor: "معامل المسافة",
+  roundingUnit: "وحدة التقريب (ل.س)",
+  driverDebtLimit: "سقف دين الكابتن (ل.س)",
+  restaurantDebtLimit: "سقف دين المطعم (ل.س)",
+  debtWarningPercent: "نسبة التحذير من السقف (%)",
+  settlementCycleDays: "دورة التسوية (أيام)",
+  customerRefusalsBeforeBlock: "عدد رفضات الاستلام قبل منع الزبون",
 };
 
 const FIELD_ORDER: PlatformSettingField[] = [
@@ -55,36 +66,92 @@ const FIELD_ORDER: PlatformSettingField[] = [
   "driverOfferTimeoutSeconds",
   "driverMaxOffers",
   "restaurantResponseTimeoutMinutes",
+  "driverCommissionRate",
+  "deliveryMinFee",
+  "deliveryDistanceFactor",
+  "roundingUnit",
+  "driverDebtLimit",
+  "restaurantDebtLimit",
+  "debtWarningPercent",
+  "settlementCycleDays",
+  "customerRefusalsBeforeBlock",
 ];
 
-type IntegerSettingField =
-  | "driverOfferTimeoutSeconds"
-  | "driverMaxOffers"
-  | "restaurantResponseTimeoutMinutes";
+interface FieldRule {
+  min: number;
+  max?: number;
+  integer: boolean;
+  step: number;
+}
 
-/** إعدادات المهل والعروض: أعداد صحيحة ضمن مدى محدد */
-const INTEGER_FIELD_CONFIG: Record<
-  IntegerSettingField,
-  { min: number; max: number; hint: string }
-> = {
-  driverOfferTimeoutSeconds: {
-    min: 15,
-    max: 300,
-    hint: "لكل كابتن، قبل الانتقال للتالي",
-  },
-  driverMaxOffers: {
-    min: 1,
-    max: 10,
-    hint: "بعدهم يُلغى الطلب: لا كابتن",
-  },
-  restaurantResponseTimeoutMinutes: {
-    min: 1,
-    max: 30,
-    hint: "من لحظة إنشاء الطلب",
-  },
+/** مصدر واحد لقواعد التحقق ولخصائص min/max/step في الحقول */
+const FIELD_RULES: Record<PlatformSettingField, FieldRule> = {
+  defaultCommissionRate: { min: 0, max: 50, integer: false, step: 0.5 },
+  baseDeliveryFee: { min: 0, integer: false, step: 1 },
+  perKmRate: { min: 0, integer: false, step: 1 },
+  driverOfferTimeoutSeconds: { min: 15, max: 300, integer: true, step: 1 },
+  driverMaxOffers: { min: 1, max: 10, integer: true, step: 1 },
+  restaurantResponseTimeoutMinutes: { min: 1, max: 30, integer: true, step: 1 },
+  driverCommissionRate: { min: 0, max: 50, integer: false, step: 0.5 },
+  deliveryMinFee: { min: 0, integer: true, step: 1 },
+  deliveryDistanceFactor: { min: 1, max: 3, integer: false, step: 0.1 },
+  roundingUnit: { min: 1, max: 1000, integer: true, step: 1 },
+  driverDebtLimit: { min: 0, integer: true, step: 1 },
+  restaurantDebtLimit: { min: 0, integer: true, step: 1 },
+  debtWarningPercent: { min: 1, max: 99, integer: true, step: 1 },
+  settlementCycleDays: { min: 1, max: 90, integer: true, step: 1 },
+  customerRefusalsBeforeBlock: { min: 1, max: 10, integer: true, step: 1 },
 };
 
-const INTEGER_FIELDS = Object.keys(INTEGER_FIELD_CONFIG) as IntegerSettingField[];
+interface FieldHint {
+  field: PlatformSettingField;
+  hint: string;
+}
+
+/** حقول المهل والعروض (بطاقة مهل ردّ المطعم والكباتن) */
+const TIMEOUT_FIELDS: FieldHint[] = [
+  { field: "driverOfferTimeoutSeconds", hint: "لكل كابتن، قبل الانتقال للتالي" },
+  { field: "driverMaxOffers", hint: "بعدهم يُلغى الطلب: لا كابتن" },
+  { field: "restaurantResponseTimeoutMinutes", hint: "من لحظة إنشاء الطلب" },
+];
+
+/** حقول بطاقة النظام المالي مجمّعة بعناوين صغيرة */
+const FINANCE_GROUPS: { title: string; fields: FieldHint[] }[] = [
+  {
+    title: "التوصيل",
+    fields: [
+      {
+        field: "deliveryMinFee",
+        hint: "الرسوم = الأكبر بين هذا و(الكيلومترات مقرّبة للأعلى × سعر الكيلومتر)",
+      },
+      {
+        field: "deliveryDistanceFactor",
+        hint: "المسافة المستقيمة × هذا المعامل لتقريب مسافة الطريق",
+      },
+      {
+        field: "driverCommissionRate",
+        hint: "نسبة واحدة لكل الكباتن، والباقي مستحق الكابتن",
+      },
+      {
+        field: "roundingUnit",
+        hint: "كل مبلغ يدفعه أو يقبضه أحد يُقرَّب للأعلى إلى مضاعفاتها. العمولات تبقى دقيقة",
+      },
+    ],
+  },
+  {
+    title: "الديون والتسوية",
+    fields: [
+      { field: "driverDebtLimit", hint: "فوقه يتوقف الكابتن عن استقبال الطلبات حتى يسدد" },
+      { field: "restaurantDebtLimit", hint: "فوقه يقرر الأدمن، ولا يتوقف المطعم تلقائياً" },
+      { field: "debtWarningPercent", hint: "يُنبَّه الطرف والأدمن عند بلوغها" },
+      { field: "settlementCycleDays", hint: "التسوية ممكنة في أي وقت، وهذه هي الدورة المعتادة" },
+    ],
+  },
+  {
+    title: "الزبائن",
+    fields: [{ field: "customerRefusalsBeforeBlock", hint: "يستطيع الأدمن فك المنع لاحقاً" }],
+  },
+];
 
 const toFormState = (s: PlatformSettings): FormState => ({
   defaultCommissionRate: String(s.defaultCommissionRate),
@@ -93,29 +160,75 @@ const toFormState = (s: PlatformSettings): FormState => ({
   driverOfferTimeoutSeconds: String(s.driverOfferTimeoutSeconds),
   driverMaxOffers: String(s.driverMaxOffers),
   restaurantResponseTimeoutMinutes: String(s.restaurantResponseTimeoutMinutes),
+  driverCommissionRate: String(s.driverCommissionRate),
+  deliveryMinFee: String(s.deliveryMinFee),
+  deliveryDistanceFactor: String(s.deliveryDistanceFactor),
+  roundingUnit: String(s.roundingUnit),
+  driverDebtLimit: String(s.driverDebtLimit),
+  restaurantDebtLimit: String(s.restaurantDebtLimit),
+  debtWarningPercent: String(s.debtWarningPercent),
+  settlementCycleDays: String(s.settlementCycleDays),
+  customerRefusalsBeforeBlock: String(s.customerRefusalsBeforeBlock),
 });
 
 /** يرجع رسالة خطأ للقيمة، أو null إن كانت صالحة */
 const validateField = (field: PlatformSettingField, raw: string): string | null => {
+  const label = FIELD_LABELS[field];
   if (raw.trim() === "" || Number.isNaN(Number(raw))) {
-    return `${FIELD_LABELS[field]}: أدخل رقماً صحيحاً`;
+    return `${label}: أدخل رقماً صحيحاً`;
   }
   const n = Number(raw);
-  switch (field) {
-    case "defaultCommissionRate":
-      return n < 0 || n > 50 ? `${FIELD_LABELS[field]}: القيمة بين 0 و 50` : null;
-    case "baseDeliveryFee":
-    case "perKmRate":
-      return n < 0 ? `${FIELD_LABELS[field]}: القيمة لا تقل عن 0` : null;
-    case "driverOfferTimeoutSeconds":
-    case "driverMaxOffers":
-    case "restaurantResponseTimeoutMinutes": {
-      const { min, max } = INTEGER_FIELD_CONFIG[field];
-      return !Number.isInteger(n) || n < min || n > max
-        ? `${FIELD_LABELS[field]}: عدد صحيح بين ${min} و ${max}`
-        : null;
+  const { min, max, integer } = FIELD_RULES[field];
+  if ((integer && !Number.isInteger(n)) || n < min || (max !== undefined && n > max)) {
+    if (integer) {
+      return max !== undefined
+        ? `${label}: عدد صحيح بين ${min} و ${max}`
+        : `${label}: عدد صحيح لا يقل عن ${min}`;
     }
+    return max !== undefined
+      ? `${label}: القيمة بين ${min} و ${max}`
+      : `${label}: القيمة لا تقل عن ${min}`;
   }
+  return null;
+};
+
+interface NumberFieldProps {
+  field: PlatformSettingField;
+  hint: string;
+  value: string;
+  disabled: boolean;
+  onChange: (field: PlatformSettingField, value: string) => void;
+  icon?: LucideIcon;
+}
+
+const NumberField: React.FC<NumberFieldProps> = ({
+  field,
+  hint,
+  value,
+  disabled,
+  onChange,
+  icon: Icon,
+}) => {
+  const { min, max, step } = FIELD_RULES[field];
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-xs">{FIELD_LABELS[field]}</Label>
+      <div className="relative">
+        <Input
+          type="number"
+          step={step}
+          min={min}
+          max={max}
+          disabled={disabled}
+          value={value}
+          onChange={(e) => onChange(field, e.target.value)}
+          className={Icon ? "font-mono text-xs ps-8" : "font-mono text-xs"}
+        />
+        {Icon && <Icon className="w-3.5 h-3.5 text-muted-foreground absolute start-2.5 top-3" />}
+      </div>
+      <p className="text-[11px] text-muted-foreground">{hint}</p>
+    </div>
+  );
 };
 
 export const SettingsPage: React.FC = () => {
@@ -233,7 +346,7 @@ export const SettingsPage: React.FC = () => {
       {/* Top Header */}
       <PageHeader
         title="إعدادات المنصة والسياسات التشغيلية"
-        subtitle="تحديد نسبة العمولة الافتراضية، تسعيرة رسوم التوصيل بالكيلومتر، ومهل رد المطعم والكابتن."
+        subtitle="تحديد نسبة العمولة الافتراضية، تسعيرة رسوم التوصيل بالكيلومتر، ومهل رد المطعم والكابتن، وإعدادات النظام المالي وسقوف الدين."
         actions={
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground font-mono">
@@ -275,7 +388,7 @@ export const SettingsPage: React.FC = () => {
       )}
 
       {/* Main Settings Form */}
-      <form onSubmit={handleOpenSave} className="space-y-6">
+      <form onSubmit={handleOpenSave} noValidate className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Section 1: Financial & Commission Rules */}
           <Card className="border shadow-xs">
@@ -336,7 +449,7 @@ export const SettingsPage: React.FC = () => {
                         className="font-mono text-xs"
                       />
                       <p className="text-[10px] text-muted-foreground">
-                        يُطبَّق على الطلبات الجديدة فقط
+                        الصيغة الحالية: الرسم الأساسي + الكيلومترات × السعر. سيحل محله الحد الأدنى مع النظام المالي
                       </p>
                     </div>
 
@@ -385,33 +498,67 @@ export const SettingsPage: React.FC = () => {
                 </div>
               ) : (
                 <>
-                  {INTEGER_FIELDS.map((field) => (
-                    <div key={field} className="space-y-1.5">
-                      <Label className="text-xs">{FIELD_LABELS[field]}</Label>
-                      <div className="relative">
-                        <Input
-                          type="number"
-                          step="1"
-                          min={INTEGER_FIELD_CONFIG[field].min}
-                          max={INTEGER_FIELD_CONFIG[field].max}
-                          disabled={fieldsDisabled}
-                          value={formState?.[field] ?? ""}
-                          onChange={(e) => setField(field, e.target.value)}
-                          className="font-mono text-xs ps-8"
-                        />
-                        <Clock className="w-3.5 h-3.5 text-muted-foreground absolute start-2.5 top-3" />
-                      </div>
-                      <p className="text-[11px] text-muted-foreground">
-                        {INTEGER_FIELD_CONFIG[field].hint}
-                      </p>
-                    </div>
+                  {TIMEOUT_FIELDS.map(({ field, hint }) => (
+                    <NumberField
+                      key={field}
+                      field={field}
+                      hint={hint}
+                      value={formState?.[field] ?? ""}
+                      disabled={fieldsDisabled}
+                      onChange={setField}
+                      icon={Clock}
+                    />
                   ))}
                 </>
               )}
             </CardContent>
           </Card>
 
-          {/* Section 3: Promotion Guardrails (00-shared-contract §9) */}
+          {/* Section 3: Financial system */}
+          <Card className="border shadow-xs md:col-span-2">
+            <CardHeader className="pb-3">
+              <div className="flex items-center gap-2">
+                <div className="text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <Wallet className="w-5 h-5" />
+                </div>
+                <div>
+                  <CardTitle className="text-base font-semibold">النظام المالي</CardTitle>
+                  <CardDescription className="text-xs text-muted-foreground mt-0.5">
+                    تُفعَّل مع النظام المالي الجديد، ولا تؤثر على الطلبات الحالية بعد
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+
+            <CardContent className="space-y-5 pt-1 text-xs">
+              {loading && !formState ? (
+                <div className="py-8 flex items-center justify-center gap-2 text-muted-foreground">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>جارٍ تحميل الإعدادات...</span>
+                </div>
+              ) : (
+                FINANCE_GROUPS.map((group) => (
+                  <div key={group.title} className="space-y-3">
+                    <h4 className="text-xs font-semibold text-foreground">{group.title}</h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {group.fields.map(({ field, hint }) => (
+                        <NumberField
+                          key={field}
+                          field={field}
+                          hint={hint}
+                          value={formState?.[field] ?? ""}
+                          disabled={fieldsDisabled}
+                          onChange={setField}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Section 4: Promotion Guardrails (00-shared-contract §9) */}
           <Card className="border shadow-xs md:col-span-2 bg-gradient-to-l from-primary/5 via-card to-card">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">

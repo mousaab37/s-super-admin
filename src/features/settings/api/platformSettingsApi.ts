@@ -7,9 +7,24 @@ export const PLATFORM_SETTING_KEYS = {
   driverOfferTimeoutSeconds: "driver_offer_timeout_seconds",
   driverMaxOffers: "driver_max_offers",
   restaurantResponseTimeoutMinutes: "restaurant_response_timeout_minutes",
+  driverCommissionRate: "driver_commission_rate",
+  deliveryMinFee: "delivery_min_fee",
+  deliveryDistanceFactor: "delivery_distance_factor",
+  roundingUnit: "rounding_unit",
+  driverDebtLimit: "driver_debt_limit",
+  restaurantDebtLimit: "restaurant_debt_limit",
+  debtWarningPercent: "debt_warning_percent",
+  settlementCycleDays: "settlement_cycle_days",
+  customerRefusalsBeforeBlock: "customer_refusals_before_block",
 } as const;
 
 export type PlatformSettingField = keyof typeof PLATFORM_SETTING_KEYS;
+
+const FIELD_BY_KEY = new Map(
+  (Object.entries(PLATFORM_SETTING_KEYS) as [PlatformSettingField, string][]).map(
+    ([field, key]) => [key, field]
+  )
+);
 
 export interface PlatformSettings {
   defaultCommissionRate: number;
@@ -18,6 +33,15 @@ export interface PlatformSettings {
   driverOfferTimeoutSeconds: number;
   driverMaxOffers: number;
   restaurantResponseTimeoutMinutes: number;
+  driverCommissionRate: number;
+  deliveryMinFee: number;
+  deliveryDistanceFactor: number;
+  roundingUnit: number;
+  driverDebtLimit: number;
+  restaurantDebtLimit: number;
+  debtWarningPercent: number;
+  settlementCycleDays: number;
+  customerRefusalsBeforeBlock: number;
   updatedAt: string | null;
   updatedBy: string | null;
 }
@@ -29,6 +53,15 @@ const DEFAULTS: PlatformSettings = {
   driverOfferTimeoutSeconds: 0,
   driverMaxOffers: 0,
   restaurantResponseTimeoutMinutes: 0,
+  driverCommissionRate: 0,
+  deliveryMinFee: 0,
+  deliveryDistanceFactor: 0,
+  roundingUnit: 0,
+  driverDebtLimit: 0,
+  restaurantDebtLimit: 0,
+  debtWarningPercent: 0,
+  settlementCycleDays: 0,
+  customerRefusalsBeforeBlock: 0,
   updatedAt: null,
   updatedBy: null,
 };
@@ -53,26 +86,8 @@ export async function getPlatformSettings(): Promise<{
     for (const row of data) {
       // القيمة رقم JSON؛ ونقبل النص الرقمي القديم أيضاً
       const num = Number(row.value);
-      switch (row.key) {
-        case PLATFORM_SETTING_KEYS.defaultCommissionRate:
-          result.defaultCommissionRate = num;
-          break;
-        case PLATFORM_SETTING_KEYS.baseDeliveryFee:
-          result.baseDeliveryFee = num;
-          break;
-        case PLATFORM_SETTING_KEYS.perKmRate:
-          result.perKmRate = num;
-          break;
-        case PLATFORM_SETTING_KEYS.driverOfferTimeoutSeconds:
-          result.driverOfferTimeoutSeconds = num;
-          break;
-        case PLATFORM_SETTING_KEYS.driverMaxOffers:
-          result.driverMaxOffers = num;
-          break;
-        case PLATFORM_SETTING_KEYS.restaurantResponseTimeoutMinutes:
-          result.restaurantResponseTimeoutMinutes = num;
-          break;
-      }
+      const field = FIELD_BY_KEY.get(row.key);
+      if (field) result[field] = num;
       if (
         row.updated_at &&
         (!latest?.updated_at || new Date(row.updated_at) > new Date(latest.updated_at))
