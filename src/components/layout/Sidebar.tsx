@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { useUIStore } from "../../store/uiStore";
 import { useAuthStore } from "../../store/authStore";
+import { useSettlements } from "../../features/finance/hooks/useLedger";
 import { Button } from "../ui/button";
 import {
   DropdownMenu,
@@ -51,7 +52,7 @@ import {
 } from "../ui/dropdown-menu";
 import { cn } from "../../lib/utils";
 import sombsLogo from "../../assets/logo.jpg";
-import type { NavItemConfig } from "../../types";
+import type { NavChildItemConfig, NavItemConfig } from "../../types";
 
 const NAV_ITEMS: NavItemConfig[] = [
   // 1. Dashboard (Unique Standalone)
@@ -262,6 +263,13 @@ const NAV_ITEMS: NavItemConfig[] = [
         iconName: "Coins",
         roles: ["super_admin", "admin"],
       },
+      {
+        id: "settlement-requests",
+        titleKey: "nav.settlementRequests",
+        path: "/settlement-requests",
+        iconName: "FileCheck",
+        roles: ["super_admin", "admin"],
+      },
     ],
   },
   // 10. Audit Logs & Security (Unique Standalone)
@@ -339,6 +347,10 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
   const { user } = useAuthStore();
   const location = useLocation();
   const navigate = useNavigate();
+  const isFinanceAdmin = user?.role === "admin" || user?.role === "super_admin";
+  const pendingSettlements = useSettlements({ status: "pending" }, isFinanceAdmin, 60_000).data?.length ?? 0;
+  const childBadge = (child: NavChildItemConfig) =>
+    child.id === "settlement-requests" ? pendingSettlements || undefined : child.badge;
 
   // Helper: check if a child route within a group is currently active
   const isGroupChildActive = (item: NavItemConfig): boolean => {
@@ -528,9 +540,9 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                           >
                             <ChildIcon className="h-4 w-4 shrink-0" />
                             <span className="truncate flex-1">{t(child.titleKey)}</span>
-                            {child.badge && (
+                            {childBadge(child) && (
                               <span className="text-xs px-1.5 py-0.5 rounded-md bg-primary/20">
-                                {child.badge}
+                                {childBadge(child)}
                               </span>
                             )}
                           </DropdownMenuItem>
@@ -614,9 +626,9 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                                 <span className="truncate flex-1 text-start">
                                   {t(child.titleKey)}
                                 </span>
-                                {child.badge && (
+                                {childBadge(child) && (
                                   <span className="text-xs font-semibold px-1.5 py-0.5 rounded-md bg-primary/20 text-primary">
-                                    {child.badge}
+                                    {childBadge(child)}
                                   </span>
                                 )}
                               </>

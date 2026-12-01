@@ -6,6 +6,7 @@ import { ErrorState } from "../../../components/shared/EmptyState";
 import { formatCurrency, formatDate } from "../../../lib/utils";
 import { useLedgerBalances } from "../hooks/useLedger";
 import { BalanceBadge } from "./BalanceBadge";
+import { LedgerAccountActions } from "./LedgerAccountActions";
 import { LedgerStatementSheet } from "./LedgerStatementSheet";
 import type { LedgerAccountType, LedgerBalanceRow } from "../types";
 
@@ -29,7 +30,9 @@ const COPY: Record<LedgerAccountType, { account: string; search: string; empty: 
 export const LedgerBalancesTable: React.FC<LedgerBalancesTableProps> = ({ accountType }) => {
   const copy = COPY[accountType];
   const { data, isLoading, isError, error, refetch } = useLedgerBalances(accountType);
-  const [selected, setSelected] = useState<LedgerBalanceRow | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // نبحث عن الصف في البيانات الحالية ليتحدث رصيد الرأس بعد كل عملية.
+  const selected = data?.find((row) => row.account_id === selectedId) ?? null;
 
   const columns = useMemo<ColumnDef<LedgerBalanceRow>[]>(
     () => [
@@ -75,13 +78,21 @@ export const LedgerBalancesTable: React.FC<LedgerBalancesTableProps> = ({ accoun
         header: "الإجراء",
         enableSorting: false,
         cell: ({ row }) => (
-          <Button type="button" variant="outline" size="sm" onClick={() => setSelected(row.original)}>
-            كشف الحساب
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setSelectedId(row.original.account_id)}
+            >
+              كشف الحساب
+            </Button>
+            <LedgerAccountActions accountType={accountType} account={row.original} />
+          </div>
         ),
       },
     ],
-    [copy.account]
+    [copy.account, accountType]
   );
 
   if (isError) {
@@ -108,7 +119,7 @@ export const LedgerBalancesTable: React.FC<LedgerBalancesTableProps> = ({ accoun
       <LedgerStatementSheet
         accountType={accountType}
         account={selected}
-        onClose={() => setSelected(null)}
+        onClose={() => setSelectedId(null)}
       />
     </>
   );

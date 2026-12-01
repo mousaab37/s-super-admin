@@ -21,11 +21,19 @@ import {
 import { EmptyState, ErrorState } from "../../../components/shared/EmptyState";
 import { dateInputToIso, formatCurrency, formatCurrencyExact, formatDate } from "../../../lib/utils";
 import { useLedgerStatement } from "../hooks/useLedger";
-import { balanceLabel, ledgerEntryLabel, type BalanceTone } from "../ledgerLabels";
+import {
+  balanceLabel,
+  ledgerEntryLabel,
+  SETTLEMENT_DIRECTION_LABELS_AR,
+  settlementMethodLabel,
+  type BalanceTone,
+} from "../ledgerLabels";
 import { BalanceBadge } from "./BalanceBadge";
+import { LedgerAccountActions } from "./LedgerAccountActions";
 import type {
   LedgerAccountType,
   LedgerBalanceRow,
+  LedgerSettlementDetail,
   LedgerStatementRow,
 } from "../types";
 
@@ -100,14 +108,34 @@ const OrderDetails: React.FC<{ row: LedgerStatementRow; accountType: LedgerAccou
   );
 };
 
+const SettlementDetails: React.FC<{ settlement: LedgerSettlementDetail }> = ({ settlement }) => (
+  <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
+    <DetailLine label="الاتجاه">{SETTLEMENT_DIRECTION_LABELS_AR[settlement.direction]}</DetailLine>
+    <DetailLine label="المبلغ">{formatCurrency(settlement.amount)}</DetailLine>
+    {settlement.submitted_at && (
+      <DetailLine label="تاريخ الإرسال">{formatDate(settlement.submitted_at)}</DetailLine>
+    )}
+    {settlement.reviewed_at && (
+      <DetailLine label="تاريخ التأكيد">{formatDate(settlement.reviewed_at)}</DetailLine>
+    )}
+  </div>
+);
+
 const StatementRowView: React.FC<{ row: LedgerStatementRow; accountType: LedgerAccountType }> = ({
   row,
   accountType,
 }) => {
   const [open, setOpen] = useState(false);
   const isOrder = row.kind === "order";
+  const settlement = row.kind === "settlement" ? row.details?.settlement ?? null : null;
+  const isAdjustment = row.kind === "adjustment";
+  const expandable = (isOrder && Boolean(row.details)) || Boolean(settlement);
   const description = isOrder
     ? `طلب ${row.order_number ?? ""}`.trim()
+    : settlement
+    ? [ledgerEntryLabel("settlement"), settlementMethodLabel(settlement.method), settlement.reference].join(" · ")
+    : isAdjustment
+    ? ledgerEntryLabel("adjustment")
     : [ledgerEntryLabel(row.kind), row.note].filter(Boolean).join(" - ");
 
   return (
@@ -117,7 +145,7 @@ const StatementRowView: React.FC<{ row: LedgerStatementRow; accountType: LedgerA
           {formatDate(row.occurred_at)}
         </TableCell>
         <TableCell>
-          {isOrder && row.details ? (
+          {expandable ? (
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}
@@ -128,7 +156,12 @@ const StatementRowView: React.FC<{ row: LedgerStatementRow; accountType: LedgerA
               {description}
             </button>
           ) : (
-            <span className="text-sm">{description}</span>
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm">{description}</span>
+              {isAdjustment && row.note && (
+                <span className="text-xs text-muted-foreground">{row.note}</span>
+              )}
+            </div>
           )}
         </TableCell>
         <TableCell className="text-end">
@@ -141,7 +174,11 @@ const StatementRowView: React.FC<{ row: LedgerStatementRow; accountType: LedgerA
       {open && (
         <TableRow>
           <TableCell colSpan={4} className="bg-muted/10">
-            <OrderDetails row={row} accountType={accountType} />
+            {settlement ? (
+              <SettlementDetails settlement={settlement} />
+            ) : (
+              <OrderDetails row={row} accountType={accountType} />
+            )}
           </TableCell>
         </TableRow>
       )}
@@ -191,6 +228,11 @@ export const LedgerStatementSheet: React.FC<LedgerStatementSheetProps> = ({
               />
             )}
           </SheetDescription>
+          {account && (
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              <LedgerAccountActions key={account.account_id} accountType={accountType} account={account} />
+            </div>
+          )}
         </SheetHeader>
 
         <div className="mt-5 flex flex-wrap items-end gap-3">

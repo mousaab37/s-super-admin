@@ -1,19 +1,43 @@
 import { supabase } from "../../../lib/supabase/client";
 import type {
+  AddAdjustmentInput,
   LedgerAccountType,
   LedgerBalanceRow,
   LedgerEntryDetail,
+  LedgerSettlementDetail,
   LedgerStatementDetails,
   LedgerStatementParams,
   LedgerStatementRow,
+  RecordSettlementInput,
+  ReviewSettlementInput,
+  SettlementDirection,
+  SettlementFilter,
+  SettlementMethod,
+  SettlementRow,
+  SettlementStatus,
 } from "../types";
 
 export const LEDGER_FORBIDDEN_MESSAGE = "هذه الصفحة للإدارة فقط";
-const LEDGER_DEFAULT_ERROR = "تعذّر تحميل البيانات، حاول مرة أخرى";
+const LEDGER_LOAD_ERROR = "تعذّر تحميل البيانات، حاول مرة أخرى";
+const LEDGER_ACTION_ERROR = "تعذّرت العملية، حاول مرة أخرى";
 
-function mapLedgerRpcError(error: unknown): Error {
+/** رموز أخطاء الخادم (تظهر داخل رسالة الاستثناء) ورسالتها العربية. مكان واحد لكل الشاشات. */
+const LEDGER_ERROR_MESSAGES: ReadonlyArray<readonly [code: string, message: string]> = [
+  ["FORBIDDEN", LEDGER_FORBIDDEN_MESSAGE],
+  ["AMOUNT_NOT_ROUNDED", "المبلغ يجب أن يكون من مضاعفات 10 ل.س"],
+  ["INVALID_AMOUNT", "المبلغ غير صالح"],
+  ["DUPLICATE_REFERENCE", "رقم الحوالة هذا مسجَّل من قبل"],
+  ["ACCOUNT_NOT_FOUND", "الحساب غير موجود"],
+  ["REASON_REQUIRED", "اكتب السبب (3 أحرف على الأقل)"],
+  ["SETTLEMENT_NOT_FOUND", "طلب التسوية غير موجود"],
+  ["SETTLEMENT_NOT_PENDING", "تمت مراجعة هذا الطلب من قبل"],
+  ["INVALID_ACCOUNT_TYPE", "نوع الحساب غير صالح"],
+];
+
+function mapLedgerRpcError(error: unknown, fallback: string = LEDGER_LOAD_ERROR): Error {
   const message = String((error as { message?: unknown } | null)?.message ?? "");
-  return new Error(message.includes("FORBIDDEN") ? LEDGER_FORBIDDEN_MESSAGE : LEDGER_DEFAULT_ERROR);
+  const known = LEDGER_ERROR_MESSAGES.find(([code]) => message.includes(code));
+  return new Error(known ? known[1] : fallback);
 }
 
 const toNumber = (v: unknown): number => Number(v ?? 0);
@@ -28,10 +52,25 @@ function mapEntry(raw: any): LedgerEntryDetail {
   };
 }
 
+function mapSettlementDetail(raw: unknown): LedgerSettlementDetail | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  return {
+    id: String(r.id ?? ""),
+    direction: r.direction as SettlementDirection,
+    amount: toNumber(r.amount),
+    method: r.method as SettlementMethod,
+    reference: String(r.reference ?? ""),
+    submitted_at: (r.submitted_at as string | null | undefined) ?? null,
+    reviewed_at: (r.reviewed_at as string | null | undefined) ?? null,
+  };
+}
+
 function mapDetails(raw: any): LedgerStatementDetails | null {
   if (!raw || typeof raw !== "object") return null;
   return {
     entries: Array.isArray(raw.entries) ? raw.entries.map(mapEntry) : [],
+    settlement: mapSettlementDetail(raw.settlement),
     pickup_payment_amount: toNumberOrNull(raw.pickup_payment_amount),
     customer_payment_amount: toNumberOrNull(raw.customer_payment_amount),
     delivery_fee_amount: toNumberOrNull(raw.delivery_fee_amount),
@@ -40,6 +79,24 @@ function mapDetails(raw: any): LedgerStatementDetails | null {
     platform_discount_amount: toNumberOrNull(raw.platform_discount_amount),
     driver_payout_amount: toNumberOrNull(raw.driver_payout_amount),
   };
+}
+
+interface SettlementRpcRow {
+  id: string;
+  account_type: LedgerAccountType;
+  account_id: string;
+  account_name: string | null;
+  direction: SettlementDirection;
+  amount: number | string;
+  method: SettlementMethod;
+  reference: string | null;
+  note: string | null;
+  status: SettlementStatus;
+  submitted_by_name: string | null;
+  submitted_at: string;
+  reviewed_by_name: string | null;
+  reviewed_at: string | null;
+  review_reason: string | null;
 }
 
 export const ledgerApi = {
@@ -81,5 +138,75 @@ export const ledgerApi = {
       details: mapDetails(row.details),
       note: row.note ?? null,
     }));
+  },
+
+  async listSettlements(filter: SettlementFilter = {}): Promise<SettlementRow[]> {
+    const { data, error } = await supabase.rpc("admin_settlements", {
+      p_status: filter.status ?? null,
+      p_account_type: filter.accountType ?? null,
+    });
+    if (error) throw mapLedgerRpcError(error);
+
+    return ((data ?? []) as SettlementRpcRow[]).map((row) => ({
+      id: String(row.id),
+      account_type: row.account_type,
+      account_id: String(row.account_id),
+      account_name: String(row.account_name ?? ""),
+      direction: row.direction,
+      amount: toNumber(row.amount),
+      method: row.method,
+      reference: String(row.reference ?? ""),
+      note: row.note ?? null,
+      status: row.status,
+      submitted_by_name: row.submitted_by_name ?? null,
+      submitted_at: String(row.submitted_at),
+      reviewed_by_name: row.reviewed_by_name ?? null,
+      reviewed_at: row.reviewed_at ?? null,
+      review_reason: row.review_reason ?? null,
+    }));
+  },
+
+  async recordSettlement(input: RecordSettlementInput): Promise<void> {
+    const { error } = await supabase.rpc("admin_record_settlement", {
+      p_account_type: input.accountType,
+      p_account_id: input.accountId,
+      p_direction: input.direction,
+      p_amount: input.amount,
+      p_method: input.method,
+      p_reference: input.reference,
+      p_note: input.note || null,
+    });
+    if (error) throw mapLedgerRpcError(error, LEDGER_ACTION_ERROR);
+  },
+
+  async reviewSettlement(input: ReviewSettlementInput): Promise<void> {
+    const { error } = await supabase.rpc("admin_review_settlement", {
+      p_settlement_id: input.settlementId,
+      p_approve: input.approve,
+      p_reason: input.reason || null,
+    });
+    if (error) throw mapLedgerRpcError(error, LEDGER_ACTION_ERROR);
+  },
+
+  async addAdjustment(input: AddAdjustmentInput): Promise<void> {
+    const { error } = await supabase.rpc("admin_ledger_adjustment", {
+      p_account_type: input.accountType,
+      p_account_id: input.accountId,
+      p_amount: input.amount,
+      p_reason: input.reason,
+      p_order_id: input.orderId ?? null,
+    });
+    if (error) throw mapLedgerRpcError(error, LEDGER_ACTION_ERROR);
+  },
+
+  /** يبحث عن طلب برقمه (AAA000) ويعيد معرّفه، أو null إن لم يوجد. */
+  async findOrderIdByNumber(orderNumber: string): Promise<string | null> {
+    const { data, error } = await supabase
+      .from("orders")
+      .select("id")
+      .eq("order_number", orderNumber)
+      .maybeSingle();
+    if (error) throw new Error(LEDGER_ACTION_ERROR);
+    return data?.id ?? null;
   },
 };

@@ -17,8 +17,19 @@ export interface LedgerEntryDetail {
   created_at: string;
 }
 
+export interface LedgerSettlementDetail {
+  id: string;
+  direction: SettlementDirection;
+  amount: number;
+  method: SettlementMethod;
+  reference: string;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+}
+
 export interface LedgerStatementDetails {
   entries: LedgerEntryDetail[];
+  settlement: LedgerSettlementDetail | null;
   pickup_payment_amount: number | null;
   customer_payment_amount: number | null;
   delivery_fee_amount: number | null;
@@ -45,4 +56,56 @@ export interface LedgerStatementParams {
   accountId: string;
   from?: string;
   to?: string;
+}
+
+export type SettlementDirection = "to_platform" | "to_party";
+export type SettlementMethod = "shamcash" | "postal_transfer";
+export type SettlementStatus = "pending" | "confirmed" | "rejected";
+
+export interface SettlementRow {
+  id: string;
+  account_type: LedgerAccountType;
+  account_id: string;
+  account_name: string;
+  direction: SettlementDirection;
+  amount: number;
+  method: SettlementMethod;
+  reference: string;
+  note: string | null;
+  status: SettlementStatus;
+  submitted_by_name: string | null;
+  submitted_at: string;
+  reviewed_by_name: string | null;
+  reviewed_at: string | null;
+  review_reason: string | null;
+}
+
+export interface SettlementFilter {
+  status?: SettlementStatus;
+  accountType?: LedgerAccountType;
+}
+
+export interface RecordSettlementInput {
+  accountType: LedgerAccountType;
+  accountId: string;
+  direction: SettlementDirection;
+  amount: number;
+  method: SettlementMethod;
+  reference: string;
+  note?: string;
+}
+
+export interface ReviewSettlementInput {
+  settlementId: string;
+  approve: boolean;
+  reason?: string;
+}
+
+export interface AddAdjustmentInput {
+  accountType: LedgerAccountType;
+  accountId: string;
+  /** المبلغ بإشارته: موجب = للطرف، سالب = عليه. */
+  amount: number;
+  reason: string;
+  orderId?: string;
 }

@@ -26,6 +26,7 @@ const DeliveryOffersPage = lazy(() => import("./pages/DeliveryOffersPage").then(
 const PlatformOffersPage = lazy(() => import("./pages/PlatformOffersPage").then((m) => ({ default: m.PlatformOffersPage })));
 const FinancePage = lazy(() => import("./pages/FinancePage").then((m) => ({ default: m.FinancePage })));
 const RestaurantSettlementsPage = lazy(() => import("./pages/RestaurantSettlementsPage").then((m) => ({ default: m.RestaurantSettlementsPage })));
+const SettlementRequestsPage = lazy(() => import("./pages/SettlementRequestsPage").then((m) => ({ default: m.SettlementRequestsPage })));
 const DriverSettlementsPage = lazy(() => import("./pages/DriverSettlementsPage").then((m) => ({ default: m.DriverSettlementsPage })));
 const AuditLogsPage = lazy(() => import("./pages/AuditLogsPage").then((m) => ({ default: m.AuditLogsPage })));
 const RestaurantActivitiesPage = lazy(() => import("./pages/RestaurantActivitiesPage").then((m) => ({ default: m.RestaurantActivitiesPage })));
@@ -145,6 +146,14 @@ export default function App() {
             element={
               <RoleGuard allowedRoles={["super_admin", "admin"]}>
                 <DriverSettlementsPage />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="settlement-requests"
+            element={
+              <RoleGuard allowedRoles={["super_admin", "admin"]}>
+                <SettlementRequestsPage />
               </RoleGuard>
             }
           />

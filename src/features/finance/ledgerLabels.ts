@@ -1,3 +1,41 @@
+import type {
+  LedgerAccountType,
+  SettlementDirection,
+  SettlementMethod,
+  SettlementStatus,
+} from "./types";
+
+export const ACCOUNT_TYPE_LABELS_AR: Record<LedgerAccountType, string> = {
+  restaurant: "مطعم",
+  driver: "كابتن",
+};
+
+export const SETTLEMENT_METHOD_LABELS_AR: Record<SettlementMethod, string> = {
+  shamcash: "شام كاش",
+  postal_transfer: "حوالة بريدية",
+};
+
+export const SETTLEMENT_DIRECTION_LABELS_AR: Record<SettlementDirection, string> = {
+  to_platform: "استلام من الطرف (سداد دَين)",
+  to_party: "دفع للطرف",
+};
+
+export const SETTLEMENT_STATUS_LABELS_AR: Record<SettlementStatus, string> = {
+  pending: "بانتظار المراجعة",
+  confirmed: "مؤكَّدة",
+  rejected: "مرفوضة",
+};
+
+export const SETTLEMENT_STATUS_VARIANT: Record<SettlementStatus, "warning" | "success" | "destructive"> = {
+  pending: "warning",
+  confirmed: "success",
+  rejected: "destructive",
+};
+
+export function settlementMethodLabel(method: SettlementMethod): string {
+  return SETTLEMENT_METHOD_LABELS_AR[method] ?? method;
+}
+
 export const LEDGER_ENTRY_LABELS_AR: Record<string, string> = {
   commission: "عمولة المنصة",
   platform_discount_compensation: "تعويض خصم المنصة",
