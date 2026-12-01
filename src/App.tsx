@@ -116,10 +116,38 @@ export default function App() {
           />
           <Route path="finance" element={<FinancePage />} />
           <Route path="finances" element={<FinancePage />} />
-          <Route path="restaurant-settlements" element={<RestaurantSettlementsPage />} />
-          <Route path="finance/restaurants" element={<RestaurantSettlementsPage />} />
-          <Route path="driver-settlements" element={<DriverSettlementsPage />} />
-          <Route path="finance/drivers" element={<DriverSettlementsPage />} />
+          <Route
+            path="restaurant-settlements"
+            element={
+              <RoleGuard allowedRoles={["super_admin", "admin"]}>
+                <RestaurantSettlementsPage />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="finance/restaurants"
+            element={
+              <RoleGuard allowedRoles={["super_admin", "admin"]}>
+                <RestaurantSettlementsPage />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="driver-settlements"
+            element={
+              <RoleGuard allowedRoles={["super_admin", "admin"]}>
+                <DriverSettlementsPage />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="finance/drivers"
+            element={
+              <RoleGuard allowedRoles={["super_admin", "admin"]}>
+                <DriverSettlementsPage />
+              </RoleGuard>
+            }
+          />
           <Route path="audit-log" element={<AuditLogsPage />} />
           <Route path="audit" element={<AuditLogsPage />} />
           <Route path="activities/restaurants" element={<RestaurantActivitiesPage />} />
