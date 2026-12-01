@@ -15,7 +15,7 @@ export const RoleGuard: React.FC<RoleGuardProps> = ({
   children,
   allowedRoles = ["super_admin", "admin"],
   fallbackTitle = "صلاحيات الوصول مقيدة",
-  fallbackMessage = "هذا القسم مخصص حصرياً للمدراء ومسؤولي النظام (Admin). لا تملك رتبتك الحالية الصلاحية الكافية لعرض هذه البيانات أو إجراء التسويات المالية.",
+  fallbackMessage = "هذا القسم مخصص حصرياً للمدراء ومسؤولي النظام. لا تملك رتبتك الحالية الصلاحية الكافية لعرض هذه البيانات أو إجراء التسويات المالية.",
 }) => {
   const { user } = useAuthStore();
 

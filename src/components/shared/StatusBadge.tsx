@@ -79,6 +79,11 @@ const statusMap: Record<string, StatusConfig> = {
     icon: Clock,
     translationKey: "statuses.pending_approval",
   },
+  no_driver_found: {
+    variant: "destructive",
+    icon: XCircle,
+    translationKey: "",
+  },
   rejected: {
     variant: "destructive",
     icon: XCircle,

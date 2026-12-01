@@ -8,7 +8,7 @@ import {
   DialogFooter,
 } from "../../../components/ui/dialog";
 import { Button } from "../../../components/ui/button";
-import { StatusBadge } from "../../../components/shared/StatusBadge";
+import { OrderStatusBadge } from "./OrderStatusBadge";
 import type { Order } from "../types";
 import { OFFER_RESPONSE_LABELS_AR, failureReasonLabel } from "../statusLabels";
 import { useAuthStore } from "../../../store/authStore";
@@ -87,7 +87,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
               </DialogDescription>
             </div>
             <div className="flex items-center gap-2">
-              <StatusBadge status={order.status} />
+              <OrderStatusBadge status={order.status} />
               {order.payment_status === "collected" ? (
                 <Badge variant="success">
                   <CheckCircle2 className="w-3.5 h-3.5" />
@@ -185,7 +185,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                 <>
                   <div className="flex items-center justify-between">
                     <div className="font-semibold text-sm">{order.driver.full_name}</div>
-                    <Badge variant="success">قبل الطلب</Badge>
+                    <Badge variant="success">معيَّن</Badge>
                   </div>
                   <div dir="ltr" className="text-xs text-muted-foreground flex items-center gap-1 font-mono">
                     <Phone className="w-3 h-3 text-muted-foreground" />
@@ -371,7 +371,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                   <div className="absolute -start-[23px] top-1 w-3 h-3 rounded-full bg-primary ring-4 ring-background" />
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <StatusBadge status={h.status} />
+                      <OrderStatusBadge status={h.status} />
                       <span className="text-xs font-semibold text-foreground">
                         {h.changed_by_name || "النظام"}
                       </span>
@@ -397,7 +397,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
               className="border-success text-success hover:bg-success/10"
             >
               <CheckCircle2 className="w-4 h-4 me-1.5" />
-              {isConfirmingPayment ? "جارِ التحصيل..." : "تأكيد تحصيل النقد (Admin)"}
+              {isConfirmingPayment ? "جارِ التحصيل..." : "تأكيد تحصيل النقد"}
             </Button>
           )}
 

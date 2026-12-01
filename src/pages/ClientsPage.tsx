@@ -48,7 +48,7 @@ import {
 } from "../components/ui/dialog";
 import { useMockStore } from "../services/mock/mockStore";
 import { useAuthStore } from "../store/authStore";
-import { formatDate } from "../lib/utils";
+import { formatCurrency, formatDate } from "../lib/utils";
 import type { ClientRecord } from "../types";
 import { Badge } from "../components/ui/badge";
 
@@ -597,7 +597,7 @@ export const ClientsPage: React.FC = () => {
                 </div>
                 <div className="p-3 rounded-lg border border-border bg-muted/20">
                   <span className="text-muted-foreground text-xs block">إجمالي الإنفاق</span>
-                  <span className="font-mono font-bold text-base text-foreground">{selectedClient.totalSpent.toFixed(2)} ل.س</span>
+                  <span className="font-mono font-bold text-base text-foreground">{formatCurrency(selectedClient.totalSpent)}</span>
                 </div>
               </div>
 

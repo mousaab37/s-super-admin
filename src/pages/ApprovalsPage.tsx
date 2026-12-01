@@ -47,7 +47,7 @@ export const ApprovalsPage: React.FC = () => {
   const handleOpenReview = (targetUser: UserProfile, mode: "approve" | "reject") => {
     if (!isSuperAdmin) {
       toast.error(
-        "صلاحية غير كافية: مراجعة طلبات الانضمام والاعتماد مقتصرة على مسؤول النظام (Admin)."
+        "صلاحية غير كافية: مراجعة طلبات الانضمام والاعتماد مقتصرة على مسؤول النظام."
       );
       return;
     }
@@ -77,7 +77,7 @@ export const ApprovalsPage: React.FC = () => {
           <div>
             <p className="font-semibold">تنبيه الصلاحيات الإدارية (عرض فقط)</p>
             <p className="mt-0.5">
-              حسابك الحالي برتبة دعم فني (Support)؛ يمكنك معاينة بيانات المتقدمين وفحص أوراقهم، ولكن قرارات القبول والرفض الرسمية مقتصرة على إدارة النظام (Admin).
+              حسابك الحالي برتبة دعم فني؛ يمكنك معاينة بيانات المتقدمين وفحص أوراقهم، ولكن قرارات القبول والرفض الرسمية مقتصرة على إدارة النظام.
             </p>
           </div>
         </div>

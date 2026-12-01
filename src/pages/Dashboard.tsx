@@ -23,7 +23,7 @@ import { TopMenuItemsWidget } from "../features/dashboard/components/TopMenuItem
 import { CashCollectionSummary } from "../features/dashboard/components/CashCollectionSummary";
 import { useLiveOrders, useOrderArchive } from "../features/orders/hooks/useOrders";
 import { formatCurrency, formatTime } from "../lib/utils";
-import { StatusBadge } from "../components/shared/StatusBadge";
+import { OrderStatusBadge } from "../features/orders/components/OrderStatusBadge";
 import { toast } from "sonner";
 
 export const Dashboard: React.FC = () => {
@@ -204,7 +204,7 @@ export const Dashboard: React.FC = () => {
                           <span className="font-mono font-bold text-foreground">
                             {order.order_number}
                           </span>
-                          <StatusBadge status={order.status} />
+                          <OrderStatusBadge status={order.status} />
                         </div>
                         <p className="text-muted-foreground truncate mt-0.5">
                           {order.restaurant?.restaurant_name || "مطعم"} ·{" "}

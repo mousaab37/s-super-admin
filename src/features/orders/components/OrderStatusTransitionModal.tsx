@@ -10,7 +10,8 @@ import {
 import { Button } from "../../../components/ui/button";
 import { Label } from "../../../components/ui/label";
 import { Input } from "../../../components/ui/input";
-import { StatusBadge } from "../../../components/shared/StatusBadge";
+import { OrderStatusBadge } from "./OrderStatusBadge";
+import { ORDER_STATUS_LABELS_AR } from "../statusLabels";
 import type { Order, OrderStatus } from "../types";
 import { useAuthStore } from "../../../store/authStore";
 import { ShieldAlert, AlertTriangle } from "lucide-react";
@@ -30,17 +31,6 @@ interface OrderStatusTransitionModalProps {
   isLoading?: boolean;
 }
 
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  pending: "بانتظار التأكيد (Pending)",
-  accepted: "تم قبول الطلب (Accepted)",
-  preparing: "قيد التجهيز في المطبخ (Preparing)",
-  ready_for_pickup: "جاهز للاستلام (Ready for Pickup)",
-  out_for_delivery: "في الطريق للعميل (Out for Delivery)",
-  delivered: "تم التسليم بنجاح (Delivered)",
-  cancelled: "ملغي (Cancelled)",
-  rejected: "مرفوض (Rejected)",
-  no_driver_found: "تعذر العثور على سائق (No Driver)",
-};
 
 const NEXT_STATUS_OPTIONS: Record<OrderStatus, OrderStatus[]> = {
   pending: ["cancelled", "no_driver_found"],
@@ -83,7 +73,7 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
   if (!order) return null;
 
   const allowedStatuses = isForceOverride
-    ? (Object.keys(STATUS_LABELS) as OrderStatus[]).filter(
+    ? (Object.keys(ORDER_STATUS_LABELS_AR) as OrderStatus[]).filter(
         (s) => s !== order.status && s !== "accepted"
       )
     : NEXT_STATUS_OPTIONS[order.status] || [];
@@ -136,7 +126,7 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
           {/* Current State Info */}
           <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/40 text-sm">
             <span className="text-muted-foreground">الحالة الراهنة للطلب:</span>
-            <StatusBadge status={order.status} />
+            <OrderStatusBadge status={order.status} />
           </div>
 
           {/* Force Override Toggle (Super Admin only) */}
@@ -144,7 +134,7 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
             <div className="flex items-center justify-between p-2.5 rounded-lg border border-warning/30 bg-warning/5 text-xs">
               <div className="flex items-center gap-2 text-warning">
                 <ShieldAlert className="w-4 h-4 shrink-0" />
-                <span>تجاوز قسري لتسلسل الحالات (Super Admin Override)</span>
+                <span>تجاوز قسري لتسلسل الحالات</span>
               </div>
               <input
                 type="checkbox"
@@ -165,7 +155,7 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
             {allowedStatuses.length === 0 ? (
               <div className="p-3 text-sm text-muted-foreground border rounded-lg bg-muted/20">
                 {ARCHIVE_STATUSES.includes(order.status)
-                  ? `هذا الطلب وصل إلى حالة نهائية (${STATUS_LABELS[order.status]}). لا يمكن تغييره إلا بالتجاوز القسري للإدارة العليا.`
+                  ? `هذا الطلب وصل إلى حالة نهائية (${ORDER_STATUS_LABELS_AR[order.status]}). لا يمكن تغييره إلا بالتجاوز القسري للإدارة العليا.`
                   : isSuperAdmin
                     ? "لا انتقالات عادية من هذه الحالة. استعمل التجاوز القسري إن لزم."
                     : "لا انتقالات متاحة من هذه الحالة."}
@@ -190,9 +180,9 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
                         onChange={() => setSelectedStatus(st)}
                         className="text-primary focus:ring-primary"
                       />
-                      <span className="text-sm">{STATUS_LABELS[st]}</span>
+                      <span className="text-sm">{ORDER_STATUS_LABELS_AR[st]}</span>
                     </div>
-                    <StatusBadge status={st} />
+                    <OrderStatusBadge status={st} />
                   </label>
                 ))}
               </div>

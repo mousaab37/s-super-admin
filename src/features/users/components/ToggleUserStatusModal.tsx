@@ -43,7 +43,7 @@ export const ToggleUserStatusModal: React.FC<ToggleUserStatusModalProps> = ({
 
     if (!isSuperAdmin) {
       toast.error(
-        "صلاحية غير كافية: إيقاف أو تنشيط حسابات المستخدمين مقتصر على مسؤول النظام (Admin)."
+        "صلاحية غير كافية: إيقاف أو تنشيط حسابات المستخدمين مقتصر على مسؤول النظام."
       );
       return;
     }
@@ -108,7 +108,7 @@ export const ToggleUserStatusModal: React.FC<ToggleUserStatusModalProps> = ({
               <span>إجراء مقيد بالصلاحيات</span>
             </div>
             <p>
-              لا تملك صلاحية تغيير حالة نشاط المستخدمين. تجميد الحسابات مقتصر على مسؤول النظام (Admin).
+              لا تملك صلاحية تغيير حالة نشاط المستخدمين. تجميد الحسابات مقتصر على مسؤول النظام.
             </p>
           </div>
         ) : (

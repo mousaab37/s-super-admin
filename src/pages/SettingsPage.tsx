@@ -178,7 +178,14 @@ const validateField = (field: PlatformSettingField, raw: string): string | null 
     return `${label}: أدخل رقماً صحيحاً`;
   }
   const n = Number(raw);
-  const { min, max, integer } = FIELD_RULES[field];
+  const { min, max, integer, step } = FIELD_RULES[field];
+  // noValidate on the form disables the browser's step check, so fractional steps (0.5, 0.1) are checked here
+  if (!integer && step < 1) {
+    const ratio = n / step;
+    if (Math.abs(ratio - Math.round(ratio)) > 1e-9) {
+      return `${label}: القيمة بخطوات ${step} (مثل ${min + step})`;
+    }
+  }
   if ((integer && !Number.isInteger(n)) || n < min || (max !== undefined && n > max)) {
     if (integer) {
       return max !== undefined
@@ -361,9 +368,9 @@ export const SettingsPage: React.FC = () => {
         <div className="p-3.5 rounded-lg border border-warning/30 bg-warning-soft/50 text-xs text-warning flex items-start gap-2.5">
           <ShieldAlert className="w-4 h-4 shrink-0 text-warning mt-0.5" />
           <div>
-            <p className="font-semibold">وضع القراءة فقط (Read-Only)</p>
+            <p className="font-semibold">وضع القراءة فقط</p>
             <p className="mt-0.5">
-              حسابك الحالي برتبة دعم فني (Support)؛ يمكنك معاينة قيم الإعدادات والسياسات، بينما تعديل معايير التسعير والعمولات مقتصر على إدارة النظام (Admin).
+              حسابك الحالي برتبة دعم فني؛ يمكنك معاينة قيم الإعدادات والسياسات، بينما تعديل معايير التسعير والعمولات مقتصر على إدارة النظام.
             </p>
           </div>
         </div>

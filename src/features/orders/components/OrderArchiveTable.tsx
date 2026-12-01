@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../../../components/shared/DataTable";
-import { StatusBadge } from "../../../components/shared/StatusBadge";
+import { OrderStatusBadge } from "./OrderStatusBadge";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import {
@@ -138,7 +138,7 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
       {
         accessorKey: "status",
         header: "الحالة",
-        cell: ({ row }) => <StatusBadge status={row.original.status} />,
+        cell: ({ row }) => <OrderStatusBadge status={row.original.status} />,
       },
       {
         accessorKey: "total_amount",

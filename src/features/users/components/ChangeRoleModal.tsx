@@ -56,7 +56,7 @@ export const ChangeRoleModal: React.FC<ChangeRoleModalProps> = ({
 
     if (!isSuperAdmin) {
       toast.error(
-        "صلاحية غير كافية: تغيير رتب وصلاحيات المستخدمين مقتصر على مسؤول النظام (Admin)."
+        "صلاحية غير كافية: تغيير رتب وصلاحيات المستخدمين مقتصر على مسؤول النظام."
       );
       return;
     }
@@ -109,7 +109,7 @@ export const ChangeRoleModal: React.FC<ChangeRoleModalProps> = ({
               <span>إجراء مقيد بالصلاحيات</span>
             </div>
             <p>
-              لا تملك صلاحية تعديل رتب المستخدمين أو منح صلاحيات إدارية. هذه العملية تتطلب رتبة مسؤول النظام (Admin).
+              لا تملك صلاحية تعديل رتب المستخدمين أو منح صلاحيات إدارية. هذه العملية تتطلب رتبة مسؤول النظام.
             </p>
           </div>
         ) : (
@@ -127,10 +127,10 @@ export const ChangeRoleModal: React.FC<ChangeRoleModalProps> = ({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="support" className="text-xs">
-                    فريق الدعم (Support) - مساعدة ومتابعة تذاكر وطلبات
+                    فريق الدعم - مساعدة ومتابعة تذاكر وطلبات
                   </SelectItem>
                   <SelectItem value="admin" className="text-xs">
-                    مدير النظام (Admin) - صلاحيات إشرافية كاملة
+                    مدير النظام - صلاحيات إشرافية كاملة
                   </SelectItem>
                 </SelectContent>
               </Select>

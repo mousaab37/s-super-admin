@@ -493,7 +493,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                   {restaurantToEdit
                     ? "تعديل معلومات المتجر وموقعه في دير الزور."
                     : currentStep === 1
-                    ? "إنشاء مستخدم جديد برتبة (vendor) أولاً ثم ربطه بمتجر المطعم."
+                    ? "إنشاء حساب صاحب المطعم أولاً ثم ربطه بمتجر المطعم."
                     : "إدخال بيانات المتجر، الموقع الجغرافي في دير الزور، ورقم الهاتف التجاري."}
                 </DialogDescription>
               </div>

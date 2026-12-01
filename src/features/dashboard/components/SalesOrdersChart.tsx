@@ -52,9 +52,9 @@ function buildRealTrendData(orders: Order[], days: number): DailyDataPoint[] {
     points.push({
       date: formattedDate,
       dayLabel: days <= 14 ? `${dayName} ${formattedDate}` : formattedDate,
-      sales: Math.round(sales * 100) / 100,
+      sales: Math.round(sales),
       orders: dayOrders.length,
-      commission: Math.round(commission * 100) / 100,
+      commission: Math.round(commission),
     });
   }
 
@@ -214,12 +214,12 @@ export const SalesOrdersChart: React.FC = () => {
               <AreaChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="salesGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0284c7" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#0284c7" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="var(--color-info)" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="var(--color-info)" stopOpacity={0.0} />
                   </linearGradient>
                   <linearGradient id="commGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="var(--color-success)" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="var(--color-success)" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-muted/50" />
@@ -265,7 +265,7 @@ export const SalesOrdersChart: React.FC = () => {
                 <Area
                   type="monotone"
                   dataKey="sales"
-                  stroke="#0284c7"
+                  stroke="var(--color-info)"
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#salesGrad)"
@@ -274,7 +274,7 @@ export const SalesOrdersChart: React.FC = () => {
                 <Area
                   type="monotone"
                   dataKey="commission"
-                  stroke="#10b981"
+                  stroke="var(--color-success)"
                   strokeWidth={1.5}
                   strokeDasharray="4 4"
                   fillOpacity={1}
@@ -319,7 +319,7 @@ export const SalesOrdersChart: React.FC = () => {
                     return null;
                   }}
                 />
-                <Bar dataKey="orders" fill="#0284c7" radius={[4, 4, 0, 0]} name="الطلبات" />
+                <Bar dataKey="orders" fill="var(--color-info)" radius={[4, 4, 0, 0]} name="الطلبات" />
               </BarChart>
             )}
           </ResponsiveContainer>

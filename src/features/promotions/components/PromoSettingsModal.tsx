@@ -135,7 +135,7 @@ export const PromoSettingsModal: React.FC<PromoSettingsModalProps> = ({
         promoTimezone: timezone,
       };
 
-      toast.success("تم حفظ إعدادات وضوابط العروض والكوبونات (app_settings) بنجاح");
+      toast.success("تم حفظ إعدادات وضوابط العروض والكوبونات بنجاح");
       onSettingsSaved?.(updated);
       onClose();
     } catch (err: any) {

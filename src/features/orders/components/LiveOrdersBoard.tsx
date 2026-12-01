@@ -8,7 +8,7 @@ import {
 } from "../../../components/ui/card";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
-import { StatusBadge } from "../../../components/shared/StatusBadge";
+import { OrderStatusBadge } from "./OrderStatusBadge";
 import { FilterBar } from "../../../components/shared/FilterBar";
 import { useRealtimeOrders } from "../hooks/useRealtimeOrders";
 import {
@@ -39,9 +39,8 @@ import { Badge } from "../../../components/ui/badge";
 
 const ACTIVE_TABS: Array<{ id: OrderStatus | "all"; label: string; countColor: string }> = [
   { id: "all", label: "كافة الطلبات المباشرة", countColor: "bg-primary/10 text-primary" },
-  { id: "pending", label: "جديدة بانتظار المطعم", countColor: "bg-warning/10 text-warning" },
-  { id: "accepted", label: "مقبولة من المطعم", countColor: "bg-info/10 text-info" },
-  { id: "preparing", label: "قيد التحضير في المطبخ", countColor: "bg-info/10 text-info" },
+  { id: "pending", label: "بانتظار التأكيد", countColor: "bg-warning/10 text-warning" },
+  { id: "preparing", label: "قيد التحضير", countColor: "bg-info/10 text-info" },
   { id: "ready_for_pickup", label: "جاهزة للاستلام", countColor: "bg-success/10 text-success" },
   { id: "out_for_delivery", label: "في الطريق للعميل", countColor: "bg-success/10 text-success" },
 ];
@@ -238,7 +237,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                       <span>{getElapsedMinutes(order.created_at)}</span>
                     </div>
                   </div>
-                  <StatusBadge status={order.status} />
+                  <OrderStatusBadge status={order.status} />
                 </CardHeader>
 
                 {/* Card Body */}
@@ -286,7 +285,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                     </div>
                   </div>
 
-                  {/* Captain Status / Broadcast & Acceptance */}
+                  {/* Captain status and assignment */}
                   <div className="flex items-center justify-between text-xs pt-1">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <Bike className={`w-3.5 h-3.5 shrink-0 ${order.driver ? "text-success" : "text-warning"}`} />
@@ -296,12 +295,12 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                             {order.driver.full_name}
                           </span>
                           <Badge variant="success" className="shrink-0">
-                            قبل الطلب
+                            معيَّن
                           </Badge>
                         </div>
                       ) : (
                         <span className="text-warning font-medium truncate">
-                          معروض للكباتن (بانتظار قبول كابتن)
+                          بانتظار كابتن (توزيع آلي)
                         </span>
                       )}
                     </div>
@@ -312,7 +311,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                       className="h-6 text-xs px-2 text-primary font-medium hover:bg-primary/10 shrink-0"
                       onClick={() => setSelectedOrderForDriver(order)}
                     >
-                      {order.driver ? "إعادة طرح / تغيير" : "طرح / قبول كابتن"}
+                      {order.driver ? "تغيير الكابتن" : "تعيين كابتن"}
                     </Button>
                   </div>
 

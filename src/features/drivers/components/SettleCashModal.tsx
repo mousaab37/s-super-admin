@@ -52,7 +52,7 @@ export const SettleCashModal: React.FC<SettleCashModalProps> = ({
 
     if (!isSuperAdmin) {
       toast.error(
-        "صلاحية غير كافية: تسوية واستلام العهدة النقدية مقتصرة على مسؤول النظام (Admin)."
+        "صلاحية غير كافية: تسوية واستلام العهدة النقدية مقتصرة على مسؤول النظام."
       );
       return;
     }
@@ -105,7 +105,7 @@ export const SettleCashModal: React.FC<SettleCashModalProps> = ({
               <span>إجراء مقيد بالصلاحيات</span>
             </div>
             <p>
-              تسوية العهدة النقدية وتصفير حسابات الكباتن مقتصر على مسؤول النظام (Admin).
+              تسوية العهدة النقدية وتصفير حسابات الكباتن مقتصر على مسؤول النظام.
             </p>
           </div>
         ) : (

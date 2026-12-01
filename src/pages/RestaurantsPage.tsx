@@ -207,7 +207,7 @@ export const RestaurantsPage: React.FC = () => {
   const handleOpenCommission = (restaurant: Restaurant) => {
     if (!isSuperAdmin) {
       toast.error(
-        "صلاحية غير كافية: تعديل نسب العمولات مقتصر على مسؤول النظام (Admin) فقط."
+        "صلاحية غير كافية: تعديل نسب العمولات مقتصر على مسؤول النظام فقط."
       );
       return;
     }

@@ -200,7 +200,7 @@ export const FinancePage: React.FC = () => {
   return (
     <RoleGuard
       fallbackTitle="القسم المالي مقيد بالصلاحيات"
-      fallbackMessage="تقرير العمولات والتسويات المصرفية والتحصيل النقدي متاح حصرياً لمسؤولي النظام (Admin)."
+      fallbackMessage="تقرير العمولات والتسويات المصرفية والتحصيل النقدي متاح حصرياً لمسؤولي النظام."
     >
       <div className="space-y-6">
         {/* Top Header */}

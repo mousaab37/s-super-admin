@@ -117,7 +117,7 @@ export const UsersPage: React.FC = () => {
 
   const handleOpenChangeRole = (target: UserProfile) => {
     if (!isSuperAdmin) {
-      toast.error("صلاحية غير كافية: تعديل رتب الموظفين مقتصر على مسؤول النظام (Admin).");
+      toast.error("صلاحية غير كافية: تعديل رتب الموظفين مقتصر على مسؤول النظام.");
       return;
     }
     setSelectedUser(target);
@@ -126,7 +126,7 @@ export const UsersPage: React.FC = () => {
 
   const handleOpenToggleStatus = (target: UserProfile) => {
     if (!isSuperAdmin) {
-      toast.error("صلاحية غير كافية: تجميد أو تنشيط الحسابات مقتصر على مسؤول النظام (Admin).");
+      toast.error("صلاحية غير كافية: تجميد أو تنشيط الحسابات مقتصر على مسؤول النظام.");
       return;
     }
     setSelectedUser(target);
