@@ -52,22 +52,22 @@ const toNumberOrNull = (v: any): number | null =>
 function mapMoneySnapshot(row: any): Order["money"] {
   if (row.money_engine_version == null) return null;
   return {
-    commission_base_amount: Number(row.commission_base_amount),
-    commission_rate: Number(row.commission_rate),
-    commission_amount: Number(row.commission_amount),
-    tax_rate: Number(row.tax_rate),
-    tax_amount: Number(row.tax_amount),
-    restaurant_discount_amount: Number(row.restaurant_discount_amount),
-    platform_discount_amount: Number(row.platform_discount_amount),
-    delivery_min_fee: Number(row.delivery_min_fee),
-    delivery_distance_factor: Number(row.delivery_distance_factor),
+    commission_base_amount: toNumberOrNull(row.commission_base_amount),
+    commission_rate: toNumberOrNull(row.commission_rate),
+    commission_amount: toNumberOrNull(row.commission_amount),
+    tax_rate: toNumberOrNull(row.tax_rate),
+    tax_amount: toNumberOrNull(row.tax_amount),
+    restaurant_discount_amount: toNumberOrNull(row.restaurant_discount_amount),
+    platform_discount_amount: toNumberOrNull(row.platform_discount_amount),
+    delivery_min_fee: toNumberOrNull(row.delivery_min_fee),
+    delivery_distance_factor: toNumberOrNull(row.delivery_distance_factor),
     is_free_delivery: Boolean(row.is_free_delivery),
-    driver_commission_rate: Number(row.driver_commission_rate),
-    driver_commission_amount: Number(row.driver_commission_amount),
-    driver_payout_amount: Number(row.driver_payout_amount),
-    pickup_payment_amount: Number(row.pickup_payment_amount),
-    customer_payment_amount: Number(row.customer_payment_amount),
-    rounding_unit: Number(row.rounding_unit),
+    driver_commission_rate: toNumberOrNull(row.driver_commission_rate),
+    driver_commission_amount: toNumberOrNull(row.driver_commission_amount),
+    driver_payout_amount: toNumberOrNull(row.driver_payout_amount),
+    pickup_payment_amount: toNumberOrNull(row.pickup_payment_amount),
+    customer_payment_amount: toNumberOrNull(row.customer_payment_amount),
+    rounding_unit: toNumberOrNull(row.rounding_unit),
   };
 }
 

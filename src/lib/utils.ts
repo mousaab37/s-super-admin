@@ -5,30 +5,28 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatCurrency(amount: number, currency: "SYP" | "USD" | "LYD" = "SYP", locale = "ar-SY"): string {
-  try {
-    return new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: currency === "SYP" ? "SYP" : currency,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  } catch {
-    return `${amount.toLocaleString("ar-SY")} ل.س`;
-  }
-}
+type Currency = "SYP" | "USD" | "LYD";
 
-// للمبالغ الدقيقة فقط (العمولات)، وقد تحمل كسوراً مثل 7.5
-export function formatCurrencyExact(amount: number, currency: "SYP" | "USD" | "LYD" = "SYP", locale = "ar-SY"): string {
+function formatMoney(amount: number, maxFractionDigits: number, currency: Currency, locale: string): string {
   try {
     return new Intl.NumberFormat(locale, {
       style: "currency",
       currency,
       minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
+      maximumFractionDigits: maxFractionDigits,
     }).format(amount);
   } catch {
-    return `${amount.toLocaleString("ar-SY", { maximumFractionDigits: 2 })} ل.س`;
+    return `${amount.toLocaleString("ar-SY", { maximumFractionDigits: maxFractionDigits })} ل.س`;
   }
+}
+
+export function formatCurrency(amount: number, currency: Currency = "SYP", locale = "ar-SY"): string {
+  return formatMoney(amount, 0, currency, locale);
+}
+
+// للمبالغ الدقيقة فقط (العمولات)، وقد تحمل كسوراً مثل 7.5
+export function formatCurrencyExact(amount: number, currency: Currency = "SYP", locale = "ar-SY"): string {
+  return formatMoney(amount, 2, currency, locale);
 }
 
 export function formatDate(date: string | Date, locale = "ar"): string {

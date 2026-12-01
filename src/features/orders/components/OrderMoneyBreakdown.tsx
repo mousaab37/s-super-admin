@@ -34,6 +34,13 @@ const Row: React.FC<RowProps> = ({ label, value, hint, tone = "muted", emphasis 
   </div>
 );
 
+/** مبلغ من اللقطة، أو «—» إن كان العمود فارغاً (لا صفر صامت) */
+const amount = (v: number | null, exact = false): string =>
+  v === null ? "—" : exact ? formatCurrencyExact(v) : formatCurrency(v);
+
+/** نسبة من اللقطة كما هي (10 ← 10%) */
+const percent = (v: number | null): string => (v === null ? "—" : `${v}%`);
+
 const Group: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <div className="space-y-2">
     <div className="text-xs font-medium text-muted-foreground">{title}</div>
@@ -57,7 +64,7 @@ export const OrderMoneyBreakdown: React.FC<OrderMoneyBreakdownProps> = ({ order 
           <Row label="مجموع الوجبات" value={formatCurrency(order.subtotal_amount)} />
 
           <Row
-            label={`رسوم التوصيل (${order.delivery_distance_km || 0} كم × ${formatCurrency(order.delivery_rate_per_km)} + الأساسي ${formatCurrency(order.delivery_base_fee)}):`}
+            label={`رسوم التوصيل (${order.delivery_distance_km || 0} كم × ${formatCurrency(order.delivery_rate_per_km)} + الأساسي ${formatCurrency(order.delivery_base_fee)})`}
             value={`+${formatCurrency(order.delivery_fee_amount)}`}
           />
 
@@ -67,7 +74,7 @@ export const OrderMoneyBreakdown: React.FC<OrderMoneyBreakdownProps> = ({ order 
               label={
                 <span className="flex items-center gap-1">
                   <Percent className="w-3.5 h-3.5" />
-                  خصم الكوبون:
+                  خصم الكوبون
                 </span>
               }
               value={`−${formatCurrency(order.discount_amount)}`}
@@ -77,7 +84,7 @@ export const OrderMoneyBreakdown: React.FC<OrderMoneyBreakdownProps> = ({ order 
           <Row emphasis label="المطلوب من الزبون كاش" value={formatCurrency(order.total_amount)} />
 
           <Row
-            label="عمولة المنصة المقررة من المطعم:"
+            label="عمولة المنصة المقررة من المطعم"
             value={formatCurrency(order.platform_commission_amount)}
           />
 
@@ -88,24 +95,22 @@ export const OrderMoneyBreakdown: React.FC<OrderMoneyBreakdownProps> = ({ order 
       ) : (
         <>
           <Group title="الزبون">
-            <Row label="مجموع الأصناف" value={formatCurrency(money.commission_base_amount)} />
-            {money.tax_amount > 0 && (
+            {/* أساس العمولة = الأصناف بعد خصم المطعم فقط (المواصفة §2) */}
+            <Row label="الأصناف بعد خصم المطعم" value={amount(money.commission_base_amount)} />
+            {(money.tax_amount ?? 0) > 0 && (
               <Row
-                label={`ضريبة المطعم (${money.tax_rate}%)`}
-                value={formatCurrency(money.tax_amount)}
+                label={`ضريبة المطعم (${percent(money.tax_rate)})`}
+                value={amount(money.tax_amount)}
               />
             )}
-            {money.restaurant_discount_amount > 0 && (
-              <Row
-                label="خصم المطعم"
-                value={`−${formatCurrency(money.restaurant_discount_amount)}`}
-              />
+            {(money.restaurant_discount_amount ?? 0) > 0 && (
+              <Row label="خصم المطعم" value={`−${amount(money.restaurant_discount_amount)}`} />
             )}
-            {money.platform_discount_amount > 0 && (
+            {(money.platform_discount_amount ?? 0) > 0 && (
               <Row
                 tone="success"
                 label="خصم المنصة (كوبون)"
-                value={`−${formatCurrency(money.platform_discount_amount)}`}
+                value={`−${amount(money.platform_discount_amount)}`}
               />
             )}
             <Row
@@ -115,36 +120,37 @@ export const OrderMoneyBreakdown: React.FC<OrderMoneyBreakdownProps> = ({ order 
                   ? "مجاني على حساب المنصة"
                   : formatCurrency(order.delivery_fee_amount)
               }
-              hint={`الأكبر بين الحد الأدنى ${money.delivery_min_fee} و ⌈كم⌉ × ${order.delivery_rate_per_km}`}
+              hint={
+                money.is_free_delivery
+                  ? undefined
+                  : `الأكبر بين الحد الأدنى ${amount(money.delivery_min_fee)} والكيلومترات مقرّبة للأعلى × ${formatCurrency(order.delivery_rate_per_km)}. المسافة = الخط المستقيم × ${money.delivery_distance_factor ?? "—"}`
+              }
             />
-            <Row emphasis label="دفعة الزبون" value={formatCurrency(money.customer_payment_amount)} />
+            <Row emphasis label="دفعة الزبون" value={amount(money.customer_payment_amount)} />
           </Group>
 
           <Group title="النقد عند التوصيل">
             <Row
               label="يدفعه الكابتن للمطعم عند الاستلام"
-              value={formatCurrency(money.pickup_payment_amount)}
+              value={amount(money.pickup_payment_amount)}
             />
-            <Row
-              label="يقبضه الكابتن من الزبون"
-              value={formatCurrency(money.customer_payment_amount)}
-            />
+            <Row label="يقبضه الكابتن من الزبون" value={amount(money.customer_payment_amount)} />
           </Group>
 
           <Group title="المنصة">
             <Row
-              label={`عمولة المنصة من المطعم (${money.commission_rate}%)`}
-              value={formatCurrencyExact(money.commission_amount)}
+              label={`عمولة المنصة من المطعم (${percent(money.commission_rate)})`}
+              value={amount(money.commission_amount, true)}
             />
             <Row
-              label={`عمولة المنصة من التوصيل (${money.driver_commission_rate}%)`}
-              value={formatCurrencyExact(money.driver_commission_amount)}
+              label={`عمولة المنصة من التوصيل (${percent(money.driver_commission_rate)})`}
+              value={amount(money.driver_commission_amount, true)}
             />
-            <Row label="مستحق الكابتن" value={formatCurrencyExact(money.driver_payout_amount)} />
+            <Row label="مستحق الكابتن" value={amount(money.driver_payout_amount, true)} />
           </Group>
 
           <p className="text-xs text-muted-foreground">
-            المبالغ المتبادلة مقرّبة للأعلى إلى مضاعفات {money.rounding_unit}. العمولات دقيقة
+            المبالغ المتبادلة مقرّبة للأعلى إلى مضاعفات {money.rounding_unit ?? "—"}. العمولات دقيقة
           </p>
         </>
       )}

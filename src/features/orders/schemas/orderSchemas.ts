@@ -92,22 +92,22 @@ export const orderOfferSchema = z.object({
 
 // لقطة النظام المالي المحفوظة على الطلب. null للطلبات القديمة.
 export const orderMoneySchema = z.object({
-  commission_base_amount: z.number(),
-  commission_rate: z.number(),
-  commission_amount: z.number(),
-  tax_rate: z.number(),
-  tax_amount: z.number(),
-  restaurant_discount_amount: z.number(),
-  platform_discount_amount: z.number(),
-  delivery_min_fee: z.number(),
-  delivery_distance_factor: z.number(),
+  commission_base_amount: z.number().nullable(),
+  commission_rate: z.number().nullable(),
+  commission_amount: z.number().nullable(),
+  tax_rate: z.number().nullable(),
+  tax_amount: z.number().nullable(),
+  restaurant_discount_amount: z.number().nullable(),
+  platform_discount_amount: z.number().nullable(),
+  delivery_min_fee: z.number().nullable(),
+  delivery_distance_factor: z.number().nullable(),
   is_free_delivery: z.boolean(),
-  driver_commission_rate: z.number(),
-  driver_commission_amount: z.number(),
-  driver_payout_amount: z.number(),
-  pickup_payment_amount: z.number(),
-  customer_payment_amount: z.number(),
-  rounding_unit: z.number(),
+  driver_commission_rate: z.number().nullable(),
+  driver_commission_amount: z.number().nullable(),
+  driver_payout_amount: z.number().nullable(),
+  pickup_payment_amount: z.number().nullable(),
+  customer_payment_amount: z.number().nullable(),
+  rounding_unit: z.number().nullable(),
 });
 
 export const orderSchema = z.object({
