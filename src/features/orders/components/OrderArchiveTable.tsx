@@ -119,7 +119,7 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
         accessorKey: "order_number",
         header: "رقم الطلب",
         cell: ({ row }) => (
-          <span className="font-medium text-foreground" dir="ltr">
+          <span className="font-mono font-medium text-foreground" dir="ltr">
             #{row.original.order_number}
           </span>
         ),

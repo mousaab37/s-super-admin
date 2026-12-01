@@ -4,9 +4,11 @@ const RPC_ERROR_MESSAGES: Array<[string, string]> = [
   ["INVALID_TRANSITION", "لا يمكن نقل الطلب إلى هذه الحالة من حالته الحالية"],
   ["REASON_REQUIRED", "يجب كتابة سبب (3 أحرف على الأقل)"],
   ["FORCE_ADMIN_ONLY", "التجاوز القسري للمشرف العام فقط"],
-  ["DRIVER_REQUIRED", 'لا يمكن جعل الطلب "في الطريق" قبل تعيين كابتن'],
+  ["DRIVER_REQUIRED", "هذه العملية تحتاج كابتناً معيَّناً للطلب"],
   ["ORDER_CLOSED", "الطلب مغلق ولا يمكن تعديل الكابتن"],
-  ["DRIVER_NOT_AVAILABLE", "هذا الكابتن غير مفعّل"],
+  ["HAS_ACTIVE_ORDER", "هذا الكابتن مشغول بطلب آخر"],
+  ["DRIVER_HAS_PENDING_OFFER", "هذا الكابتن لديه عرض طلب آخر بانتظار رده"],
+  ["DRIVER_NOT_AVAILABLE", "هذا الكابتن غير مفعّل أو غير معتمد"],
   ["ALREADY_COLLECTED", "تم تأكيد تحصيل هذا الطلب مسبقاً"],
 ];
 

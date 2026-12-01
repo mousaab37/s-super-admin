@@ -43,21 +43,56 @@ const FIELD_LABELS: Record<PlatformSettingField, string> = {
   defaultCommissionRate: "نسبة العمولة الافتراضية (%)",
   baseDeliveryFee: "الرسم الأساسي للتوصيل (ل.س)",
   perKmRate: "سعر الكيلومتر (ل.س)",
-  driverTimeoutMinutes: "مهلة قبول الكابتن (دقائق)",
+  driverOfferTimeoutSeconds: "مهلة رد الكابتن على العرض (ثوانٍ)",
+  driverMaxOffers: "أقصى عدد كباتن يُعرض عليهم الطلب",
+  restaurantResponseTimeoutMinutes: "مهلة رد المطعم (دقائق)",
 };
 
 const FIELD_ORDER: PlatformSettingField[] = [
   "defaultCommissionRate",
   "baseDeliveryFee",
   "perKmRate",
-  "driverTimeoutMinutes",
+  "driverOfferTimeoutSeconds",
+  "driverMaxOffers",
+  "restaurantResponseTimeoutMinutes",
 ];
+
+type IntegerSettingField =
+  | "driverOfferTimeoutSeconds"
+  | "driverMaxOffers"
+  | "restaurantResponseTimeoutMinutes";
+
+/** إعدادات المهل والعروض: أعداد صحيحة ضمن مدى محدد */
+const INTEGER_FIELD_CONFIG: Record<
+  IntegerSettingField,
+  { min: number; max: number; hint: string }
+> = {
+  driverOfferTimeoutSeconds: {
+    min: 15,
+    max: 300,
+    hint: "لكل كابتن، قبل الانتقال للتالي",
+  },
+  driverMaxOffers: {
+    min: 1,
+    max: 10,
+    hint: "بعدهم يُلغى الطلب: لا كابتن",
+  },
+  restaurantResponseTimeoutMinutes: {
+    min: 1,
+    max: 30,
+    hint: "من لحظة إنشاء الطلب",
+  },
+};
+
+const INTEGER_FIELDS = Object.keys(INTEGER_FIELD_CONFIG) as IntegerSettingField[];
 
 const toFormState = (s: PlatformSettings): FormState => ({
   defaultCommissionRate: String(s.defaultCommissionRate),
   baseDeliveryFee: String(s.baseDeliveryFee),
   perKmRate: String(s.perKmRate),
-  driverTimeoutMinutes: String(s.driverTimeoutMinutes),
+  driverOfferTimeoutSeconds: String(s.driverOfferTimeoutSeconds),
+  driverMaxOffers: String(s.driverMaxOffers),
+  restaurantResponseTimeoutMinutes: String(s.restaurantResponseTimeoutMinutes),
 });
 
 /** يرجع رسالة خطأ للقيمة، أو null إن كانت صالحة */
@@ -72,10 +107,14 @@ const validateField = (field: PlatformSettingField, raw: string): string | null 
     case "baseDeliveryFee":
     case "perKmRate":
       return n < 0 ? `${FIELD_LABELS[field]}: القيمة لا تقل عن 0` : null;
-    case "driverTimeoutMinutes":
-      return !Number.isInteger(n) || n < 1 || n > 30
-        ? `${FIELD_LABELS[field]}: عدد صحيح بين 1 و 30`
+    case "driverOfferTimeoutSeconds":
+    case "driverMaxOffers":
+    case "restaurantResponseTimeoutMinutes": {
+      const { min, max } = INTEGER_FIELD_CONFIG[field];
+      return !Number.isInteger(n) || n < min || n > max
+        ? `${FIELD_LABELS[field]}: عدد صحيح بين ${min} و ${max}`
         : null;
+    }
   }
 };
 
@@ -194,7 +233,7 @@ export const SettingsPage: React.FC = () => {
       {/* Top Header */}
       <PageHeader
         title="إعدادات المنصة والسياسات التشغيلية"
-        subtitle="تحديد نسبة العمولة الافتراضية، تسعيرة رسوم التوصيل بالكيلومتر، ومهلة قبول الكابتن."
+        subtitle="تحديد نسبة العمولة الافتراضية، تسعيرة رسوم التوصيل بالكيلومتر، ومهل رد المطعم والكابتن."
         actions={
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground font-mono">
@@ -322,7 +361,7 @@ export const SettingsPage: React.FC = () => {
             </CardContent>
           </Card>
 
-          {/* Section 2: Driver acceptance timeout */}
+          {/* Section 2: Order response timeouts */}
           <Card className="border shadow-xs">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
@@ -330,9 +369,9 @@ export const SettingsPage: React.FC = () => {
                   <Coins className="w-5 h-5" />
                 </div>
                 <div>
-                  <CardTitle className="text-base font-semibold">ضوابط الكباتن</CardTitle>
+                  <CardTitle className="text-base font-semibold">مهل ردّ المطعم والكباتن</CardTitle>
                   <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                    مهلة قبول المهام
+                    المعايير المطبقة على الطلبات الجديدة
                   </CardDescription>
                 </div>
               </div>
@@ -345,26 +384,29 @@ export const SettingsPage: React.FC = () => {
                   <span>جارٍ تحميل الإعدادات...</span>
                 </div>
               ) : (
-                <div className="space-y-1.5">
-                  <Label className="text-xs">{FIELD_LABELS.driverTimeoutMinutes}</Label>
-                  <div className="relative">
-                    <Input
-                      type="number"
-                      step="1"
-                      min="1"
-                      max="30"
-                      disabled={fieldsDisabled}
-                      value={formState?.driverTimeoutMinutes ?? ""}
-                      onChange={(e) => setField("driverTimeoutMinutes", e.target.value)}
-                      className="font-mono text-xs ps-8"
-                    />
-                    <Clock className="w-3.5 h-3.5 text-muted-foreground absolute start-2.5 top-3" />
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    إن لم يقبل أي كابتن الطلب ضمن هذه المهلة يتحول الطلب إلى "لا يوجد كابتن".
-                    يُطبَّق على الطلبات الجديدة.
-                  </p>
-                </div>
+                <>
+                  {INTEGER_FIELDS.map((field) => (
+                    <div key={field} className="space-y-1.5">
+                      <Label className="text-xs">{FIELD_LABELS[field]}</Label>
+                      <div className="relative">
+                        <Input
+                          type="number"
+                          step="1"
+                          min={INTEGER_FIELD_CONFIG[field].min}
+                          max={INTEGER_FIELD_CONFIG[field].max}
+                          disabled={fieldsDisabled}
+                          value={formState?.[field] ?? ""}
+                          onChange={(e) => setField(field, e.target.value)}
+                          className="font-mono text-xs ps-8"
+                        />
+                        <Clock className="w-3.5 h-3.5 text-muted-foreground absolute start-2.5 top-3" />
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">
+                        {INTEGER_FIELD_CONFIG[field].hint}
+                      </p>
+                    </div>
+                  ))}
+                </>
               )}
             </CardContent>
           </Card>

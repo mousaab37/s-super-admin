@@ -10,6 +10,7 @@ import {
 import { Button } from "../../../components/ui/button";
 import { StatusBadge } from "../../../components/shared/StatusBadge";
 import type { Order } from "../types";
+import { OFFER_RESPONSE_LABELS_AR, failureReasonLabel } from "../statusLabels";
 import { useAuthStore } from "../../../store/authStore";
 import {
   ShoppingBag,
@@ -53,6 +54,8 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
   if (!order) return null;
 
   const formattedDate = formatDate(order.created_at);
+  const failureLabel = failureReasonLabel(order.failure_reason);
+  const offers = order.offers ?? [];
 
   const addressText = [
     order.address?.label,
@@ -70,7 +73,12 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
             <div>
               <DialogTitle className="text-xl font-bold flex items-center gap-2">
                 <ShoppingBag className="w-5 h-5 text-primary" />
-                <span>تفاصيل الطلب #{order.order_number}</span>
+                <span>
+                  تفاصيل الطلب{" "}
+                  <span dir="ltr" className="font-mono">
+                    #{order.order_number}
+                  </span>
+                </span>
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
                 <Clock className="w-3.5 h-3.5" />
@@ -160,7 +168,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   <Bike className="w-4 h-4 text-primary" />
-                  <span>كابتن التوصيل (نظام قبول الكباتن)</span>
+                  <span>كابتن التوصيل</span>
                 </div>
                 <Button
                   variant="ghost"
@@ -168,7 +176,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                   className="h-6 text-[11px] px-2 text-primary"
                   onClick={() => onOpenAssignDriver(order)}
                 >
-                  {order.driver ? "إعادة طرح / تغيير" : "طرح / قبول كابتن"}
+                  {order.driver ? "تغيير الكابتن" : "تعيين كابتن"}
                 </Button>
               </div>
 
@@ -187,11 +195,33 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                 </>
               ) : (
                 <div className="py-2 text-xs text-amber-600 dark:text-amber-400">
-                  الطلب معروض حالياً في قائمة الطلبات المتاحة للكباتن لاختيار قبوله واستلامه.
+                  لا يوجد كابتن معيَّن بعد.
                 </div>
               )}
             </div>
           </div>
+
+          {/* Failure reason */}
+          {failureLabel && (
+            <div className="p-3 rounded-lg border border-destructive/30 bg-destructive/10 text-xs space-y-1">
+              <div className="font-semibold text-destructive">سبب الإغلاق: {failureLabel}</div>
+              {order.reject_reason && (
+                <div className="text-muted-foreground">سبب المطعم: {order.reject_reason}</div>
+              )}
+              {order.cancel_reason && (
+                <div className="text-muted-foreground">سبب الزبون: {order.cancel_reason}</div>
+              )}
+            </div>
+          )}
+
+          {/* Pending confirmation progress */}
+          {order.status === "pending" && (
+            <div className="p-3 rounded-lg border border-amber-500/20 bg-amber-500/5 text-xs text-amber-800 dark:text-amber-400">
+              {order.restaurant_accepted_at
+                ? `قبل المطعم في ${formatDate(order.restaurant_accepted_at)}، بانتظار كابتن`
+                : "بانتظار رد المطعم"}
+            </div>
+          )}
 
           {/* Customer Note if exists */}
           {order.note && (
@@ -287,6 +317,49 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
               </span>
             </div>
           </div>
+
+          {/* Driver Offers */}
+          {offers.length > 0 && (
+            <div className="space-y-2">
+              <h4 className="text-sm font-semibold flex items-center gap-2">
+                <Bike className="w-4 h-4 text-primary" />
+                <span>عروض الكباتن ({offers.length})</span>
+              </h4>
+              <div className="border rounded-lg overflow-hidden">
+                <table className="w-full text-xs">
+                  <thead className="bg-muted text-muted-foreground border-b">
+                    <tr>
+                      <th className="py-2.5 px-3 text-start">الكابتن</th>
+                      <th className="py-2.5 px-3 text-start">وقت العرض</th>
+                      <th className="py-2.5 px-3 text-start">المهلة</th>
+                      <th className="py-2.5 px-3 text-start">الرد</th>
+                      <th className="py-2.5 px-3 text-start">وقت الرد</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {offers.map((offer) => (
+                      <tr key={offer.id} className="hover:bg-muted/30">
+                        <td className="py-2.5 px-3 font-medium">
+                          {offer.driver?.full_name ?? "—"}
+                          {offer.assigned_by && (
+                            <span className="ms-1.5 text-[10px] px-1.5 py-0.5 rounded-full border border-primary/30 text-primary">
+                              تعيين يدوي
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 font-mono">{formatDate(offer.offered_at)}</td>
+                        <td className="py-2.5 px-3 font-mono">{formatDate(offer.expires_at)}</td>
+                        <td className="py-2.5 px-3">{OFFER_RESPONSE_LABELS_AR[offer.response]}</td>
+                        <td className="py-2.5 px-3 font-mono">
+                          {offer.responded_at ? formatDate(offer.responded_at) : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           {/* Timeline History */}
           <div className="space-y-3">

@@ -7,6 +7,7 @@ import type {
   PaginatedOrdersResponse,
   UpdateOrderStatusPayload,
   AssignDriverPayload,
+  OrderOfferResponse,
 } from "../types";
 import { mapOrderRpcError } from "./errors";
 
@@ -41,7 +42,8 @@ export const ORDER_SELECT = `
   driver:profiles!orders_driver_id_fkey(id, full_name, phone, avatar_url),
   address:user_addresses(id, label, address, city, latitude, longitude),
   items:order_items(id, menu_item_id, item_name, item_image_url, quantity, unit_price, total_price),
-  history:order_status_history(id, status, changed_by, changed_at, actor:profiles!order_status_history_changed_by_fkey(full_name, role))
+  history:order_status_history(id, status, changed_by, changed_at, actor:profiles!order_status_history_changed_by_fkey(full_name, role)),
+  offers:order_driver_offers(id, driver_id, offered_at, expires_at, response, responded_at, assigned_by, driver:profiles!order_driver_offers_driver_id_fkey(full_name))
 `;
 
 const toNumberOrNull = (v: any): number | null =>
@@ -76,6 +78,10 @@ export function mapRowToOrder(row: any): Order {
     note: row.note || null,
     driver_accept_deadline: row.driver_accept_deadline || null,
     estimated_prep_time_minutes: toNumberOrNull(row.estimated_prep_time_minutes),
+    failure_reason: row.failure_reason ?? null,
+    reject_reason: row.reject_reason ?? null,
+    cancel_reason: row.cancel_reason ?? null,
+    restaurant_accepted_at: row.restaurant_accepted_at ?? null,
     created_at: row.created_at || new Date().toISOString(),
     updated_at: row.updated_at || new Date().toISOString(),
 
@@ -146,6 +152,24 @@ export function mapRowToOrder(row: any): Order {
           .sort(
             (x: { changed_at: string }, y: { changed_at: string }) =>
               new Date(x.changed_at).getTime() - new Date(y.changed_at).getTime()
+          )
+      : [],
+
+    offers: Array.isArray(row.offers)
+      ? row.offers
+          .map((o: any) => ({
+            id: String(o.id),
+            driver_id: String(o.driver_id),
+            offered_at: o.offered_at,
+            expires_at: o.expires_at,
+            response: o.response as OrderOfferResponse,
+            responded_at: o.responded_at ?? null,
+            assigned_by: o.assigned_by ? String(o.assigned_by) : null,
+            driver: o.driver ? { full_name: o.driver.full_name || "كابتن" } : null,
+          }))
+          .sort(
+            (x: { offered_at: string }, y: { offered_at: string }) =>
+              new Date(x.offered_at).getTime() - new Date(y.offered_at).getTime()
           )
       : [],
   };
@@ -285,7 +309,7 @@ export const ordersApi = {
   },
 
   /**
-   * Assign a courier (or broadcast to all couriers when driver_id is null/broadcast)
+   * Assign a courier, or release the current one (driver_id "release"; the server re-offers to the next)
    */
   async assignDriver(payload: AssignDriverPayload): Promise<Order> {
     const { data, error } = await supabase.rpc("admin_assign_driver", {

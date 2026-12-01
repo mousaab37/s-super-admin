@@ -15,6 +15,7 @@ import type { Order, OrderStatus } from "../types";
 import { useAuthStore } from "../../../store/authStore";
 import { ShieldAlert, AlertTriangle } from "lucide-react";
 import { isSuperAdmin as checkSuperAdmin } from "../../../lib/roles";
+import { ARCHIVE_STATUSES } from "../api/ordersApi";
 
 interface OrderStatusTransitionModalProps {
   order: Order | null;
@@ -30,27 +31,27 @@ interface OrderStatusTransitionModalProps {
 }
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
-  pending: "بانتظار موافقة المطعم (Pending)",
+  pending: "بانتظار التأكيد (Pending)",
   accepted: "تم قبول الطلب (Accepted)",
   preparing: "قيد التجهيز في المطبخ (Preparing)",
   ready_for_pickup: "جاهز للاستلام (Ready for Pickup)",
   out_for_delivery: "في الطريق للعميل (Out for Delivery)",
   delivered: "تم التسليم بنجاح (Delivered)",
-  cancelled: "ملغي من العميل/الإدارة (Cancelled)",
-  rejected: "مرفوض من المطعم (Rejected)",
+  cancelled: "ملغي (Cancelled)",
+  rejected: "مرفوض (Rejected)",
   no_driver_found: "تعذر العثور على سائق (No Driver)",
 };
 
 const NEXT_STATUS_OPTIONS: Record<OrderStatus, OrderStatus[]> = {
-  pending: ["accepted", "rejected", "cancelled"],
-  accepted: ["preparing", "cancelled"],
-  preparing: ["ready_for_pickup", "cancelled", "no_driver_found"],
-  ready_for_pickup: ["out_for_delivery", "cancelled", "no_driver_found"],
+  pending: ["cancelled", "no_driver_found"],
+  accepted: [],
+  preparing: ["ready_for_pickup", "cancelled"],
+  ready_for_pickup: ["cancelled"],
   out_for_delivery: ["delivered", "cancelled"],
   delivered: [],
   cancelled: [],
   rejected: [],
-  no_driver_found: ["ready_for_pickup", "cancelled"],
+  no_driver_found: [],
 };
 
 export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProps> = ({
@@ -82,7 +83,9 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
   if (!order) return null;
 
   const allowedStatuses = isForceOverride
-    ? (Object.keys(STATUS_LABELS) as OrderStatus[]).filter((s) => s !== order.status)
+    ? (Object.keys(STATUS_LABELS) as OrderStatus[]).filter(
+        (s) => s !== order.status && s !== "accepted"
+      )
     : NEXT_STATUS_OPTIONS[order.status] || [];
 
   const requiresReason =
@@ -161,7 +164,11 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
             <Label htmlFor="next_status">اختر الحالة التالية المتاحة:</Label>
             {allowedStatuses.length === 0 ? (
               <div className="p-3 text-sm text-muted-foreground border rounded-lg bg-muted/20">
-                هذا الطلب وصل إلى حالة نهائية ({STATUS_LABELS[order.status]}). لا يمكن تغييره إلا بالتجاوز القسري للإدارة العليا.
+                {ARCHIVE_STATUSES.includes(order.status)
+                  ? `هذا الطلب وصل إلى حالة نهائية (${STATUS_LABELS[order.status]}). لا يمكن تغييره إلا بالتجاوز القسري للإدارة العليا.`
+                  : isSuperAdmin
+                    ? "لا انتقالات عادية من هذه الحالة. استعمل التجاوز القسري إن لزم."
+                    : "لا انتقالات متاحة من هذه الحالة."}
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-2">
@@ -189,6 +196,11 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
                   </label>
                 ))}
               </div>
+            )}
+            {order.status === "pending" && !isForceOverride && (
+              <p className="text-[11px] text-muted-foreground">
+                الطلب يتأكّد تلقائياً حين يقبل المطعم وكابتن. يمكنك هنا إلغاؤه فقط.
+              </p>
             )}
           </div>
 

@@ -235,7 +235,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                 {/* Header with Order Number & Time Elapsed */}
                 <CardHeader className="p-4 pb-3 border-b border-border bg-card flex flex-row items-center justify-between space-y-0">
                   <div className="space-y-0.5">
-                    <span className="font-mono text-sm font-bold text-foreground">
+                    <span dir="ltr" className="font-mono text-sm font-bold text-foreground">
                       #{order.order_number}
                     </span>
                     <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">

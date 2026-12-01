@@ -69,6 +69,25 @@ export const orderDriverSchema = z.object({
   avatar_url: z.string().nullable().optional(),
 });
 
+export const orderOfferResponseSchema = z.enum([
+  "pending",
+  "accepted",
+  "declined",
+  "expired",
+  "withdrawn",
+]);
+
+export const orderOfferSchema = z.object({
+  id: z.string(),
+  driver_id: z.string(),
+  offered_at: z.string(),
+  expires_at: z.string(),
+  response: orderOfferResponseSchema,
+  responded_at: z.string().nullable(),
+  assigned_by: z.string().nullable(),
+  driver: z.object({ full_name: z.string() }).nullable(),
+});
+
 export const orderSchema = z.object({
   id: z.string(),
   order_number: z.string(),
@@ -94,6 +113,10 @@ export const orderSchema = z.object({
   note: z.string().nullable().optional(),
   driver_accept_deadline: z.string().nullable().optional(),
   estimated_prep_time_minutes: z.number().nullable().optional(),
+  failure_reason: z.string().nullable().optional(),
+  reject_reason: z.string().nullable().optional(),
+  cancel_reason: z.string().nullable().optional(),
+  restaurant_accepted_at: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
 
@@ -104,6 +127,7 @@ export const orderSchema = z.object({
   address: orderAddressSchema.optional(),
   items: z.array(orderItemSchema).optional(),
   history: z.array(orderStatusHistorySchema).optional(),
+  offers: z.array(orderOfferSchema).optional(),
 });
 
 export const updateOrderStatusSchema = z

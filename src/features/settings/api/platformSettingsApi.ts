@@ -4,7 +4,9 @@ export const PLATFORM_SETTING_KEYS = {
   defaultCommissionRate: "default_commission_rate",
   baseDeliveryFee: "default_delivery_base_fee",
   perKmRate: "default_delivery_rate_per_km",
-  driverTimeoutMinutes: "driver_acceptance_timeout_minutes",
+  driverOfferTimeoutSeconds: "driver_offer_timeout_seconds",
+  driverMaxOffers: "driver_max_offers",
+  restaurantResponseTimeoutMinutes: "restaurant_response_timeout_minutes",
 } as const;
 
 export type PlatformSettingField = keyof typeof PLATFORM_SETTING_KEYS;
@@ -13,7 +15,9 @@ export interface PlatformSettings {
   defaultCommissionRate: number;
   baseDeliveryFee: number;
   perKmRate: number;
-  driverTimeoutMinutes: number;
+  driverOfferTimeoutSeconds: number;
+  driverMaxOffers: number;
+  restaurantResponseTimeoutMinutes: number;
   updatedAt: string | null;
   updatedBy: string | null;
 }
@@ -22,7 +26,9 @@ const DEFAULTS: PlatformSettings = {
   defaultCommissionRate: 0,
   baseDeliveryFee: 0,
   perKmRate: 0,
-  driverTimeoutMinutes: 0,
+  driverOfferTimeoutSeconds: 0,
+  driverMaxOffers: 0,
+  restaurantResponseTimeoutMinutes: 0,
   updatedAt: null,
   updatedBy: null,
 };
@@ -57,8 +63,14 @@ export async function getPlatformSettings(): Promise<{
         case PLATFORM_SETTING_KEYS.perKmRate:
           result.perKmRate = num;
           break;
-        case PLATFORM_SETTING_KEYS.driverTimeoutMinutes:
-          result.driverTimeoutMinutes = num;
+        case PLATFORM_SETTING_KEYS.driverOfferTimeoutSeconds:
+          result.driverOfferTimeoutSeconds = num;
+          break;
+        case PLATFORM_SETTING_KEYS.driverMaxOffers:
+          result.driverMaxOffers = num;
+          break;
+        case PLATFORM_SETTING_KEYS.restaurantResponseTimeoutMinutes:
+          result.restaurantResponseTimeoutMinutes = num;
           break;
       }
       if (

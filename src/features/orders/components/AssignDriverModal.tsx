@@ -11,6 +11,7 @@ import { Button } from "../../../components/ui/button";
 import { Label } from "../../../components/ui/label";
 import { Input } from "../../../components/ui/input";
 import { useAvailableDrivers } from "../hooks/useOrders";
+import { ARCHIVE_STATUSES } from "../api/ordersApi";
 import type { Order } from "../types";
 import { Bike, Phone, Loader2 } from "lucide-react";
 
@@ -49,17 +50,17 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
 
   if (!order) return null;
 
-  const handleBroadcastToCaptains = async () => {
+  const isClosed = ARCHIVE_STATUSES.includes(order.status);
+  const canRelease = order.status === "pending" && !!order.driver;
+  const isReplacing = order.status !== "pending" && !!order.driver;
+
+  const handleRelease = async () => {
     setErrorMsg(null);
     try {
-      await onAssign({
-        order_id: order.id,
-        driver_id: "broadcast",
-        reason: "طرح الطلب في سوق الكباتن ليقوم الكابتن المتاح باختيار قبوله بنفسه",
-      });
+      await onAssign({ order_id: order.id, driver_id: "release" });
       onClose();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "فشل طرح الطلب للكباتن.");
+      setErrorMsg(err instanceof Error ? err.message : "فشل إلغاء تعيين الكابتن.");
     }
   };
 
@@ -68,7 +69,7 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
     setErrorMsg(null);
 
     if (!selectedDriverId) {
-      setErrorMsg("يرجى تحديد الكابتن الذي اختار قبول الطلب.");
+      setErrorMsg("يرجى تحديد الكابتن.");
       return;
     }
 
@@ -80,9 +81,29 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
       });
       onClose();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "فشل تسجيل قبول الكابتن.");
+      setErrorMsg(err instanceof Error ? err.message : "فشل تعيين الكابتن.");
     }
   };
+
+  if (isClosed) {
+    return (
+      <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+        <DialogContent className="max-w-md text-start">
+          <DialogHeader>
+            <DialogTitle className="text-lg">تعيين كابتن</DialogTitle>
+            <DialogDescription className="text-xs">
+              الطلب مغلق ولا يمكن تعديل الكابتن.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" size="sm" onClick={onClose}>
+              إغلاق
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -90,59 +111,64 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg">
             <Bike className="w-5 h-5 text-primary" />
-            <span>نظام قبول الكباتن للطلب #{order.order_number}</span>
+            <span>
+              تعيين كابتن للطلب{" "}
+              <span dir="ltr" className="font-mono">
+                #{order.order_number}
+              </span>
+            </span>
           </DialogTitle>
           <DialogDescription className="text-xs">
-            الطلبات تُطرح للكباتن في المنطقة ليختار الكابتن بنفسه قبول واستلام الطلب. يمكنك طرح الطلب للبث العام أو تسجيل قبول كابتن محدد اختار الطلب.
+            يمكنك تعيين كابتن يدوياً للطلب، أو إلغاء تعيين الكابتن الحالي ليُعرض على التالي.
           </DialogDescription>
         </DialogHeader>
 
         {/* Current State Notice */}
-        <div className="p-3 rounded-xl border border-primary/20 bg-primary/5 text-xs space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-primary">حالة الطلب لدى أسطول الكباتن:</span>
-            {order.driver ? (
-              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                مقبول من الكابتن {order.driver.full_name}
-              </span>
-            ) : (
-              <span className="font-semibold text-amber-600 dark:text-amber-400">
-                معروض في السوق (بانتظار قبول كابتن)
-              </span>
-            )}
-          </div>
-          <p className="text-[11px] text-muted-foreground">
-            {order.driver
-              ? "يمكنك إلغاء التكليف وإعادة طرح الطلب لجميع الكباتن ليختاره كابتن آخر."
-              : "الطلب معروض حالياً على تطبيقات الكباتن المتاحين في نطاق التوصيل."}
-          </p>
+        <div className="p-3 rounded-xl border border-primary/20 bg-primary/5 text-xs flex items-center justify-between">
+          <span className="font-semibold text-primary">الكابتن الحالي:</span>
+          {order.driver ? (
+            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+              {order.driver.full_name}
+            </span>
+          ) : (
+            <span className="font-semibold text-amber-600 dark:text-amber-400">
+              لا يوجد كابتن معيَّن
+            </span>
+          )}
         </div>
 
-        {/* Action: Broadcast / Release to all captains */}
-        <div className="flex items-center justify-between p-3 rounded-xl border border-border bg-card">
-          <div className="text-xs">
-            <div className="font-semibold text-foreground">طرح عام لجميع الكباتن</div>
-            <div className="text-[11px] text-muted-foreground">
-              بث الطلب لكل الكباتن الأونلاين ليختار أحدهم قبوله
+        {/* Action: release current driver and re-offer to the next one */}
+        {canRelease && (
+          <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border bg-card">
+            <div className="text-xs">
+              <div className="font-semibold text-foreground">
+                إلغاء تعيين الكابتن وعرض الطلب على التالي
+              </div>
+              <div className="text-[11px] text-muted-foreground">
+                قد يُلغى الطلب (لا كابتن) إن لم يبقَ كابتن متاح.
+              </div>
             </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleRelease}
+              disabled={isLoading}
+              className="text-xs shrink-0"
+            >
+              إلغاء التعيين
+            </Button>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleBroadcastToCaptains}
-            disabled={isLoading}
-            className="text-xs shrink-0"
-          >
-            {order.driver ? "إلغاء وإعادة الطرح" : "إعادة بث الطلب"}
-          </Button>
-        </div>
+        )}
 
         <form onSubmit={handleDriverAccept} className="space-y-4 pt-1">
           <div className="space-y-2">
             <Label className="text-xs font-semibold">
-              أو تعيين كابتن محدد للطلب:
+              {isReplacing ? "استبدال الكابتن:" : "تعيين كابتن محدد للطلب:"}
             </Label>
+            <p className="text-[11px] text-muted-foreground">
+              يمكنك تعيين كابتن غير متصل (بعد التواصل معه). الكابتن المشغول بطلب آخر سيُرفض.
+            </p>
             <div className="space-y-2 max-h-52 overflow-y-auto pe-1">
               {isLoadingDrivers ? (
                 <div className="p-4 flex items-center justify-center gap-2 text-xs text-muted-foreground">
@@ -212,11 +238,11 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
 
           <div className="space-y-1.5">
             <Label htmlFor="assign_reason" className="text-xs">
-              ملاحظة الكابتن / سبب القبول (اختياري):
+              ملاحظة (اختياري):
             </Label>
             <Input
               id="assign_reason"
-              placeholder="مثال: الكابتن متواجد بجانب المطعم وقبل الطلب فوراً..."
+              placeholder="مثال: تم الاتصال بالكابتن وهو بجانب المطعم..."
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               className="h-8 text-xs bg-white dark:bg-card border-border"
@@ -245,7 +271,7 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
               disabled={isLoading || !selectedDriverId}
               className="shadow-xs"
             >
-              {isLoading ? "جارِ التحديث..." : "تأكيد قبول الكابتن للطلب"}
+              {isLoading ? "جارِ التحديث..." : isReplacing ? "تأكيد استبدال الكابتن" : "تأكيد تعيين الكابتن"}
             </Button>
           </DialogFooter>
         </form>
