@@ -34,7 +34,7 @@ const StarDisplay: React.FC<{ value: number }> = ({ value }) => (
       <Star
         key={n}
         className={`w-3.5 h-3.5 ${
-          n <= value ? "fill-amber-400 text-amber-400" : "fill-muted/40 text-muted-foreground/30"
+          n <= value ? "fill-warning text-warning" : "fill-muted/40 text-muted-foreground/30"
         }`}
       />
     ))}
@@ -128,7 +128,7 @@ export const RatingsPage: React.FC = () => {
       id: "order",
       header: "رقم الطلب",
       cell: ({ row }) => (
-        <span className="font-mono text-[11px] bg-muted px-1.5 py-0.5 rounded">
+        <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
           {row.original.order?.order_number != null ? `#${row.original.order.order_number}` : "—"}
         </span>
       ),
@@ -144,7 +144,7 @@ export const RatingsPage: React.FC = () => {
               {c?.full_name || "زبون غير معروف"}
             </p>
             {c?.phone && (
-              <p className="text-[11px] text-muted-foreground font-mono mt-0.5" dir="ltr">
+              <p className="text-xs text-muted-foreground font-mono mt-0.5" dir="ltr">
                 {c.phone}
               </p>
             )}
@@ -179,7 +179,7 @@ export const RatingsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setReviewView(row.original)}
-                className="text-[11px] text-primary hover:underline"
+                className="text-xs text-primary hover:underline"
               >
                 عرض الكل
               </button>
@@ -192,7 +192,7 @@ export const RatingsPage: React.FC = () => {
       accessorKey: "created_at",
       header: "التاريخ",
       cell: ({ row }) => (
-        <span className="text-muted-foreground font-mono text-[11px] whitespace-nowrap">
+        <span className="text-muted-foreground font-mono text-xs whitespace-nowrap">
           {formatDate(row.original.created_at)}
         </span>
       ),
@@ -213,7 +213,7 @@ export const RatingsPage: React.FC = () => {
       cell: ({ row }) =>
         row.original.rating != null && row.original.total_reviews ? (
           <span className="inline-flex items-center gap-1 font-mono font-bold text-xs">
-            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+            <Star className="w-3.5 h-3.5 fill-warning text-warning" />
             {row.original.rating.toFixed(1)}
           </span>
         ) : (
@@ -237,7 +237,7 @@ export const RatingsPage: React.FC = () => {
       header: "≤ 2 نجمة",
       cell: ({ row }) => (
         <span
-          className={`font-mono text-xs ${row.original.lowCount > 0 ? "text-rose-600 font-bold" : ""}`}
+          className={`font-mono text-xs ${row.original.lowCount > 0 ? "text-destructive font-bold" : ""}`}
         >
           {row.original.lowCount}
         </span>
@@ -249,7 +249,6 @@ export const RatingsPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="التقييمات"
-        subtitle="تقييمات الزبائن الحقيقية للمطاعم (للقراءة فقط)."
         actions={
           <Button
             variant="outline"

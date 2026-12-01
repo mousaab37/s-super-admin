@@ -25,7 +25,7 @@ export const RoleGuard: React.FC<RoleGuardProps> = ({
   if (!hasAccess) {
     return (
       <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-        <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 mb-4 border border-rose-200 dark:border-rose-900/50">
+        <div className="p-4 rounded-lg bg-destructive/10 text-destructive mb-4 border border-destructive/30">
           <ShieldAlert className="w-12 h-12" />
         </div>
         <h2 className="text-xl font-bold text-foreground mb-2">{fallbackTitle}</h2>

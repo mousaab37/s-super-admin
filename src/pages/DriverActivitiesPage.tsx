@@ -50,14 +50,13 @@ export const DriverActivitiesPage: React.FC = () => {
     <div className="space-y-6">
       {/* 1. Page Header */}
       <PageHeader
-        title="أنشطة كباتن التوصيل (Driver Activities)"
-        subtitle="متابعة الحركات الميدانية لأسطول الكباتن، استلام وتسليم الطلبات، تسجيل المناوبات، وبلاغات التأخير."
+        title="أنشطة كباتن التوصيل"
         actions={
           <Button
             variant="outline"
             size="sm"
             onClick={() => toast.success("تم تحديث سجل أنشطة الكباتن.")}
-            className="gap-1.5 text-xs shadow-2xs"
+            className="gap-1.5 text-xs"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>تحديث البيانات</span>
@@ -97,7 +96,7 @@ export const DriverActivitiesPage: React.FC = () => {
             placeholder="بحث باسم الكابتن، اللوحة، رقم الطلب، أو النشاط..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="ps-9 text-xs bg-white dark:bg-card border-border shadow-2xs focus:bg-white dark:focus:bg-card focus:border-primary"
+            className="ps-9 text-xs border-border focus:border-primary"
           />
         </div>
 
@@ -107,13 +106,13 @@ export const DriverActivitiesPage: React.FC = () => {
       </div>
 
       {/* 4. Table Styled Exactly Like The Rest Of The Website */}
-      <Card className="border shadow-xs overflow-hidden bg-white dark:bg-card">
+      <Card className="border overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-start">
-            <thead className="bg-muted/40 border-b text-muted-foreground">
+          <table className="w-full text-sm text-start">
+            <thead className="text-xs bg-muted/40 border-b text-muted-foreground">
               <tr>
                 <th className="py-3 px-4 text-start font-medium">الكابتن والمركبة</th>
-                <th className="py-3 px-4 text-start font-medium">النشاط الميداني المنجز</th>
+                <th className="py-3 px-4 text-start font-medium">النشاط</th>
                 <th className="py-3 px-4 text-start font-medium">التوقيت</th>
                 <th className="py-3 px-4 text-end font-medium">الإجراءات</th>
               </tr>
@@ -134,7 +133,7 @@ export const DriverActivitiesPage: React.FC = () => {
                         <p className="font-semibold text-foreground truncate">
                           {item.entityName}
                         </p>
-                        <p className="text-[11px] text-muted-foreground mt-0.5" dir="ltr">
+                        <p className="text-xs text-muted-foreground mt-0.5" dir="ltr">
                           {item.entitySubtext}
                         </p>
                       </div>
@@ -145,21 +144,21 @@ export const DriverActivitiesPage: React.FC = () => {
                   <td className="py-3.5 px-4 max-w-lg">
                     <p className="font-medium text-foreground leading-relaxed">
                       {item.orderNumber && (
-                        <span className="font-mono text-[10px] bg-muted px-1.5 py-0.5 rounded text-foreground font-semibold me-2">
+                        <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded text-foreground font-semibold me-2">
                           #{item.orderNumber}
                         </span>
                       )}
                       {item.activityText}
                     </p>
                     {item.notes && (
-                      <p className="text-[11px] text-muted-foreground mt-1">
+                      <p className="text-xs text-muted-foreground mt-1">
                         {item.notes}
                       </p>
                     )}
                   </td>
 
                   {/* Timestamp */}
-                  <td className="py-3.5 px-4 text-muted-foreground font-mono text-[11px] whitespace-nowrap">
+                  <td className="py-3.5 px-4 text-muted-foreground font-mono text-xs whitespace-nowrap">
                     {formatDate(item.timestamp)}
                   </td>
 
@@ -198,7 +197,7 @@ export const DriverActivitiesPage: React.FC = () => {
         open={Boolean(selectedActivity)}
         onOpenChange={(open) => !open && setSelectedActivity(null)}
       >
-        <DialogContent className="max-w-md bg-white dark:bg-card text-card-foreground p-6 rounded-2xl shadow-xl border border-border">
+        <DialogContent className="max-w-md text-card-foreground p-6 rounded-lg border border-border">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-foreground">
               تفاصيل حركة الكابتن الميدانية
@@ -210,8 +209,8 @@ export const DriverActivitiesPage: React.FC = () => {
 
           {selectedActivity && (
             <div className="space-y-4 py-2 text-xs">
-              <div className="p-3.5 rounded-xl bg-muted/40 border border-border space-y-1.5">
-                <span className="font-medium text-muted-foreground text-[11px]">
+              <div className="p-3.5 rounded-lg bg-muted/40 border border-border space-y-1.5">
+                <span className="font-medium text-muted-foreground text-xs">
                   بيان الحركة
                 </span>
                 <p className="text-foreground font-semibold leading-relaxed">
@@ -233,7 +232,7 @@ export const DriverActivitiesPage: React.FC = () => {
                   <span className="font-semibold text-foreground block">
                     بيانات إضافية
                   </span>
-                  <div className="space-y-1.5 font-mono text-[11px]">
+                  <div className="space-y-1.5 font-mono text-xs">
                     {Object.entries(selectedActivity.metadata).map(
                       ([key, val]) => (
                         <div
@@ -251,7 +250,7 @@ export const DriverActivitiesPage: React.FC = () => {
                 </div>
               )}
 
-              <div className="flex items-center justify-between text-muted-foreground font-mono text-[11px] pt-2">
+              <div className="flex items-center justify-between text-muted-foreground font-mono text-xs pt-2">
                 <span>توقيت التسجيل:</span>
                 <span>{formatDate(selectedActivity.timestamp)}</span>
               </div>

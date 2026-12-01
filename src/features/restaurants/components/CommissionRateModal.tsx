@@ -110,9 +110,9 @@ export const CommissionRateModal: React.FC<CommissionRateModalProps> = ({
         </DialogHeader>
 
         {!isSuperAdmin ? (
-          <div className="p-4 rounded-lg border border-rose-200 bg-rose-50/50 dark:border-rose-900/40 dark:bg-rose-950/20 text-xs text-rose-700 dark:text-rose-300 space-y-2">
+          <div className="p-4 rounded-lg border border-destructive/30 bg-destructive/5 text-xs text-destructive space-y-2">
             <div className="flex items-center gap-2 font-semibold">
-              <ShieldAlert className="w-4 h-4 text-rose-600" />
+              <ShieldAlert className="w-4 h-4 text-destructive" />
               <span>إجراء مقيد بالصلاحيات</span>
             </div>
             <p>

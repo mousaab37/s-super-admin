@@ -258,10 +258,9 @@ export const OffersDashboardTab: React.FC = () => {
       };
 
       // Try updating / inserting into Supabase
-      let savedToSupabase = false;
       try {
         if (editingOffer) {
-          const { error } = await supabase
+          await supabase
             .from("offers")
             .update({
               title: offerData.title,
@@ -274,9 +273,8 @@ export const OffersDashboardTab: React.FC = () => {
               updated_at: new Date().toISOString(),
             })
             .eq("id", editingOffer.id);
-          if (!error) savedToSupabase = true;
         } else {
-          const { error } = await supabase.from("offers").insert([
+          await supabase.from("offers").insert([
             {
               title: offerData.title,
               description: offerData.description,
@@ -287,7 +285,6 @@ export const OffersDashboardTab: React.FC = () => {
               is_active: offerData.isActive,
             },
           ]);
-          if (!error) savedToSupabase = true;
         }
       } catch (sbErr) {
         console.warn("Supabase offers table sync skipped:", sbErr);
@@ -297,10 +294,10 @@ export const OffersDashboardTab: React.FC = () => {
       let updatedOffers: ClientOffer[];
       if (editingOffer) {
         updatedOffers = offers.map((o) => (o.id === editingOffer.id ? offerData : o));
-        toast.success(`تم تحديث العرض "${offerData.title}" بنجاح${savedToSupabase ? " في Supabase" : ""}`);
+        toast.success(`تم تحديث العرض "${offerData.title}" بنجاح`);
       } else {
         updatedOffers = [offerData, ...offers];
-        toast.success(`تم إضافة العرض الجديد "${offerData.title}" إلى تطبيق الزبون${savedToSupabase ? " في Supabase" : ""}`);
+        toast.success(`تم إضافة العرض الجديد "${offerData.title}" إلى تطبيق الزبون`);
       }
 
       setOffers(updatedOffers);
@@ -352,14 +349,14 @@ export const OffersDashboardTab: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner / Actions */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-2xl bg-gradient-to-r from-orange-500/10 via-amber-500/5 to-transparent border border-orange-500/20">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Tag className="w-5 h-5 text-orange-500" />
+            <Tag className="w-5 h-5 text-primary" />
             <h2 className="text-base font-bold text-foreground">
               عروض وبانرات تطبيق الزبون (Client App Offers & Banners)
             </h2>
-            <Badge variant="outline" className="text-xs bg-orange-500/10 text-orange-600 border-orange-500/30">
+            <Badge variant="default">
               {activeOffers.length} مفعل حالياً
             </Badge>
           </div>
@@ -382,7 +379,7 @@ export const OffersDashboardTab: React.FC = () => {
           <Button
             onClick={handleOpenCreate}
             size="sm"
-            className="text-xs gap-1.5 bg-orange-500 hover:bg-orange-600 text-white font-medium shadow-sm"
+            className="text-xs gap-1.5 bg-primary hover:bg-primary/90 text-white font-medium"
           >
             <Plus className="w-4 h-4" />
             <span>إضافة عرض جديد للزبون</span>
@@ -393,7 +390,7 @@ export const OffersDashboardTab: React.FC = () => {
       {/* Offers Cards List */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          <h3 className="text-xs font-semibold text-muted-foreground">
             قائمة العروض والبانرات الحالية ({filteredOffers.length} من {offers.length})
           </h3>
 
@@ -411,7 +408,7 @@ export const OffersDashboardTab: React.FC = () => {
         </div>
 
         {isLoading ? (
-          <div className="py-16 text-center text-xs text-muted-foreground animate-pulse border rounded-2xl bg-card">
+          <div className="py-16 text-center text-xs text-muted-foreground animate-pulse border rounded-lg bg-card">
             جارٍ تحميل العروض الترويجية...
           </div>
         ) : offers.length === 0 ? (
@@ -421,7 +418,7 @@ export const OffersDashboardTab: React.FC = () => {
             <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
               قم بإضافة العرض الأول بصورة عالية الجودة ليظهر للزبائن أعلى واجهة التطبيق.
             </p>
-            <Button onClick={handleOpenCreate} size="sm" className="mt-4 gap-1.5 text-xs bg-orange-500 text-white">
+            <Button onClick={handleOpenCreate} size="sm" className="mt-4 gap-1.5 text-xs bg-primary text-white">
               <Plus className="w-3.5 h-3.5" />
               <span>إضافة عرض جديد الآن</span>
             </Button>
@@ -439,7 +436,7 @@ export const OffersDashboardTab: React.FC = () => {
               {filteredOffers.map((offer) => (
                 <Card
                   key={offer.id}
-                  className={`overflow-hidden border transition-all hover:shadow-md flex flex-col ${
+                  className={`overflow-hidden border flex flex-col ${
                     offer.isActive ? "border-border" : "border-border/50 opacity-70 bg-muted/20"
                   }`}
                 >
@@ -448,7 +445,7 @@ export const OffersDashboardTab: React.FC = () => {
                     <img
                       src={offer.imageUrl}
                       alt={offer.title}
-                      className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                      className="w-full h-full object-cover"
                       onError={(e) => {
                         (e.target as HTMLImageElement).src =
                           "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&auto=format&fit=crop&q=80";
@@ -459,15 +456,15 @@ export const OffersDashboardTab: React.FC = () => {
                     {/* Top Badges */}
                     <div className="absolute top-2.5 start-2.5 flex items-center gap-1.5">
                       {offer.badgeText && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-500 text-white shadow-sm">
+                        <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-primary text-white">
                           {offer.badgeText}
                         </span>
                       )}
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-medium border shadow-xs ${
+                        className={`px-2 py-0.5 rounded-md text-xs font-medium border ${
                           offer.isActive
-                            ? "bg-emerald-500/90 text-white border-emerald-400"
-                            : "bg-slate-700/90 text-white border-slate-600"
+                            ? "bg-success/90 text-white border-success/30"
+                            : "bg-muted text-foreground border-border"
                         }`}
                       >
                         {offer.isActive ? "نشط في التطبيق" : "متوقف مؤقتاً"}
@@ -480,8 +477,8 @@ export const OffersDashboardTab: React.FC = () => {
                         {offer.title}
                       </h4>
                       {offer.targetType === "restaurant" && offer.restaurantName && (
-                        <p className="text-[11px] text-white/90 drop-shadow-sm flex items-center gap-1 mt-0.5">
-                          <Store className="w-3 h-3 text-orange-400" />
+                        <p className="text-xs text-white/90 drop-shadow-sm flex items-center gap-1 mt-0.5">
+                          <Store className="w-3 h-3 text-primary" />
                           <span>خاص بمطعم: {offer.restaurantName}</span>
                         </p>
                       )}
@@ -506,7 +503,7 @@ export const OffersDashboardTab: React.FC = () => {
                         />
                         <Label
                           htmlFor={`switch-${offer.id}`}
-                          className="text-[11px] cursor-pointer text-muted-foreground"
+                          className="text-xs cursor-pointer text-muted-foreground"
                         >
                           {offer.isActive ? "معروض" : "مخفي"}
                         </Label>
@@ -546,11 +543,11 @@ export const OffersDashboardTab: React.FC = () => {
 
       {/* Create / Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-md rounded-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-md rounded-lg max-h-[90vh] overflow-y-auto">
           <form onSubmit={handleSaveOffer}>
             <DialogHeader>
               <DialogTitle className="text-base font-bold flex items-center gap-2">
-                <Tag className="w-4 h-4 text-orange-500" />
+                <Tag className="w-4 h-4 text-primary" />
                 <span>{editingOffer ? "تعديل بيانات العرض" : "إضافة عرض إعلاني جديد للزبون"}</span>
               </DialogTitle>
               <DialogDescription className="text-xs">
@@ -663,12 +660,12 @@ export const OffersDashboardTab: React.FC = () => {
               />
 
               {/* Active Switch */}
-              <div className="flex items-center justify-between p-3 rounded-xl border bg-muted/30">
+              <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/30">
                 <div>
                   <Label htmlFor="active-toggle" className="text-xs font-semibold cursor-pointer">
                     تفعيل العرض فوراً في تطبيق الزبون
                   </Label>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     عند التفعيل يظهر العرض مباشرة في شريط العروض بالصفحة الرئيسية.
                   </p>
                 </div>
@@ -693,7 +690,7 @@ export const OffersDashboardTab: React.FC = () => {
               <Button
                 type="submit"
                 size="sm"
-                className="text-xs bg-orange-500 hover:bg-orange-600 text-white font-medium"
+                className="text-xs bg-primary hover:bg-primary/90 text-white font-medium"
               >
                 {editingOffer ? "حفظ التعديلات" : "إضافة العرض للتطبيق"}
               </Button>

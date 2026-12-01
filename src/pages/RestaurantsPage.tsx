@@ -195,7 +195,7 @@ export const RestaurantsPage: React.FC = () => {
       if (error?.code === "42501") {
         toast.error("ليست لديك صلاحية لهذه العملية.");
       } else {
-        toast.error(`تعذر حذف المطعم من Supabase: ${error?.message || "خطأ غير متوقع"}`);
+        toast.error(`تعذر حذف المطعم: ${error?.message || "خطأ غير متوقع"}`);
       }
     } else {
       toast.success(`تم حذف مطعم "${rst.restaurantName}" بنجاح.`);
@@ -255,7 +255,6 @@ export const RestaurantsPage: React.FC = () => {
       {/* Page Header */}
       <PageHeader
         title="إدارة المطاعم والشركاء التجاريين"
-        subtitle="التحكم في بيانات المطاعم الحقيقية، نسب العمولات، جداول ساعات العمل وقوائم الطعام مباشرة عبر Supabase."
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -265,7 +264,7 @@ export const RestaurantsPage: React.FC = () => {
               disabled={isRefreshing}
               className="gap-1.5 text-xs h-9 bg-card"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-orange-500" : ""}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-primary" : ""}`} />
               <span>تحديث</span>
             </Button>
             <Button
@@ -274,7 +273,7 @@ export const RestaurantsPage: React.FC = () => {
                 setRestaurantToEdit(null);
                 setIsFormModalOpen(true);
               }}
-              className="gap-1.5 h-9 bg-orange-500 hover:bg-orange-600 text-white font-medium shadow-xs"
+              className="gap-1.5 h-9 bg-primary hover:bg-primary/90 text-white font-medium"
             >
               <Plus className="w-4 h-4" />
               <span>إضافة مطعم جديد</span>
@@ -292,7 +291,7 @@ export const RestaurantsPage: React.FC = () => {
             placeholder="بحث باسم المطعم، العنوان، أو رقم الهاتف..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="ps-9 text-xs bg-white dark:bg-card border-border shadow-2xs"
+            className="ps-9 text-xs border-border"
           />
         </div>
 
@@ -345,7 +344,7 @@ export const RestaurantsPage: React.FC = () => {
       {/* Error state */}
       {!isLoading && fetchError && (
         <Card className="p-8 flex flex-col items-center gap-3 text-xs text-muted-foreground">
-          <AlertCircle className="w-6 h-6 text-rose-500" />
+          <AlertCircle className="w-6 h-6 text-destructive" />
           <span>تعذّر تحميل المطاعم: {fetchError}</span>
           <Button variant="outline" size="sm" onClick={() => loadRestaurants(true)} className="gap-1.5 text-xs">
             <RefreshCw className="w-3.5 h-3.5" />
@@ -361,9 +360,9 @@ export const RestaurantsPage: React.FC = () => {
 
       {/* No results for current filters */}
       {!isLoading && !fetchError && restaurants.length > 0 && filteredRestaurants.length === 0 && (
-        <Card className="border border-dashed border-border/80 bg-card/60 p-10 text-center rounded-2xl shadow-xs">
+        <Card className="border border-dashed border-border/80 bg-card/60 p-10 text-center rounded-lg">
           <div className="max-w-md mx-auto space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-orange-500/10 border border-orange-500/20 text-orange-600 dark:text-orange-400 flex items-center justify-center mx-auto">
+            <div className="w-14 h-14 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center mx-auto">
               <Store className="w-7 h-7" />
             </div>
             <div className="space-y-1.5">
@@ -375,7 +374,7 @@ export const RestaurantsPage: React.FC = () => {
               <p className="text-xs text-muted-foreground leading-relaxed">
                 {searchQuery || categoryFilter !== "all" || statusFilter !== "all"
                   ? "جرّب تغيير كلمات البحث أو إعادة ضبط فلاتر الحالة والتصنيفات."
-                  : "تم تفريغ كافة البيانات التجريبية وربط النظام بـ Supabase بنجاح! يمكنك الآن إنشاء وإدارة مطاعمك الحقيقية الأولى وتخزينها في قاعدة البيانات السحابية."}
+                  : "يمكنك الآن إنشاء وإدارة مطاعمك الحقيقية الأولى."}
               </p>
             </div>
             <div className="pt-2 flex items-center justify-center gap-2">
@@ -385,7 +384,7 @@ export const RestaurantsPage: React.FC = () => {
                   setRestaurantToEdit(null);
                   setIsFormModalOpen(true);
                 }}
-                className="gap-1.5 bg-orange-500 hover:bg-orange-600 text-white font-medium"
+                className="gap-1.5 bg-primary hover:bg-primary/90 text-white font-medium"
               >
                 <Plus className="w-4 h-4" />
                 <span>إضافة أول مطعم حقيقي</span>
@@ -401,7 +400,7 @@ export const RestaurantsPage: React.FC = () => {
           {filteredRestaurants.map((rst) => (
             <Card
               key={rst.id}
-              className={`border shadow-xs transition-colors ${
+              className={`border transition-colors ${
                 !rst.isActive ? "opacity-65 bg-muted/20" : "bg-card"
               }`}
             >
@@ -423,7 +422,7 @@ export const RestaurantsPage: React.FC = () => {
                           {rst.restaurantName}
                         </h3>
                         {rst.isFeatured && (
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-600 font-semibold shrink-0">
+                          <span className="text-xs px-1.5 py-0.2 rounded bg-warning/15 text-warning font-semibold shrink-0">
                             مميز
                           </span>
                         )}
@@ -434,13 +433,13 @@ export const RestaurantsPage: React.FC = () => {
                             {rst.categoryNames.slice(0, 2).map((name, i) => (
                               <span
                                 key={i}
-                                className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.2 rounded font-medium"
+                                className="text-xs bg-primary/10 text-primary px-1.5 py-0.2 rounded font-medium"
                               >
                                 {name}
                               </span>
                             ))}
                             {rst.categoryNames.length > 2 && (
-                              <span className="text-[10px] text-muted-foreground font-mono">
+                              <span className="text-xs text-muted-foreground font-mono">
                                 +{rst.categoryNames.length - 2}
                               </span>
                             )}
@@ -449,8 +448,8 @@ export const RestaurantsPage: React.FC = () => {
                           <span>{rst.categoryName || "تصنيف عام"}</span>
                         )}
                         <span aria-hidden="true">·</span>
-                        <span className="flex items-center gap-0.5 text-amber-600 dark:text-amber-400 font-mono">
-                          <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                        <span className="flex items-center gap-0.5 text-warning font-mono">
+                          <Star className="w-3 h-3 fill-warning text-warning" />
                           {rst.rating != null && rst.totalReviews ? rst.rating.toFixed(1) : "—"}
                         </span>
                       </div>
@@ -472,9 +471,9 @@ export const RestaurantsPage: React.FC = () => {
                     <DropdownMenuContent
                       align="end"
                       sideOffset={6}
-                      className="w-56 text-xs bg-popover border border-border shadow-xl rounded-xl p-1.5"
+                      className="w-56 text-xs bg-popover border border-border rounded-lg p-1.5"
                     >
-                      <DropdownMenuLabel className="px-2.5 py-1.5 text-[11px] font-semibold text-muted-foreground">
+                      <DropdownMenuLabel className="px-2.5 py-1.5 text-xs font-semibold text-muted-foreground">
                         إجراءات المطعم
                       </DropdownMenuLabel>
                       <DropdownMenuSeparator className="my-1 bg-border/60" />
@@ -508,7 +507,7 @@ export const RestaurantsPage: React.FC = () => {
                       <DropdownMenuSeparator className="my-1 bg-border/60" />
                       <DropdownMenuItem
                         onClick={() => setDeleteTarget(rst)}
-                        className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 focus:text-rose-600 transition-colors"
+                        className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg text-destructive hover:bg-destructive/10 focus:text-destructive transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>حذف المطعم</span>
@@ -532,26 +531,26 @@ export const RestaurantsPage: React.FC = () => {
                 </div>
 
                 {/* Stats Strip: Commission, Preparation Time, Min Order */}
-                <div className="grid grid-cols-3 gap-2 p-2 rounded-lg bg-muted/30 border text-[11px] text-center">
+                <div className="grid grid-cols-3 gap-2 p-2 rounded-lg bg-muted/30 border text-xs text-center">
                   <div>
-                    <span className="text-muted-foreground block text-[10px]">العمولة</span>
+                    <span className="text-muted-foreground block text-xs">العمولة</span>
                     <button
                       type="button"
                       onClick={() => handleOpenCommission(rst)}
-                      className="font-mono font-bold text-orange-600 dark:text-orange-400 hover:underline"
+                      className="font-mono font-bold text-primary hover:underline"
                       title={isSuperAdmin ? "انقر لتعديل النسبة" : "مقتصرة على المشرف"}
                     >
                       {rst.commissionRate}%
                     </button>
                   </div>
                   <div>
-                    <span className="text-muted-foreground block text-[10px]">وقت التجهيز</span>
+                    <span className="text-muted-foreground block text-xs">وقت التجهيز</span>
                     <span className="font-mono font-semibold text-foreground">
                       {rst.preparationTimeMinutes} د
                     </span>
                   </div>
                   <div>
-                    <span className="text-muted-foreground block text-[10px]">الحد الأدنى</span>
+                    <span className="text-muted-foreground block text-xs">الحد الأدنى</span>
                     <span className="font-mono font-semibold text-foreground">
                       {formatCurrency(rst.minimumOrder)}
                     </span>
@@ -567,9 +566,9 @@ export const RestaurantsPage: React.FC = () => {
                       onCheckedChange={() => handleToggleOpen(rst)}
                     />
                     <span
-                      className={`text-[11px] font-medium ${
+                      className={`text-xs font-medium ${
                         rst.isOpen
-                          ? "text-emerald-600 dark:text-emerald-400"
+                          ? "text-success"
                           : "text-muted-foreground"
                       }`}
                     >
@@ -586,7 +585,7 @@ export const RestaurantsPage: React.FC = () => {
                         setMenuRestaurant(rst);
                         setIsMenuModalOpen(true);
                       }}
-                      className="h-7 px-2 text-[11px] gap-1"
+                      className="h-7 px-2 text-xs gap-1"
                     >
                       <UtensilsCrossed className="w-3 h-3" />
                       <span>القائمة</span>
@@ -598,7 +597,7 @@ export const RestaurantsPage: React.FC = () => {
                         setHoursRestaurant(rst);
                         setIsHoursModalOpen(true);
                       }}
-                      className="h-7 px-2 text-[11px] gap-1"
+                      className="h-7 px-2 text-xs gap-1"
                     >
                       <Clock className="w-3 h-3" />
                       <span>المواعيد</span>

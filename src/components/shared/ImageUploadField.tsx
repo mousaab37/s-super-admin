@@ -5,6 +5,7 @@ import { Label } from "../ui/label";
 import { validateImageSize, MAX_IMAGE_SIZE_MB } from "../../lib/storage/imageUpload";
 import { toast } from "sonner";
 import { cn } from "../../lib/utils";
+import { Badge } from "../../components/ui/badge";
 
 interface ImageUploadFieldProps {
   label?: string;
@@ -126,7 +127,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
           <span>{label}</span>
           {required && <span className="text-destructive">*</span>}
         </Label>
-        <span className="text-[11px] text-muted-foreground font-mono">
+        <span className="text-xs text-muted-foreground font-mono">
           أقل من {maxSizeMb}MB
         </span>
       </div>
@@ -140,9 +141,9 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
       />
 
       {preview ? (
-        <div className="relative flex flex-col sm:flex-row items-center gap-3 p-3 rounded-xl border border-border bg-card shadow-xs">
+        <div className="relative flex flex-col sm:flex-row items-center gap-3 p-3 rounded-lg border border-border bg-card">
           {/* Thumbnail preview */}
-          <div className="relative w-20 h-20 rounded-lg overflow-hidden border border-border bg-muted/60 shrink-0 shadow-xs flex items-center justify-center">
+          <div className="relative w-20 h-20 rounded-lg overflow-hidden border border-border bg-muted/60 shrink-0 flex items-center justify-center">
             <img
               src={preview}
               alt="معاينة الصورة"
@@ -164,19 +165,17 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
                 {selectedFileName || currentImageLabel || "الصورة الحالية"}
               </span>
               {isCurrentOrNewSvg && (
-                <span className="inline-flex items-center text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-500/15 px-1.5 py-0.5 rounded border border-amber-500/30">
-                  SVG فيكتور
-                </span>
+                <Badge variant="warning">SVG فيكتور</Badge>
               )}
               {selectedFileName && (
-                <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded-full border border-emerald-500/20">
+                <Badge variant="success" className="gap-0.5">
                   <Check className="w-2.5 h-2.5" />
                   جاهزة للرفع
-                </span>
+                </Badge>
               )}
             </div>
 
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {formattedFileSize ? (
                 <span>الحجم: <strong className="font-mono text-foreground">{formattedFileSize}</strong> (أقل من {maxSizeMb}MB ✓)</span>
               ) : (
@@ -190,7 +189,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={handleTriggerClick}
-                className="h-7 text-[11px] px-2.5 gap-1.5"
+                className="h-7 text-xs px-2.5 gap-1.5"
               >
                 <Upload className="w-3 h-3" />
                 <span>تغيير الصورة</span>
@@ -200,7 +199,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
                 variant="ghost"
                 size="sm"
                 onClick={handleRemove}
-                className="h-7 text-[11px] px-2 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 gap-1"
+                className="h-7 text-xs px-2 text-destructive hover:text-destructive hover:bg-destructive/10 gap-1"
               >
                 <X className="w-3 h-3" />
                 <span>إزالة</span>
@@ -215,9 +214,9 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           className={cn(
-            "cursor-pointer flex flex-col items-center justify-center p-4 border-2 border-dashed rounded-xl transition-all duration-150 text-center",
+            "cursor-pointer flex flex-col items-center justify-center p-4 border-2 border-dashed rounded-lg transition-all duration-150 text-center",
             isDragging
-              ? "border-primary bg-primary/5 scale-[1.01]"
+              ? "border-primary bg-primary/5"
               : "border-border hover:border-primary/60 hover:bg-muted/40 bg-card"
           )}
         >
@@ -227,13 +226,13 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
           <p className="text-xs font-semibold text-foreground">
             انقر لاختيار صورة من جهازك أو اسحبها هنا
           </p>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             {description}
           </p>
-          <div className="mt-2 inline-flex items-center gap-1 text-[10px] text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+          <Badge variant="warning" className="mt-2 gap-1">
             <AlertCircle className="w-3 h-3" />
             <span>شرط إلزامي: الحجم أقل من {maxSizeMb} ميغابايت</span>
-          </div>
+          </Badge>
         </div>
       )}
     </div>

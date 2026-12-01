@@ -154,8 +154,6 @@ export default function App() {
               <RoleGuard allowedRoles={["super_admin", "admin"]}>
                 <PlaceholderPage
                   title="نطاقات التوصيل والرسوم الجغرافية"
-                  subtitle="تحديد ورسم مضلعات مناطق التوصيل في دير الزور وحساب رسوم الكيلومتر والرسوم الأساسية."
-                  milestonePhase="نطاقات التوصيل والجيوفنسينغ (Delivery Zones)"
                 />
               </RoleGuard>
             }
@@ -165,8 +163,6 @@ export default function App() {
             element={
               <PlaceholderPage
                 title="تذاكر الدعم والنزاعات المباشرة"
-                subtitle="حل شكاوى الطلبات وتذاكر المطاعم والكباتن والعملاء في الوقت الفعلي."
-                milestonePhase="منظومة الدعم الفني وتذاكر النزاعات"
               />
             }
           />

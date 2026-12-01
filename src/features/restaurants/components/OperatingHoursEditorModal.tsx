@@ -14,6 +14,7 @@ import { Clock, Copy, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "../../../lib/supabase/client";
 import { DEFAULT_OPENING_HOURS } from "../../../services/mock/mockStore";
+import { Badge } from "../../../components/ui/badge";
 import type { Restaurant, RestaurantOpeningHour } from "../../../types";
 
 interface OperatingHoursEditorModalProps {
@@ -140,7 +141,7 @@ export const OperatingHoursEditorModal: React.FC<OperatingHoursEditorModalProps>
         return;
       }
 
-      toast.success(`تم حفظ جدول مواعيد وساعات عمل "${restaurant.restaurantName}" في Supabase بنجاح.`);
+      toast.success(`تم حفظ جدول مواعيد وساعات عمل "${restaurant.restaurantName}" بنجاح.`);
       onClose();
     } catch (err: any) {
       toast.error(err.message || "فشل الحفظ");
@@ -163,7 +164,7 @@ export const OperatingHoursEditorModal: React.FC<OperatingHoursEditorModalProps>
                   جدول ساعات العمل الأسبوعي (7 أيام)
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                  {restaurant?.restaurantName} · تنظيم أوقات الفتح والإغلاق لكل يوم من الأحد إلى السبت في Supabase
+                  {restaurant?.restaurantName} · تنظيم أوقات الفتح والإغلاق لكل يوم من الأحد إلى السبت
                 </DialogDescription>
               </div>
             </div>
@@ -186,7 +187,7 @@ export const OperatingHoursEditorModal: React.FC<OperatingHoursEditorModalProps>
               </Button>
             </div>
 
-            <div className="divide-y border rounded-xl overflow-hidden bg-card">
+            <div className="divide-y border rounded-lg overflow-hidden bg-card">
               {DAYS_OF_WEEK.map((dayInfo) => {
                 const daySchedule = schedule.find((s) => s.dayOfWeek === dayInfo.day) || {
                   id: `oh_${dayInfo.day}`,
@@ -205,13 +206,11 @@ export const OperatingHoursEditorModal: React.FC<OperatingHoursEditorModalProps>
                     }`}
                   >
                     <div className="flex items-center gap-3 w-32 shrink-0">
-                      <span className={`font-semibold ${dayInfo.isWeekend ? "text-amber-600" : ""}`}>
+                      <span className={`font-semibold ${dayInfo.isWeekend ? "text-warning" : ""}`}>
                         {dayInfo.label}
                       </span>
                       {dayInfo.isWeekend && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 border border-amber-500/20">
-                          عطلة أسبوعية
-                        </span>
+                        <Badge variant="warning">عطلة أسبوعية</Badge>
                       )}
                     </div>
 
@@ -246,7 +245,7 @@ export const OperatingHoursEditorModal: React.FC<OperatingHoursEditorModalProps>
                         />
                         <label
                           htmlFor={`closed-${dayInfo.day}`}
-                          className="text-[11px] cursor-pointer text-muted-foreground w-12"
+                          className="text-xs cursor-pointer text-muted-foreground w-12"
                         >
                           {daySchedule.isClosed ? "مغلق" : "مفتوح"}
                         </label>
@@ -260,7 +259,7 @@ export const OperatingHoursEditorModal: React.FC<OperatingHoursEditorModalProps>
                       onClick={() => handleApplyToAll(dayInfo.day)}
                       disabled={daySchedule.isClosed}
                       title="تطبيق هذا التوقيت على كافة الأيام"
-                      className="text-[11px] h-7 gap-1 text-muted-foreground hover:text-foreground shrink-0"
+                      className="text-xs h-7 gap-1 text-muted-foreground hover:text-foreground shrink-0"
                     >
                       <Copy className="w-3 h-3" />
                       <span>تطبيق للكل</span>
@@ -276,7 +275,7 @@ export const OperatingHoursEditorModal: React.FC<OperatingHoursEditorModalProps>
               إلغاء
             </Button>
             <Button type="button" size="sm" onClick={handleSave} disabled={isSaving}>
-              {isSaving ? "جارٍ الحفظ في Supabase..." : "حفظ جدول المواعيد"}
+              {isSaving ? "جارٍ الحفظ..." : "حفظ جدول المواعيد"}
             </Button>
           </DialogFooter>
         </DialogContent>

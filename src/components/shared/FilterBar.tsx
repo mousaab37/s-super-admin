@@ -31,7 +31,7 @@ export function FilterBar<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center gap-1 p-1 rounded-xl border border-border/80 bg-muted/30 select-none shadow-2xs flex-wrap",
+        "inline-flex items-center gap-1 p-1 rounded-lg border border-border/80 bg-muted/30 select-none flex-wrap",
         className
       )}
     >
@@ -50,7 +50,7 @@ export function FilterBar<T extends string = string>({
               "inline-flex items-center gap-1.5 rounded-lg font-medium transition-all cursor-pointer text-xs select-none",
               size === "sm" ? "px-2.5 py-1" : "px-3 py-1.5",
               isActive
-                ? "bg-orange-500 text-white dark:bg-orange-600 font-semibold shadow-xs"
+                ? "bg-primary text-white font-semibold"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
             )}
           >
@@ -66,7 +66,7 @@ export function FilterBar<T extends string = string>({
             {option.count !== undefined && (
               <span
                 className={cn(
-                  "text-[11px] px-1.5 py-0.2 rounded-full font-mono shrink-0 transition-colors",
+                  "text-xs px-1.5 py-0.2 rounded-md font-mono shrink-0 transition-colors",
                   isActive
                     ? "bg-white/20 text-white font-bold"
                     : "bg-muted text-muted-foreground font-medium"

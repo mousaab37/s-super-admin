@@ -125,7 +125,7 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="h-9 w-9 rounded-xl border border-primary/30 flex items-center justify-center text-primary bg-primary/5">
+            <div className="h-9 w-9 rounded-lg border border-primary/30 flex items-center justify-center text-primary bg-primary/5">
               <Bike className="w-5 h-5" />
             </div>
             <div>
@@ -141,8 +141,8 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
 
         {created ? (
           <div className="space-y-4 py-1 text-xs">
-            <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-900/50 space-y-2">
-              <p className="font-bold text-emerald-700 dark:text-emerald-300">
+            <div className="p-4 rounded-lg border border-success/30 bg-success-soft space-y-2">
+              <p className="font-bold text-success">
                 تم إنشاء حساب الكابتن "{created.fullName}"
               </p>
               <div className="flex items-center justify-between">
@@ -154,7 +154,7 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
                 <span className="font-mono font-semibold" dir="ltr">{created.password}</span>
               </div>
             </div>
-            <p className="text-amber-700 dark:text-amber-300">
+            <p className="text-warning">
               كلمة المرور لا تُعرض مرة ثانية، سلّمها للكابتن الآن.
             </p>
             <DialogFooter className="pt-3 gap-2 sm:gap-0 border-t">
@@ -181,7 +181,7 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
                   placeholder="مثال: يوسف الأحمد"
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                  className="ps-8 text-xs bg-white dark:bg-card border-border h-9"
+                  className="ps-8 text-xs border-border h-9"
                 />
               </div>
             </div>
@@ -212,7 +212,7 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
                     placeholder="yousef.ahmad"
                     value={formData.username}
                     onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                    className="ps-8 text-xs bg-white dark:bg-card border-border h-9 font-mono"
+                    className="ps-8 text-xs border-border h-9 font-mono"
                   />
                 </div>
               </div>
@@ -232,7 +232,7 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
                     placeholder="8 أحرف على الأقل"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    className="ps-8 pe-8 text-xs bg-white dark:bg-card border-border h-9 font-mono"
+                    className="ps-8 pe-8 text-xs border-border h-9 font-mono"
                   />
                   <button
                     type="button"
@@ -249,7 +249,7 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
                     setFormData({ ...formData, password: generatePassword() });
                     setShowPassword(true);
                   }}
-                  className="text-[11px] text-primary hover:underline cursor-pointer"
+                  className="text-xs text-primary hover:underline cursor-pointer"
                 >
                   توليد كلمة مرور
                 </button>
@@ -263,7 +263,7 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
                   value={formData.vehicleType}
                   onValueChange={(val) => setFormData({ ...formData, vehicleType: val })}
                 >
-                  <SelectTrigger className="text-xs bg-white dark:bg-card border-border h-9">
+                  <SelectTrigger className="text-xs border-border h-9">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -287,7 +287,7 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
                     placeholder="دير الزور 12345"
                     value={formData.vehiclePlate}
                     onChange={(e) => setFormData({ ...formData, vehiclePlate: e.target.value })}
-                    className="ps-8 text-xs bg-white dark:bg-card border-border h-9"
+                    className="ps-8 text-xs border-border h-9"
                   />
                 </div>
               </div>

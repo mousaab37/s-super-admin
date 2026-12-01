@@ -84,7 +84,7 @@ export const SettleCashModal: React.FC<SettleCashModalProps> = ({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
+            <div className="p-2 rounded-lg bg-success-soft text-success">
               <Coins className="w-5 h-5" />
             </div>
             <div>
@@ -99,9 +99,9 @@ export const SettleCashModal: React.FC<SettleCashModalProps> = ({
         </DialogHeader>
 
         {!isSuperAdmin ? (
-          <div className="p-4 rounded-lg border border-rose-200 bg-rose-50/50 dark:border-rose-900/40 dark:bg-rose-950/20 text-xs text-rose-700 dark:text-rose-300 space-y-2">
+          <div className="p-4 rounded-lg border border-destructive/30 bg-destructive/5 text-xs text-destructive space-y-2">
             <div className="flex items-center gap-2 font-semibold">
-              <ShieldAlert className="w-4 h-4 text-rose-600" />
+              <ShieldAlert className="w-4 h-4 text-destructive" />
               <span>إجراء مقيد بالصلاحيات</span>
             </div>
             <p>
@@ -129,7 +129,7 @@ export const SettleCashModal: React.FC<SettleCashModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setAmount(driver.cashInHand)}
-                  className="text-[11px] text-primary hover:underline"
+                  className="text-xs text-primary hover:underline"
                 >
                   توريد كامل المبلغ ({formatCurrency(driver.cashInHand)})
                 </button>
@@ -154,7 +154,7 @@ export const SettleCashModal: React.FC<SettleCashModalProps> = ({
                 onChange={(e) => setNotes(e.target.value)}
                 className="text-xs"
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 يتم إدراج الحركة تلقائياً في جدول دفتر أستاذ الكباتن <code className="font-mono">driver_cash_ledger</code> وسجل الرقابة.
               </p>
             </div>

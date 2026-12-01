@@ -8,7 +8,7 @@ export const NotFound: React.FC = () => {
 
   return (
     <div className="min-h-[70vh] flex flex-col items-center justify-center text-center p-6">
-      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-muted text-muted-foreground mb-4">
+      <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-muted text-muted-foreground mb-4">
         <FileQuestion className="h-8 w-8" />
       </div>
       <h1 className="text-2xl font-bold text-foreground">404 - الصفحة غير موجودة</h1>

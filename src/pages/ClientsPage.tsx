@@ -50,6 +50,7 @@ import { useMockStore } from "../services/mock/mockStore";
 import { useAuthStore } from "../store/authStore";
 import { formatDate } from "../lib/utils";
 import type { ClientRecord } from "../types";
+import { Badge } from "../components/ui/badge";
 
 export const ClientsPage: React.FC = () => {
   const { clients, addClient, updateClient, deleteClient, toggleClientActive } = useMockStore();
@@ -292,10 +293,9 @@ export const ClientsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Top Header */}
       <PageHeader
-        title="إدارة العملاء (Clients)"
-        subtitle="متابعة قاعدة بيانات عملاء المنصة، سجل الطلبات، أرقام التواصل، وعناوين التوصيل وحالة الحسابات."
+        title="إدارة العملاء"
         actions={
-          <Button onClick={handleOpenAddModal} size="sm" className="gap-2 shadow-xs">
+          <Button onClick={handleOpenAddModal} size="sm" className="gap-2">
             <Plus className="w-4 h-4" />
             <span>إضافة عميل جديد</span>
           </Button>
@@ -364,7 +364,7 @@ export const ClientsPage: React.FC = () => {
                 value={formData.fullName}
                 onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                 required
-                className="text-xs h-9 bg-white dark:bg-card border-border"
+                className="text-xs h-9 border-border"
               />
             </div>
 
@@ -387,7 +387,7 @@ export const ClientsPage: React.FC = () => {
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   dir="ltr"
-                  className="text-xs h-9 bg-white dark:bg-card border-border"
+                  className="text-xs h-9 border-border"
                 />
               </div>
             </div>
@@ -398,7 +398,7 @@ export const ClientsPage: React.FC = () => {
                 <Input
                   value={formData.city}
                   onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                  className="text-xs h-9 bg-white dark:bg-card border-border"
+                  className="text-xs h-9 border-border"
                 />
               </div>
 
@@ -409,7 +409,7 @@ export const ClientsPage: React.FC = () => {
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   required
-                  className="text-xs h-9 bg-white dark:bg-card border-border"
+                  className="text-xs h-9 border-border"
                 />
               </div>
             </div>
@@ -420,7 +420,7 @@ export const ClientsPage: React.FC = () => {
                 placeholder="مثال: التوصيل دائماً عبر الاتصال قبل الوصول بـ 5 دقائق"
                 value={formData.notes}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                className="text-xs h-9 bg-white dark:bg-card border-border"
+                className="text-xs h-9 border-border"
               />
             </div>
 
@@ -433,7 +433,7 @@ export const ClientsPage: React.FC = () => {
               />
               <div className="text-xs">
                 <span className="font-semibold text-foreground">تمييز كعميل VIP</span>
-                <p className="text-[11px] text-muted-foreground">يمنح العميل أولوية في التوصيل والعروض الحصرية</p>
+                <p className="text-xs text-muted-foreground">يمنح العميل أولوية في التوصيل والعروض الحصرية</p>
               </div>
             </label>
 
@@ -469,7 +469,7 @@ export const ClientsPage: React.FC = () => {
                 value={formData.fullName}
                 onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                 required
-                className="text-xs h-9 bg-white dark:bg-card border-border"
+                className="text-xs h-9 border-border"
               />
             </div>
 
@@ -491,7 +491,7 @@ export const ClientsPage: React.FC = () => {
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   dir="ltr"
-                  className="text-xs h-9 bg-white dark:bg-card border-border"
+                  className="text-xs h-9 border-border"
                 />
               </div>
             </div>
@@ -502,7 +502,7 @@ export const ClientsPage: React.FC = () => {
                 <Input
                   value={formData.city}
                   onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                  className="text-xs h-9 bg-white dark:bg-card border-border"
+                  className="text-xs h-9 border-border"
                 />
               </div>
 
@@ -512,7 +512,7 @@ export const ClientsPage: React.FC = () => {
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   required
-                  className="text-xs h-9 bg-white dark:bg-card border-border"
+                  className="text-xs h-9 border-border"
                 />
               </div>
             </div>
@@ -522,7 +522,7 @@ export const ClientsPage: React.FC = () => {
               <Input
                 value={formData.notes}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                className="text-xs h-9 bg-white dark:bg-card border-border"
+                className="text-xs h-9 border-border"
               />
             </div>
 
@@ -565,7 +565,7 @@ export const ClientsPage: React.FC = () => {
             </DialogHeader>
 
             <div className="space-y-4 py-2 text-xs">
-              <div className="flex items-center gap-3 p-3 rounded-xl border border-border bg-card">
+              <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card">
                 <img
                   src={selectedClient.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"}
                   alt={selectedClient.fullName}
@@ -575,45 +575,43 @@ export const ClientsPage: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-sm text-foreground">{selectedClient.fullName}</span>
                     {selectedClient.isVip && (
-                      <span className="text-[10px] font-semibold text-amber-600 border border-amber-500/30 px-1.5 py-0.2 rounded-full">
-                        VIP
-                      </span>
+                      <Badge variant="warning">VIP</Badge>
                     )}
                   </div>
-                  <span className="text-muted-foreground font-mono text-[11px]">{selectedClient.email}</span>
+                  <span className="text-muted-foreground font-mono text-xs">{selectedClient.email}</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="p-3 rounded-lg border border-border bg-muted/20">
-                  <span className="text-muted-foreground text-[11px] block">رقم الهاتف</span>
+                  <span className="text-muted-foreground text-xs block">رقم الهاتف</span>
                   <span className="font-mono font-semibold" dir="ltr">{selectedClient.phone}</span>
                 </div>
                 <div className="p-3 rounded-lg border border-border bg-muted/20">
-                  <span className="text-muted-foreground text-[11px] block">المدينة والمنطقة</span>
+                  <span className="text-muted-foreground text-xs block">المدينة والمنطقة</span>
                   <span className="font-semibold">{selectedClient.city}</span>
                 </div>
                 <div className="p-3 rounded-lg border border-border bg-muted/20">
-                  <span className="text-muted-foreground text-[11px] block">إجمالي الطلبات</span>
+                  <span className="text-muted-foreground text-xs block">إجمالي الطلبات</span>
                   <span className="font-mono font-bold text-base text-primary">{selectedClient.totalOrders} طلب</span>
                 </div>
                 <div className="p-3 rounded-lg border border-border bg-muted/20">
-                  <span className="text-muted-foreground text-[11px] block">إجمالي الإنفاق</span>
+                  <span className="text-muted-foreground text-xs block">إجمالي الإنفاق</span>
                   <span className="font-mono font-bold text-base text-foreground">{selectedClient.totalSpent.toFixed(2)} ل.س</span>
                 </div>
               </div>
 
               <div className="p-3 rounded-lg border border-border bg-card space-y-1">
-                <span className="text-muted-foreground text-[11px] block font-medium">العنوان المسجل</span>
+                <span className="text-muted-foreground text-xs block font-medium">العنوان المسجل</span>
                 <p className="text-foreground font-medium">{selectedClient.address}</p>
                 {selectedClient.notes && (
-                  <p className="text-muted-foreground text-[11px] pt-1 border-t border-border mt-1">
+                  <p className="text-muted-foreground text-xs pt-1 border-t border-border mt-1">
                     ملاحظات: {selectedClient.notes}
                   </p>
                 )}
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground px-1">
+              <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
                 <span>تاريخ التسجيل: {formatDate(selectedClient.registeredAt)}</span>
                 {selectedClient.lastOrderAt && <span>آخر طلب: {formatDate(selectedClient.lastOrderAt)}</span>}
               </div>

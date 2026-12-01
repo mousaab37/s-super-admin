@@ -38,6 +38,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
+import { Badge } from "../../components/ui/badge";
 
 interface HeaderProps {
   onMobileMenuToggle: () => void;
@@ -111,7 +112,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
   };
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between border-b border-border bg-card px-4 sm:px-6 shadow-2xs">
+    <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between border-b border-border bg-card px-4 sm:px-6">
       {/* Left / Start Section: Hamburger & Search */}
       <div className="flex items-center gap-3">
         <Button
@@ -149,7 +150,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                 if (searchQuery.trim()) setIsSearchOpen(true);
               }}
               placeholder="بحث سريع (مطاعم، كباتن، طلبات)..."
-              className="h-9 w-full rounded-xl ps-9 pe-8 text-xs bg-white dark:bg-card border-border shadow-2xs hover:border-primary/40 focus:bg-white dark:focus:bg-card focus:border-primary focus:ring-1 focus:ring-primary/20 text-foreground transition-all"
+              className="h-9 w-full rounded-lg ps-9 pe-8 text-xs border-border hover:border-primary/40 focus:border-primary focus:ring-1 focus:ring-primary/20 text-foreground transition-all"
             />
             {searchQuery && (
               <button
@@ -167,10 +168,10 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
 
           {/* Quick Search Popover Result Dropdown */}
           {isSearchOpen && trimmedQuery && (
-            <div className="absolute top-full start-0 mt-2 w-80 sm:w-96 rounded-xl border border-border bg-popover p-2 shadow-2xl z-50 text-start animate-in fade-in-50 zoom-in-95">
-              <div className="text-[11px] font-medium text-muted-foreground px-2 py-1 flex items-center justify-between">
+            <div className="absolute top-full start-0 mt-2 w-80 sm:w-96 rounded-lg border border-border bg-popover p-2 shadow-lg z-50 text-start">
+              <div className="text-xs font-medium text-muted-foreground px-2 py-1 flex items-center justify-between">
                 <span>نتائج البحث الفوري</span>
-                <span className="font-mono text-[10px]">اضغط Enter للانتقال</span>
+                <span className="font-mono text-xs">اضغط Enter للانتقال</span>
               </div>
 
               {matchedRestaurants.length === 0 && matchedDrivers.length === 0 ? (
@@ -193,7 +194,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                 <div className="space-y-2 mt-1">
                   {matchedRestaurants.length > 0 && (
                     <div>
-                      <div className="text-[10px] uppercase font-bold text-muted-foreground px-2 py-0.5 flex items-center gap-1">
+                      <div className="text-xs font-bold text-muted-foreground px-2 py-0.5 flex items-center gap-1">
                         <UtensilsCrossed className="w-3 h-3 text-primary" />
                         <span>المطاعم</span>
                       </div>
@@ -215,9 +216,9 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                             />
                             <div className="min-w-0 flex-1">
                               <p className="text-xs font-semibold text-foreground truncate">{r.restaurantName}</p>
-                              <p className="text-[10px] text-muted-foreground truncate">{r.categoryName || "مطعم"}</p>
+                              <p className="text-xs text-muted-foreground truncate">{r.categoryName || "مطعم"}</p>
                             </div>
-                            <span className="text-[10px] text-primary font-mono">{r.commissionRate}%</span>
+                            <span className="text-xs text-primary font-mono">{r.commissionRate}%</span>
                           </div>
                         ))}
                       </div>
@@ -226,7 +227,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
 
                   {matchedDrivers.length > 0 && (
                     <div className="pt-1 border-t">
-                      <div className="text-[10px] uppercase font-bold text-muted-foreground px-2 py-0.5 flex items-center gap-1">
+                      <div className="text-xs font-bold text-muted-foreground px-2 py-0.5 flex items-center gap-1">
                         <Bike className="w-3 h-3 text-primary" />
                         <span>الكباتن</span>
                       </div>
@@ -246,11 +247,11 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                             </div>
                             <div className="min-w-0 flex-1">
                               <p className="text-xs font-semibold text-foreground truncate">{d.fullName}</p>
-                              <p className="text-[10px] text-muted-foreground truncate font-mono" dir="ltr">{d.phone}</p>
+                              <p className="text-xs text-muted-foreground truncate font-mono" dir="ltr">{d.phone}</p>
                             </div>
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono border bg-transparent ${d.isOnline ? "border-emerald-500 text-emerald-600" : "border-slate-400 text-slate-500"}`}>
+                            <Badge variant={d.isOnline ? "success" : "secondary"}>
                               {d.isOnline ? "متصل" : "أوفلاين"}
-                            </span>
+                            </Badge>
                           </div>
                         ))}
                       </div>
@@ -336,9 +337,9 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
           className="text-muted-foreground hover:text-foreground"
         >
           {theme === "dark" ? (
-            <Sun className="h-4 w-4 text-amber-400" />
+            <Sun className="h-4 w-4 text-warning" />
           ) : (
-            <Moon className="h-4 w-4 text-slate-700" />
+            <Moon className="h-4 w-4 text-muted-foreground" />
           )}
         </Button>
 
@@ -373,7 +374,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="flex items-center gap-2.5 rounded-xl p-1 hover:bg-accent/70 transition-colors cursor-pointer focus:outline-none"
+                className="flex items-center gap-2.5 rounded-lg p-1 hover:bg-accent/70 transition-colors cursor-pointer focus:outline-none"
               >
                 <Avatar
                   src={user.avatarUrl}
@@ -384,7 +385,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                   <span className="text-xs font-semibold leading-tight text-foreground truncate max-w-[120px]">
                     {user.fullName}
                   </span>
-                  <span className="text-[10px] text-muted-foreground truncate">
+                  <span className="text-xs text-muted-foreground truncate">
                     {user.role === "super_admin" ? "إدارة عليا" : "دعم فني"}
                   </span>
                 </div>

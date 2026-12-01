@@ -2,6 +2,7 @@ import React from "react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DriversLiveMap } from "../features/drivers/components/DriversLiveMap";
 import { useMockStore } from "../services/mock/mockStore";
+import { Badge } from "../components/ui/badge";
 
 export const LiveMapPage: React.FC = () => {
   const { drivers } = useMockStore();
@@ -15,14 +16,13 @@ export const LiveMapPage: React.FC = () => {
     <div className="space-y-6">
       {/* Top Page Header */}
       <PageHeader
-        title="الخريطة المباشرة للميدان (Live GPS)"
-        subtitle="متابعة كباتن التوصيل والطلبات الجارية لحظياً عبر نظام التتبع المباشر GPS في دير الزور وسوريا."
+        title="الخريطة المباشرة للميدان"
         actions={
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-semibold border border-emerald-500/20">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <Badge variant="success">
+              <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
               <span>نظام البث الحي المباشر متصل</span>
-            </div>
+            </Badge>
           </div>
         }
       />

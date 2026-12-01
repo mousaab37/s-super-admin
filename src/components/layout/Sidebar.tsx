@@ -400,7 +400,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                 type="button"
                 onClick={() => navigate("/")}
                 title={t("app.name")}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl overflow-hidden bg-white p-1 hover:scale-105 active:scale-95 transition-transform cursor-pointer shadow-2xs"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg overflow-hidden bg-white p-1 cursor-pointer"
               >
                 <img src={sombsLogo} alt="Sombs Logo" className="w-full h-full object-contain" />
               </button>
@@ -421,7 +421,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
           ) : (
             <>
               <div className="flex items-center gap-3 overflow-hidden">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl overflow-hidden bg-white p-1">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg overflow-hidden bg-white p-1">
                   <img src={sombsLogo} alt="Sombs Logo" className="w-full h-full object-contain" />
                 </div>
                 <div className="flex flex-col overflow-hidden text-start">
@@ -474,7 +474,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                         type="button"
                         title={t(item.titleKey)}
                         className={cn(
-                          "flex items-center justify-center h-10 w-10 mx-auto rounded-xl transition-all relative group cursor-pointer",
+                          "flex items-center justify-center h-10 w-10 mx-auto rounded-lg transition-all relative group cursor-pointer",
                           isGroupActive
                             ? "bg-primary/15 text-primary font-semibold ring-1 ring-primary/30"
                             : "text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -489,7 +489,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                     <DropdownMenuContent
                       side={isRtl ? "left" : "right"}
                       align="start"
-                      className="min-w-[12rem] p-1.5 shadow-xl border bg-card"
+                      className="min-w-[12rem] p-1.5 shadow-lg border bg-card"
                     >
                       <DropdownMenuLabel className="font-bold text-xs text-foreground px-2 py-1.5 flex items-center gap-2">
                         <Icon className="h-4 w-4 text-primary" />
@@ -521,7 +521,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                             <ChildIcon className="h-4 w-4 shrink-0" />
                             <span className="truncate flex-1">{t(child.titleKey)}</span>
                             {child.badge && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/20">
+                              <span className="text-xs px-1.5 py-0.5 rounded-md bg-primary/20">
                                 {child.badge}
                               </span>
                             )}
@@ -541,7 +541,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                     type="button"
                     onClick={() => toggleGroup(item.id)}
                     className={cn(
-                      "w-full flex items-center justify-between rounded-xl text-sm font-medium transition-all group px-3 py-2 cursor-pointer select-none",
+                      "w-full flex items-center justify-between rounded-lg text-sm font-medium transition-all group px-3 py-2 cursor-pointer select-none",
                       isGroupActive
                         ? "bg-accent/70 text-foreground font-semibold"
                         : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
@@ -588,7 +588,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                               cn(
                                 "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all select-none group",
                                 isActive
-                                  ? "bg-primary text-primary-foreground font-semibold shadow-xs"
+                                  ? "bg-primary text-primary-foreground font-semibold"
                                   : "text-muted-foreground hover:bg-accent hover:text-foreground"
                               )
                             }
@@ -607,7 +607,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                                   {t(child.titleKey)}
                                 </span>
                                 {child.badge && (
-                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-primary/20 text-primary">
+                                  <span className="text-xs font-semibold px-1.5 py-0.5 rounded-md bg-primary/20 text-primary">
                                     {child.badge}
                                   </span>
                                 )}
@@ -631,12 +631,12 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                 title={isCollapsed ? t(item.titleKey) : undefined}
                 className={({ isActive }) =>
                   cn(
-                    "flex items-center rounded-xl text-sm font-medium transition-all group relative select-none",
+                    "flex items-center rounded-lg text-sm font-medium transition-all group relative select-none",
                     isCollapsed
                       ? "justify-center h-9 w-9 mx-auto px-0"
                       : "gap-3 px-3 py-2",
                     isActive
-                      ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20 font-semibold"
+                      ? "bg-primary text-primary-foreground shadow-primary/20 font-semibold"
                       : "text-muted-foreground hover:bg-accent hover:text-foreground"
                   )
                 }
@@ -660,12 +660,12 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                     {!isCollapsed && item.badge && (
                       <span
                         className={cn(
-                          "ms-auto text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0",
+                          "ms-auto text-xs font-semibold px-2 py-0.5 rounded-md shrink-0",
                           isActive
                             ? "bg-white/20 text-white"
                             : typeof item.badge === "number"
                             ? "bg-primary/15 text-primary dark:bg-primary/25"
-                            : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                            : "bg-success/15 text-success"
                         )}
                       >
                         {item.badge}

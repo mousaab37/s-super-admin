@@ -90,7 +90,6 @@ export const Dashboard: React.FC = () => {
       {/* Top Header */}
       <PageHeader
         title="لوحة العمليات والتحليلات المباشرة"
-        subtitle="نظرة شاملة فورية على أداء المنصة، تدفق الطلبات، العمولات ومؤشرات التحصيل النقدي في سوريا."
         actions={
           <Button
             variant="outline"
@@ -112,7 +111,7 @@ export const Dashboard: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Metric 1: Total Sales */}
         <MetricCard
-          title="إجمالي مبيعات اليوم (GMV)"
+          title="إجمالي مبيعات اليوم"
           value={formatCurrency(stats.totalSalesToday)}
           icon={DollarSign}
           trend={{
@@ -176,7 +175,7 @@ export const Dashboard: React.FC = () => {
 
         {/* Live Orders Glimpse */}
         <div className="lg:col-span-2">
-          <Card className="border shadow-xs h-full flex flex-col">
+          <Card className="border h-full flex flex-col">
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="text-base font-semibold">
@@ -217,7 +216,7 @@ export const Dashboard: React.FC = () => {
                         <p className="font-mono font-bold text-foreground">
                           {formatCurrency(order.total_amount)}
                         </p>
-                        <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
+                        <p className="text-xs text-muted-foreground font-mono mt-0.5">
                           {formatTime(order.created_at)}
                         </p>
                       </div>

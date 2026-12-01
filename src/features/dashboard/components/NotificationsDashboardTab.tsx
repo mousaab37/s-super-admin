@@ -169,7 +169,7 @@ export const NotificationsDashboardTab: React.FC = () => {
   const getStatusBadge = (c: NotificationCampaign) => {
     if (c.status === "done") {
       return (
-        <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-mono">
+        <span className="inline-flex items-center gap-1 text-xs text-success font-mono">
           <CheckCircle2 className="w-3 h-3" />
           <span>تم</span>
         </span>
@@ -177,14 +177,14 @@ export const NotificationsDashboardTab: React.FC = () => {
     }
     if (c.status === "failed") {
       return (
-        <span className="inline-flex items-center gap-1 text-[10px] text-rose-600 dark:text-rose-400">
+        <span className="inline-flex items-center gap-1 text-xs text-destructive">
           <XCircle className="w-3 h-3" />
           <span>فشل{c.error ? `: ${c.error}` : ""}</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 text-[10px] text-amber-600 dark:text-amber-400">
+      <span className="inline-flex items-center gap-1 text-xs text-warning">
         <Loader2 className="w-3 h-3 animate-spin" />
         <span>جارٍ</span>
       </span>
@@ -195,21 +195,21 @@ export const NotificationsDashboardTab: React.FC = () => {
     switch (DB_TO_UI[audience]) {
       case "client":
         return (
-          <Badge className="bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/30 gap-1 text-[11px]">
+          <Badge variant="info" className="gap-1">
             <Smartphone className="w-3 h-3" />
             <span>تطبيق الزبون</span>
           </Badge>
         );
       case "restaurant":
         return (
-          <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 gap-1 text-[11px]">
+          <Badge variant="warning" className="gap-1">
             <Store className="w-3 h-3" />
             <span>تطبيق المطعم</span>
           </Badge>
         );
       case "delivery":
         return (
-          <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 gap-1 text-[11px]">
+          <Badge variant="success" className="gap-1">
             <Bike className="w-3 h-3" />
             <span>تطبيق الكابتن</span>
           </Badge>
@@ -217,7 +217,7 @@ export const NotificationsDashboardTab: React.FC = () => {
       case "all":
       default:
         return (
-          <Badge className="bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/30 gap-1 text-[11px]">
+          <Badge variant="default" className="gap-1">
             <Users className="w-3 h-3" />
             <span>كافة التطبيقات معاً</span>
           </Badge>
@@ -228,14 +228,14 @@ export const NotificationsDashboardTab: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-2xl bg-gradient-to-r from-blue-500/10 via-indigo-500/5 to-transparent border border-blue-500/20">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Bell className="w-5 h-5 text-blue-500" />
+            <Bell className="w-5 h-5 text-info" />
             <h2 className="text-base font-bold text-foreground">
               مركز بث الإشعارات المباشرة (Push Notifications Hub)
             </h2>
-            <Badge variant="outline" className="text-xs bg-blue-500/10 text-blue-600 border-blue-500/30">
+            <Badge variant="info">
               3 تطبيقات متصلة
             </Badge>
           </div>
@@ -252,7 +252,7 @@ export const NotificationsDashboardTab: React.FC = () => {
             className="text-xs gap-1.5"
             title={isSoundMuted ? "تشغيل صوت التنبيهات" : "كتم صوت التنبيهات"}
           >
-            {isSoundMuted ? <VolumeX className="w-3.5 h-3.5 text-rose-500" /> : <Volume2 className="w-3.5 h-3.5 text-emerald-500" />}
+            {isSoundMuted ? <VolumeX className="w-3.5 h-3.5 text-destructive" /> : <Volume2 className="w-3.5 h-3.5 text-success" />}
             <span>صوت البث: {isSoundMuted ? "مكتوم" : "مفعل"}</span>
           </Button>
           <Button
@@ -261,14 +261,14 @@ export const NotificationsDashboardTab: React.FC = () => {
             onClick={playOrderAlertChime}
             className="text-xs gap-1.5"
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+            <Sparkles className="w-3.5 h-3.5 text-warning" />
             <span>تجربة النغمة</span>
           </Button>
         </div>
       </div>
 
       {/* Push Notification Compose Card */}
-      <Card className="border shadow-xs">
+      <Card className="border">
         <CardHeader className="pb-3 border-b">
               <CardTitle className="text-sm font-bold flex items-center gap-2">
                 <Send className="w-4 h-4 text-primary" />
@@ -281,8 +281,8 @@ export const NotificationsDashboardTab: React.FC = () => {
 
             <CardContent className="pt-4">
               {!canSend && (
-                <div className="mb-4 p-3 rounded-lg border border-amber-200 bg-amber-50/50 dark:border-amber-900/40 dark:bg-amber-950/20 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 shrink-0 text-amber-600" />
+                <div className="mb-4 p-3 rounded-lg border border-warning/30 bg-warning-soft/50 text-xs text-warning flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 shrink-0 text-warning" />
                   <span className="font-semibold">إرسال الإشعارات للمشرف العام فقط</span>
                 </div>
               )}
@@ -298,19 +298,19 @@ export const NotificationsDashboardTab: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setTargetApp("all")}
-                      className={`p-3 rounded-xl border text-start transition-all flex flex-col justify-between gap-2 ${
+                      className={`p-3 rounded-lg border text-start transition-all flex flex-col justify-between gap-2 ${
                         targetApp === "all"
-                          ? "border-orange-500 bg-orange-500/10 text-orange-700 dark:text-orange-300 ring-2 ring-orange-500/20"
+                          ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20"
                           : "border-border hover:border-border/80 bg-card text-muted-foreground"
                       }`}
                     >
                       <div className="flex items-center justify-between w-full">
-                        <Users className="w-4 h-4 text-orange-500" />
-                        <span className={`w-2 h-2 rounded-full ${targetApp === "all" ? "bg-orange-500" : "bg-transparent"}`} />
+                        <Users className="w-4 h-4 text-primary" />
+                        <span className={`w-2 h-2 rounded-full ${targetApp === "all" ? "bg-primary" : "bg-transparent"}`} />
                       </div>
                       <div>
                         <p className="font-bold text-xs text-foreground">الكل معاً</p>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">3 تطبيقات دفعة واحدة</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">3 تطبيقات دفعة واحدة</p>
                       </div>
                     </button>
 
@@ -318,19 +318,19 @@ export const NotificationsDashboardTab: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setTargetApp("client")}
-                      className={`p-3 rounded-xl border text-start transition-all flex flex-col justify-between gap-2 ${
+                      className={`p-3 rounded-lg border text-start transition-all flex flex-col justify-between gap-2 ${
                         targetApp === "client"
-                          ? "border-sky-500 bg-sky-500/10 text-sky-700 dark:text-sky-300 ring-2 ring-sky-500/20"
+                          ? "border-info bg-info/10 text-info ring-2 ring-info/20"
                           : "border-border hover:border-border/80 bg-card text-muted-foreground"
                       }`}
                     >
                       <div className="flex items-center justify-between w-full">
-                        <Smartphone className="w-4 h-4 text-sky-500" />
-                        <span className={`w-2 h-2 rounded-full ${targetApp === "client" ? "bg-sky-500" : "bg-transparent"}`} />
+                        <Smartphone className="w-4 h-4 text-info" />
+                        <span className={`w-2 h-2 rounded-full ${targetApp === "client" ? "bg-info" : "bg-transparent"}`} />
                       </div>
                       <div>
                         <p className="font-bold text-xs text-foreground">تطبيق الزبون</p>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">عملاء التوصيل</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">عملاء التوصيل</p>
                       </div>
                     </button>
 
@@ -338,19 +338,19 @@ export const NotificationsDashboardTab: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setTargetApp("restaurant")}
-                      className={`p-3 rounded-xl border text-start transition-all flex flex-col justify-between gap-2 ${
+                      className={`p-3 rounded-lg border text-start transition-all flex flex-col justify-between gap-2 ${
                         targetApp === "restaurant"
-                          ? "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-2 ring-amber-500/20"
+                          ? "border-warning bg-warning/10 text-warning ring-2 ring-warning/20"
                           : "border-border hover:border-border/80 bg-card text-muted-foreground"
                       }`}
                     >
                       <div className="flex items-center justify-between w-full">
-                        <Store className="w-4 h-4 text-amber-500" />
-                        <span className={`w-2 h-2 rounded-full ${targetApp === "restaurant" ? "bg-amber-500" : "bg-transparent"}`} />
+                        <Store className="w-4 h-4 text-warning" />
+                        <span className={`w-2 h-2 rounded-full ${targetApp === "restaurant" ? "bg-warning" : "bg-transparent"}`} />
                       </div>
                       <div>
                         <p className="font-bold text-xs text-foreground">تطبيق المطعم</p>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">أصحاب المطاعم</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">أصحاب المطاعم</p>
                       </div>
                     </button>
 
@@ -358,19 +358,19 @@ export const NotificationsDashboardTab: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setTargetApp("delivery")}
-                      className={`p-3 rounded-xl border text-start transition-all flex flex-col justify-between gap-2 ${
+                      className={`p-3 rounded-lg border text-start transition-all flex flex-col justify-between gap-2 ${
                         targetApp === "delivery"
-                          ? "border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/20"
+                          ? "border-success bg-success/10 text-success ring-2 ring-success/20"
                           : "border-border hover:border-border/80 bg-card text-muted-foreground"
                       }`}
                     >
                       <div className="flex items-center justify-between w-full">
-                        <Bike className="w-4 h-4 text-emerald-500" />
-                        <span className={`w-2 h-2 rounded-full ${targetApp === "delivery" ? "bg-emerald-500" : "bg-transparent"}`} />
+                        <Bike className="w-4 h-4 text-success" />
+                        <span className={`w-2 h-2 rounded-full ${targetApp === "delivery" ? "bg-success" : "bg-transparent"}`} />
                       </div>
                       <div>
                         <p className="font-bold text-xs text-foreground">تطبيق الكابتن</p>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">سائقي التوصيل</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">سائقي التوصيل</p>
                       </div>
                     </button>
                   </div>
@@ -389,7 +389,7 @@ export const NotificationsDashboardTab: React.FC = () => {
                     required
                     className="text-xs"
                   />
-                  <div className="flex justify-end text-[10px] text-muted-foreground">
+                  <div className="flex justify-end text-xs text-muted-foreground">
                     <span className={`font-mono ${title.length > TITLE_MAX ? "text-destructive" : ""}`}>
                       {title.length}/{TITLE_MAX}
                     </span>
@@ -410,7 +410,7 @@ export const NotificationsDashboardTab: React.FC = () => {
                     rows={3}
                     className="text-xs resize-none"
                   />
-                  <div className="flex justify-between items-center text-[10px] text-muted-foreground">
+                  <div className="flex justify-between items-center text-xs text-muted-foreground">
                     <span>يُنصح بأن تكون الرسالة مختصرة ومباشرة</span>
                     <span className={`font-mono ${description.length > BODY_MAX ? "text-destructive" : ""}`}>
                       {description.length}/{BODY_MAX}
@@ -420,7 +420,7 @@ export const NotificationsDashboardTab: React.FC = () => {
 
                 {/* Quick Presets */}
                 <div className="space-y-1.5 pt-1">
-                  <span className="text-[11px] text-muted-foreground font-semibold">قوالب ونصوص جاهزة سريعة:</span>
+                  <span className="text-xs text-muted-foreground font-semibold">قوالب ونصوص جاهزة سريعة:</span>
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
@@ -429,7 +429,7 @@ export const NotificationsDashboardTab: React.FC = () => {
                         setDescription("اطلب وجبتك المفضلة من أرقى المطاعم واستمتع بتوصيل مجاني فوري.");
                         setTargetApp("client");
                       }}
-                      className="px-2.5 py-1 rounded-lg border bg-muted/40 hover:bg-muted text-[11px] text-foreground transition-colors"
+                      className="px-2.5 py-1 rounded-lg border bg-muted/40 hover:bg-muted text-xs text-foreground transition-colors"
                     >
                       توصيل مجاني (للزبائن)
                     </button>
@@ -440,7 +440,7 @@ export const NotificationsDashboardTab: React.FC = () => {
                         setDescription("عدد الطلبات مرتفع الآن، افتح التطبيق واستقبل الطلبات لتحقيق أعلى دخل.");
                         setTargetApp("delivery");
                       }}
-                      className="px-2.5 py-1 rounded-lg border bg-muted/40 hover:bg-muted text-[11px] text-foreground transition-colors"
+                      className="px-2.5 py-1 rounded-lg border bg-muted/40 hover:bg-muted text-xs text-foreground transition-colors"
                     >
                       مكافأة كباتن (للتوصيل)
                     </button>
@@ -451,7 +451,7 @@ export const NotificationsDashboardTab: React.FC = () => {
                         setDescription("يرجى التأكد من تشغيل التابلت واستعداد المطبخ لاستقبال طلبات العشاء.");
                         setTargetApp("restaurant");
                       }}
-                      className="px-2.5 py-1 rounded-lg border bg-muted/40 hover:bg-muted text-[11px] text-foreground transition-colors"
+                      className="px-2.5 py-1 rounded-lg border bg-muted/40 hover:bg-muted text-xs text-foreground transition-colors"
                     >
                       تنبيه للمطاعم
                     </button>
@@ -463,7 +463,7 @@ export const NotificationsDashboardTab: React.FC = () => {
                   <Button
                     type="submit"
                     disabled={isSending || !canSend || !isFormValid}
-                    className="w-full text-xs gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 shadow-sm"
+                    className="w-full text-xs gap-2 font-medium py-2.5"
                   >
                     {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                     <span>
@@ -489,7 +489,7 @@ export const NotificationsDashboardTab: React.FC = () => {
       />
 
       {/* Bottom Section: Campaigns History */}
-      <Card className="border shadow-xs">
+      <Card className="border">
         <CardHeader className="pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <CardTitle className="text-sm font-bold flex items-center gap-2">
@@ -560,7 +560,7 @@ export const NotificationsDashboardTab: React.FC = () => {
               {filteredHistory.map((item) => (
                 <div
                   key={item.id}
-                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-muted/30 px-2 rounded-xl transition-colors"
+                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-muted/30 px-2 rounded-lg transition-colors"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -571,14 +571,14 @@ export const NotificationsDashboardTab: React.FC = () => {
                     <p className="text-muted-foreground text-xs leading-relaxed max-w-2xl">
                       {item.body}
                     </p>
-                    <p className="text-[10px] text-muted-foreground font-mono">
+                    <p className="text-xs text-muted-foreground font-mono">
                       المستخدمون: {item.target_users ?? 0} · أُرسل: {item.sent_count ?? 0} /{" "}
                       {item.target_devices ?? 0} جهاز · فشل: {item.failed_count ?? 0}
                     </p>
                   </div>
 
                   <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0">
-                    <div className="text-start sm:text-end text-[11px] text-muted-foreground font-mono">
+                    <div className="text-start sm:text-end text-xs text-muted-foreground font-mono">
                       <p>{formatDate(item.created_at)}</p>
                       <p>{formatTime(item.created_at)}</p>
                     </div>

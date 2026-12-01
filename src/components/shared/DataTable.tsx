@@ -157,7 +157,7 @@ export function DataTable<TData, TValue>({
                   setGlobalFilter(e.target.value);
                 }
               }}
-              className="ps-9 pe-3 h-9 text-xs rounded-lg bg-white dark:bg-card border-border"
+              className="ps-9 pe-3 h-9 text-xs rounded-lg border-border"
             />
           </div>
         )}

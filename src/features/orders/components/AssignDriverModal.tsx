@@ -124,14 +124,14 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
         </DialogHeader>
 
         {/* Current State Notice */}
-        <div className="p-3 rounded-xl border border-primary/20 bg-primary/5 text-xs flex items-center justify-between">
+        <div className="p-3 rounded-lg border border-primary/20 bg-primary/5 text-xs flex items-center justify-between">
           <span className="font-semibold text-primary">الكابتن الحالي:</span>
           {order.driver ? (
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+            <span className="font-semibold text-success">
               {order.driver.full_name}
             </span>
           ) : (
-            <span className="font-semibold text-amber-600 dark:text-amber-400">
+            <span className="font-semibold text-warning">
               لا يوجد كابتن معيَّن
             </span>
           )}
@@ -139,12 +139,12 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
 
         {/* Action: release current driver and re-offer to the next one */}
         {canRelease && (
-          <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border bg-card">
+          <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-border bg-card">
             <div className="text-xs">
               <div className="font-semibold text-foreground">
                 إلغاء تعيين الكابتن وعرض الطلب على التالي
               </div>
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 قد يُلغى الطلب (لا كابتن) إن لم يبقَ كابتن متاح.
               </div>
             </div>
@@ -166,7 +166,7 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
             <Label className="text-xs font-semibold">
               {isReplacing ? "استبدال الكابتن:" : "تعيين كابتن محدد للطلب:"}
             </Label>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               يمكنك تعيين كابتن غير متصل (بعد التواصل معه). الكابتن المشغول بطلب آخر سيُرفض.
             </p>
             <div className="space-y-2 max-h-52 overflow-y-auto pe-1">
@@ -176,14 +176,14 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
                   <span>جارٍ تحميل الكباتن...</span>
                 </div>
               ) : isDriversError ? (
-                <div className="p-4 text-center text-xs text-muted-foreground border border-dashed rounded-xl space-y-2">
+                <div className="p-4 text-center text-xs text-muted-foreground border border-dashed rounded-lg space-y-2">
                   <div>تعذّر تحميل قائمة الكباتن</div>
                   <Button type="button" variant="outline" size="sm" onClick={() => refetchDrivers()}>
                     إعادة المحاولة
                   </Button>
                 </div>
               ) : drivers.length === 0 ? (
-                <div className="p-4 text-center text-xs text-muted-foreground border border-dashed rounded-xl">
+                <div className="p-4 text-center text-xs text-muted-foreground border border-dashed rounded-lg">
                   لا يوجد كباتن مسجّلون بعد
                 </div>
               ) : (
@@ -192,7 +192,7 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
                   return (
                     <label
                       key={driver.id}
-                      className={`flex items-center justify-between p-3 border rounded-xl cursor-pointer transition-colors ${
+                      className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer transition-colors ${
                         isSelected
                           ? "border-primary bg-primary/5 ring-1 ring-primary"
                           : "border-border hover:bg-muted/40"
@@ -211,7 +211,7 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
                           <div className="font-medium text-sm flex items-center gap-1.5">
                             <span
                               className={`w-2 h-2 rounded-full ${
-                                driver.is_online ? "bg-emerald-500" : "bg-muted-foreground/40"
+                                driver.is_online ? "bg-success" : "bg-muted-foreground/40"
                               }`}
                               title={driver.is_online ? "متصل" : "غير متصل"}
                             />
@@ -245,7 +245,7 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
               placeholder="مثال: تم الاتصال بالكابتن وهو بجانب المطعم..."
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="h-8 text-xs bg-white dark:bg-card border-border"
+              className="h-8 text-xs border-border"
             />
           </div>
 
@@ -269,7 +269,7 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
               type="submit"
               size="sm"
               disabled={isLoading || !selectedDriverId}
-              className="shadow-xs"
+              className=""
             >
               {isLoading ? "جارِ التحديث..." : isReplacing ? "تأكيد استبدال الكابتن" : "تأكيد تعيين الكابتن"}
             </Button>

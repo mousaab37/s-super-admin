@@ -160,7 +160,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
         return;
       }
 
-      toast.success(`تمت إضافة قسم "${newCategoryName}" لقائمة الطعام في Supabase.`);
+      toast.success(`تمت إضافة قسم "${newCategoryName}" لقائمة الطعام.`);
       setNewCategoryName("");
       loadMenuData();
     } catch (err: any) {
@@ -259,7 +259,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
           toast.error(`فشل تحديث الصنف: ${error.message}`);
           return;
         }
-        toast.success(`تم تحديث الصنف "${itemName}" بنجاح في Supabase.`);
+        toast.success(`تم تحديث الصنف "${itemName}" بنجاح.`);
       } else {
         const { error } = await supabase.from("menu_items").insert({
           restaurant_id: restaurant.id,
@@ -341,7 +341,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                 <span>إدارة قائمة طعام: {restaurant.restaurantName}</span>
               </DialogTitle>
               <DialogDescription className="text-xs mt-1">
-                التحكم المباشر في أصناف وأقسام المنيو المرتبطة بـ Supabase (menu_items & menu_categories)
+                التحكم المباشر في أصناف وأقسام المنيو
               </DialogDescription>
             </div>
             <Button
@@ -406,9 +406,9 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
             </div>
 
             {filteredItems.length === 0 ? (
-              <div className="py-12 text-center text-xs text-muted-foreground border border-dashed rounded-xl space-y-2">
+              <div className="py-12 text-center text-xs text-muted-foreground border border-dashed rounded-lg space-y-2">
                 <UtensilsCrossed className="w-8 h-8 text-muted-foreground/40 mx-auto" />
-                <p>لا توجد أصناف مسجلة في هذا القسم حتى الآن في Supabase.</p>
+                <p>لا توجد أصناف مسجلة في هذا القسم حتى الآن.</p>
                 <Button size="sm" variant="outline" onClick={handleOpenAddItem} className="text-xs">
                   + إضافة أول صنف
                 </Button>
@@ -420,7 +420,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                   return (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border bg-card hover:bg-muted/30 transition-colors"
+                      className="flex items-center justify-between gap-3 p-3 rounded-lg border border-border bg-card hover:bg-muted/30 transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <img
@@ -436,7 +436,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                             {item.name}
                           </p>
                           {cat && (
-                            <Badge variant="outline" className="text-[10px] py-0 px-1.5 mt-0.5">
+                            <Badge variant="outline" className="text-xs py-0 px-1.5 mt-0.5">
                               {cat.name}
                             </Badge>
                           )}
@@ -452,7 +452,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                           size="iconSm"
                           onClick={() => handleToggleAvailable(item)}
                           title={item.isAvailable ? "تعطيل الصنف" : "إتاحة الصنف"}
-                          className={item.isAvailable ? "text-emerald-600" : "text-muted-foreground"}
+                          className={item.isAvailable ? "text-success" : "text-muted-foreground"}
                         >
                           <Power className="w-3.5 h-3.5" />
                         </Button>
@@ -496,7 +496,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
               </Button>
             </form>
 
-            <div className="divide-y border rounded-xl overflow-hidden">
+            <div className="divide-y border rounded-lg overflow-hidden">
               {menuCategories.length === 0 ? (
                 <div className="py-8 text-center text-xs text-muted-foreground">
                   لا توجد أقسام مسجلة لهذا المطعم حتى الآن.
@@ -512,7 +512,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                       <div className="flex items-center gap-2">
                         <Layers className="w-4 h-4 text-muted-foreground" />
                         <span className="font-semibold text-foreground">{c.name}</span>
-                        <Badge variant="secondary" className="text-[10px] py-0 px-1.5">
+                        <Badge variant="secondary" className="text-xs py-0 px-1.5">
                           {count} أصناف
                         </Badge>
                       </div>
@@ -541,7 +541,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                 {editingItem ? "تعديل الصنف" : "إضافة صنف جديد لقائمة الطعام"}
               </DialogTitle>
               <DialogDescription className="text-xs">
-                سيتم حفظ هذا الصنف مباشرة في جدول menu_items على Supabase.
+                سيتم حفظ هذا الصنف مباشرة في جدول menu_items.
               </DialogDescription>
             </DialogHeader>
 
@@ -623,7 +623,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                   id="item-avail"
                   checked={itemIsAvailable}
                   onChange={(e) => setItemIsAvailable(e.target.checked)}
-                  className="rounded border-gray-300 text-primary focus:ring-primary h-4 w-4"
+                  className="rounded border-border text-primary focus:ring-primary h-4 w-4"
                 />
                 <Label htmlFor="item-avail" className="text-xs cursor-pointer">
                   الصنف متاح للطلب الآن
@@ -642,7 +642,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                   إلغاء
                 </Button>
                 <Button type="submit" size="sm" disabled={isSavingItem} className="text-xs">
-                  {isSavingItem ? "جارٍ الحفظ في Supabase..." : editingItem ? "حفظ التعديلات" : "إضافة الصنف"}
+                  {isSavingItem ? "جارٍ الحفظ..." : editingItem ? "حفظ التعديلات" : "إضافة الصنف"}
                 </Button>
               </div>
             </form>

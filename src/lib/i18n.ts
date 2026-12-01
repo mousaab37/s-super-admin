@@ -20,7 +20,7 @@ export const resources = {
         commissions: "نسبة العمولة",
         approvals: "طلبات الاعتماد (KYC)",
         drivers: "كباتن التوصيل",
-        liveMap: "الخريطة المباشرة (Live GPS)",
+        liveMap: "الخريطة المباشرة",
         offers: "العروض الإعلانية",
         notifications: "إرسال الإشعارات",
         customers: "إدارة العملاء",

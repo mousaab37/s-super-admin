@@ -54,11 +54,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
   return (
     <AlertDialog open={isDialogOpen} onOpenChange={handleOpenChange}>
-      <AlertDialogContent className="max-w-md rounded-2xl">
+      <AlertDialogContent className="max-w-md rounded-lg">
         <AlertDialogHeader className="gap-3">
           <div
             className={cn(
-              "flex h-12 w-12 items-center justify-center rounded-xl shrink-0",
+              "flex h-12 w-12 items-center justify-center rounded-lg shrink-0",
               variant === "destructive"
                 ? "bg-destructive/15 text-destructive"
                 : "bg-primary/15 text-primary"

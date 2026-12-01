@@ -206,7 +206,6 @@ export const FinancePage: React.FC = () => {
         {/* Top Header */}
         <PageHeader
           title="إحصائيات المالية العامة للمنصة"
-          subtitle="نظرة استراتيجية شاملة على مبيعات المنصة الإجمالية، أرباح العمولات، تدفقات التحصيل النقدي، وحالة تسويات الشركاء والكباتن."
           actions={
             <Button
               variant="outline"
@@ -223,7 +222,7 @@ export const FinancePage: React.FC = () => {
         {/* Macro KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <MetricCard
-            title="إجمالي مبيعات المنصة (GMV)"
+            title="إجمالي مبيعات المنصة"
             value={formatCurrency(totalPlatformGmv)}
             icon={DollarSign}
           />
@@ -245,7 +244,7 @@ export const FinancePage: React.FC = () => {
         </div>
 
         {/* Financial Distribution & Liquidity Bar */}
-        <Card className="border shadow-xs p-5 bg-card">
+        <Card className="border p-5 bg-card">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-3 border-b border-border">
             <div className="flex items-center gap-2">
               <div className="p-2 rounded-lg bg-primary/10 text-primary">
@@ -262,17 +261,17 @@ export const FinancePage: React.FC = () => {
             </div>
             <div className="flex items-center gap-3 text-xs font-mono">
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                <span className="w-2.5 h-2.5 rounded-full bg-success" />
                 <span className="text-muted-foreground">حصة المنصة: </span>
                 <strong className="text-foreground">{formatCurrency(totalPlatformCommissions)}</strong>
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+                <span className="w-2.5 h-2.5 rounded-full bg-info" />
                 <span className="text-muted-foreground">مستحقات المطاعم: </span>
                 <strong className="text-foreground">{formatCurrency(totalVendorPayouts)}</strong>
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+                <span className="w-2.5 h-2.5 rounded-full bg-warning" />
                 <span className="text-muted-foreground">كاش الخزينة: </span>
                 <strong className="text-foreground">{formatCurrency(totalSettledTreasuryCash)}</strong>
               </span>
@@ -283,21 +282,21 @@ export const FinancePage: React.FC = () => {
           <div className="mt-4 space-y-2">
             <div className="h-3 w-full bg-muted rounded-full overflow-hidden flex">
               <div
-                className="h-full bg-emerald-500"
+                className="h-full bg-success"
                 style={{
                   width: `${Math.round((totalPlatformCommissions / totalPlatformGmv) * 100)}%`,
                 }}
                 title="حصة المنصة"
               />
               <div
-                className="h-full bg-blue-500"
+                className="h-full bg-info"
                 style={{
                   width: `${Math.round((totalVendorPayouts / totalPlatformGmv) * 100)}%`,
                 }}
                 title="مستحقات المطاعم"
               />
             </div>
-            <div className="flex justify-between items-center text-[11px] text-muted-foreground font-mono">
+            <div className="flex justify-between items-center text-xs text-muted-foreground font-mono">
               <span>نسبة عمولة المنصة: <strong>{platformMarginPercentage}%</strong></span>
               <span>نسبة إنجاز التسويات: <strong>{settlementFulfillmentRate}% مكتملة</strong></span>
               <span>صافي السيولة النقدية: <strong>{formatCurrency(totalSettledTreasuryCash)}</strong></span>
@@ -308,7 +307,7 @@ export const FinancePage: React.FC = () => {
         {/* Detailed Financial Breakdown & Top Performers */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Top 5 Platform Commission Generating Restaurants */}
-          <Card className="lg:col-span-2 border shadow-xs">
+          <Card className="lg:col-span-2 border">
             <CardHeader className="pb-3 border-b border-border">
               <div>
                 <CardTitle className="text-sm font-bold flex items-center gap-2">
@@ -322,15 +321,15 @@ export const FinancePage: React.FC = () => {
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-start">
-                  <thead className="bg-muted/40 border-b text-muted-foreground">
+                <table className="w-full text-sm text-start">
+                  <thead className="text-xs bg-muted/40 border-b text-muted-foreground">
                     <tr>
                       <th className="py-2.5 px-4 text-start font-medium">#</th>
                       <th className="py-2.5 px-4 text-start font-medium">المطعم</th>
-                      <th className="py-2.5 px-4 text-start font-medium">إجمالي المبيعات (GMV)</th>
+                      <th className="py-2.5 px-4 text-start font-medium">إجمالي المبيعات</th>
                       <th className="py-2.5 px-4 text-start font-medium">نسبة العمولة</th>
-                      <th className="py-2.5 px-4 text-start font-medium text-emerald-600 dark:text-emerald-400">
-                        حصة المنصة المحققة ★
+                      <th className="py-2.5 px-4 text-start font-medium text-success">
+                        حصة المنصة المحققة
                       </th>
                       <th className="py-2.5 px-4 text-end font-medium">حالة التسوية</th>
                     </tr>
@@ -343,7 +342,7 @@ export const FinancePage: React.FC = () => {
                         </td>
                         <td className="py-3 px-4">
                           <p className="font-semibold text-foreground">{rst.restaurantName}</p>
-                          <span className="text-[11px] text-muted-foreground font-mono">
+                          <span className="text-xs text-muted-foreground font-mono">
                             {rst.ordersCount} طلبات
                           </span>
                         </td>
@@ -353,19 +352,13 @@ export const FinancePage: React.FC = () => {
                         <td className="py-3 px-4 font-mono text-primary font-medium">
                           {rst.commissionRate}%
                         </td>
-                        <td className="py-3 px-4 font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                        <td className="py-3 px-4 font-mono font-bold text-success">
                           {formatCurrency(rst.platformCommission)}
                         </td>
                         <td className="py-3 px-4 text-end">
-                          <span
-                            className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border ${
-                              rst.settlementStatus === "settled"
-                                ? "border-emerald-500/30 text-emerald-600 bg-emerald-500/5"
-                                : "border-amber-500/30 text-amber-600 bg-amber-500/5"
-                            }`}
-                          >
+                          <Badge variant={rst.settlementStatus === "settled" ? "success" : "warning"}>
                             {rst.settlementStatus === "settled" ? "مؤرشفة" : "معلقة للتسوية"}
-                          </span>
+                          </Badge>
                         </td>
                       </tr>
                     ))}
@@ -376,10 +369,10 @@ export const FinancePage: React.FC = () => {
           </Card>
 
           {/* Recent Financial Operations Feed */}
-          <Card className="border shadow-xs">
+          <Card className="border">
             <CardHeader className="pb-3 border-b border-border">
               <CardTitle className="text-sm font-bold flex items-center gap-2">
-                <Receipt className="w-4 h-4 text-emerald-600" />
+                <Receipt className="w-4 h-4 text-success" />
                 <span>أحدث التسويات والتوريدات المؤرشفة</span>
               </CardTitle>
               <CardDescription className="text-xs mt-0.5">
@@ -395,14 +388,14 @@ export const FinancePage: React.FC = () => {
                 recentActivities.map((act) => (
                   <div
                     key={act.id}
-                    className="p-2.5 rounded-xl border border-border bg-card hover:bg-muted/30 transition-colors flex items-center justify-between gap-3 text-xs"
+                    className="p-2.5 rounded-lg border border-border bg-card hover:bg-muted/30 transition-colors flex items-center justify-between gap-3 text-xs"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div
                         className={`p-2 rounded-lg shrink-0 ${
                           act.type === "restaurant"
                             ? "bg-primary/10 text-primary"
-                            : "bg-amber-500/10 text-amber-600"
+                            : "bg-warning/10 text-warning"
                         }`}
                       >
                         {act.type === "restaurant" ? (
@@ -413,7 +406,7 @@ export const FinancePage: React.FC = () => {
                       </div>
                       <div className="min-w-0">
                         <p className="font-semibold text-foreground truncate">{act.title}</p>
-                        <p className="text-[10px] text-muted-foreground font-mono truncate">
+                        <p className="text-xs text-muted-foreground font-mono truncate">
                           {act.subtitle}
                         </p>
                       </div>
@@ -422,7 +415,7 @@ export const FinancePage: React.FC = () => {
                       <span className="font-mono font-bold text-foreground">
                         {formatCurrency(act.amount)}
                       </span>
-                      <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
+                      <p className="text-xs text-success font-medium">
                         {act.status}
                       </p>
                     </div>

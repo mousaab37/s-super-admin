@@ -4,6 +4,7 @@ import { Star, Store } from "lucide-react";
 import { formatCurrency } from "../../../lib/utils";
 import { restaurantsSupabaseApi } from "../../restaurants/api/restaurantsSupabaseApi";
 import type { Restaurant } from "../../../types";
+import { Badge } from "../../../components/ui/badge";
 
 export const TopRestaurantsWidget: React.FC = () => {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
@@ -17,12 +18,12 @@ export const TopRestaurantsWidget: React.FC = () => {
   }, []);
 
   return (
-    <Card className="border shadow-xs">
+    <Card className="border">
       <CardHeader className="pb-3">
         <div>
           <CardTitle className="text-base font-semibold">المطاعم والشركاء التجاريين</CardTitle>
           <CardDescription className="text-xs text-muted-foreground mt-0.5">
-            قائمة الشركاء التجاريين الحقيقيين المسجلين في Supabase
+            قائمة الشركاء التجاريين الحقيقيين المسجلين
           </CardDescription>
         </div>
       </CardHeader>
@@ -30,13 +31,13 @@ export const TopRestaurantsWidget: React.FC = () => {
       <CardContent>
         {isLoading ? (
           <div className="py-8 text-center text-xs text-muted-foreground animate-pulse">
-            جارٍ تحميل المطاعم من Supabase...
+            جارٍ تحميل المطاعم...
           </div>
         ) : restaurants.length === 0 ? (
           <div className="py-10 text-center text-xs text-muted-foreground space-y-2">
             <Store className="w-8 h-8 text-muted-foreground/40 mx-auto" />
-            <p>لا توجد مطاعم مسجلة حتى الآن في قاعدة بيانات Supabase.</p>
-            <p className="text-[11px] text-muted-foreground">
+            <p>لا توجد مطاعم مسجلة حتى الآن.</p>
+            <p className="text-xs text-muted-foreground">
               يمكن إدارة وإضافة المطاعم من القائمة الجانبية.
             </p>
           </div>
@@ -63,8 +64,8 @@ export const TopRestaurantsWidget: React.FC = () => {
                     <div className="flex items-center gap-2 text-muted-foreground mt-0.5">
                       <span>{rst.categoryName || "تصنيف عام"}</span>
                       <span aria-hidden="true">·</span>
-                      <span className="flex items-center gap-1 font-mono text-amber-600 dark:text-amber-400">
-                        <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                      <span className="flex items-center gap-1 font-mono text-warning">
+                        <Star className="w-3 h-3 fill-warning text-warning" />
                         {Number(rst.rating || 5.0).toFixed(1)}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -74,15 +75,9 @@ export const TopRestaurantsWidget: React.FC = () => {
                 </div>
 
                 <div className="text-end shrink-0">
-                  <span
-                    className={`inline-block text-[11px] px-2 py-0.5 rounded-full font-medium ${
-                      rst.isOpen
-                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
+                  <Badge variant={rst.isOpen ? "success" : "secondary"}>
                     {rst.isOpen ? "مفتوح للطلب" : "مغلق"}
-                  </span>
+                  </Badge>
                 </div>
               </div>
             ))}

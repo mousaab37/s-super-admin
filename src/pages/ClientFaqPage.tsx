@@ -38,6 +38,7 @@ import {
 } from "../components/ui/select";
 import { formatDate } from "../lib/utils";
 import { toast } from "sonner";
+import { Badge } from "../components/ui/badge";
 
 export type FaqCategory = "orders" | "payment" | "coupons" | "account";
 
@@ -264,8 +265,7 @@ export const ClientFaqPage: React.FC = () => {
     <div className="space-y-6">
       {/* Header */}
       <PageHeader
-        title="الأسئلة الشائعة لتطبيق العملاء (Client App FAQ)"
-        subtitle="إضافة وتعديل وترتيب الأسئلة والأجوبة التي تظهر للزبائن داخل شاشة المساعدة والأسئلة الشائعة في تطبيق العملاء."
+        title="الأسئلة الشائعة لتطبيق العملاء"
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -280,7 +280,7 @@ export const ClientFaqPage: React.FC = () => {
               <Smartphone className="w-4 h-4 text-primary" />
               <span>معاينة التطبيق</span>
             </Button>
-            <Button onClick={handleOpenAdd} size="sm" className="gap-1.5 shadow-xs text-xs">
+            <Button onClick={handleOpenAdd} size="sm" className="gap-1.5 text-xs">
               <Plus className="w-4 h-4" />
               <span>إضافة سؤال جديد</span>
             </Button>
@@ -297,7 +297,7 @@ export const ClientFaqPage: React.FC = () => {
             placeholder="بحث في نص السؤال أو الإجابة..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="ps-9 text-xs bg-white dark:bg-card border-border shadow-2xs"
+            className="ps-9 text-xs border-border"
           />
         </div>
 
@@ -315,15 +315,15 @@ export const ClientFaqPage: React.FC = () => {
       </div>
 
       {/* FAQ Table */}
-      <Card className="border shadow-xs overflow-hidden bg-white dark:bg-card">
+      <Card className="border overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-start">
-            <thead className="bg-muted/40 border-b text-muted-foreground">
+          <table className="w-full text-sm text-start">
+            <thead className="text-xs bg-muted/40 border-b text-muted-foreground">
               <tr>
                 <th className="py-3 px-4 text-center font-medium w-16">الترتيب</th>
                 <th className="py-3 px-4 text-start font-medium">السؤال والإجابة</th>
                 <th className="py-3 px-4 text-start font-medium">التصنيف</th>
-                <th className="py-3 px-4 text-center font-medium">حالة النشر بالتطبيق</th>
+                <th className="py-3 px-4 text-center font-medium">النشر</th>
                 <th className="py-3 px-4 text-start font-medium">آخر تحديث</th>
                 <th className="py-3 px-4 text-end font-medium">الإجراءات</th>
               </tr>
@@ -336,14 +336,12 @@ export const ClientFaqPage: React.FC = () => {
                   </td>
                   <td className="py-3.5 px-4 max-w-md">
                     <p className="font-semibold text-foreground">{item.question}</p>
-                    <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">
+                    <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
                       {item.answer}
                     </p>
                   </td>
                   <td className="py-3.5 px-4">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-muted text-foreground border border-border">
-                      {FAQ_CATEGORY_LABELS[item.category]}
-                    </span>
+                    <Badge variant="outline">{FAQ_CATEGORY_LABELS[item.category]}</Badge>
                   </td>
                   <td className="py-3.5 px-4 text-center">
                     <div className="inline-flex items-center gap-2 justify-center">
@@ -352,9 +350,9 @@ export const ClientFaqPage: React.FC = () => {
                         onCheckedChange={() => handleTogglePublished(item)}
                       />
                       <span
-                        className={`text-[11px] font-medium ${
+                        className={`text-xs font-medium ${
                           item.isPublished
-                            ? "text-emerald-600 dark:text-emerald-400"
+                            ? "text-success"
                             : "text-muted-foreground"
                         }`}
                       >
@@ -362,7 +360,7 @@ export const ClientFaqPage: React.FC = () => {
                       </span>
                     </div>
                   </td>
-                  <td className="py-3.5 px-4 text-muted-foreground font-mono text-[11px] whitespace-nowrap">
+                  <td className="py-3.5 px-4 text-muted-foreground font-mono text-xs whitespace-nowrap">
                     {formatDate(item.updatedAt)}
                   </td>
                   <td className="py-3.5 px-4 text-end">
@@ -390,7 +388,7 @@ export const ClientFaqPage: React.FC = () => {
                         size="iconSm"
                         onClick={() => setDeleteTarget(item)}
                         title="حذف السؤال"
-                        className="h-8 w-8 text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg cursor-pointer"
+                        className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 rounded-lg cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
@@ -413,7 +411,7 @@ export const ClientFaqPage: React.FC = () => {
 
       {/* Add / Edit FAQ Dialog */}
       <Dialog open={isEditorOpen} onOpenChange={setIsEditorOpen}>
-        <DialogContent className="max-w-lg bg-white dark:bg-[#0f172a]">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-base font-bold">
               {editingFaq ? "تعديل السؤال الشائع" : "إضافة سؤال شائع جديد"}
@@ -479,7 +477,7 @@ export const ClientFaqPage: React.FC = () => {
             <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/20">
               <div>
                 <p className="font-semibold text-foreground">نشر في تطبيق العملاء</p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   إتاحة السؤال للزبائن فوراً في شاشة المساعدة
                 </p>
               </div>
@@ -505,7 +503,7 @@ export const ClientFaqPage: React.FC = () => {
 
       {/* Single FAQ View Dialog */}
       <Dialog open={Boolean(viewingFaq)} onOpenChange={(o) => !o && setViewingFaq(null)}>
-        <DialogContent className="max-w-md bg-white dark:bg-[#0f172a]">
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold">{viewingFaq?.question}</DialogTitle>
             <DialogDescription className="text-xs">
@@ -514,10 +512,10 @@ export const ClientFaqPage: React.FC = () => {
           </DialogHeader>
           {viewingFaq && (
             <div className="space-y-3 text-xs">
-              <div className="p-4 rounded-xl bg-muted/40 border border-border leading-relaxed text-foreground">
+              <div className="p-4 rounded-lg bg-muted/40 border border-border leading-relaxed text-foreground">
                 {viewingFaq.answer}
               </div>
-              <div className="flex items-center justify-between text-muted-foreground text-[11px]">
+              <div className="flex items-center justify-between text-muted-foreground text-xs">
                 <span>الترتيب: #{viewingFaq.displayOrder}</span>
                 <span>{viewingFaq.isPublished ? "منشور بالتطبيق" : "مسودة مخفية"}</span>
               </div>
@@ -528,7 +526,7 @@ export const ClientFaqPage: React.FC = () => {
 
       {/* Mobile Client App Live Preview Dialog */}
       <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
-        <DialogContent className="max-w-md bg-white dark:bg-[#0f172a]">
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold flex items-center gap-2">
               <Smartphone className="w-4 h-4 text-primary" />
@@ -539,7 +537,7 @@ export const ClientFaqPage: React.FC = () => {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="rounded-2xl border border-border bg-slate-50 dark:bg-slate-900/50 p-4 space-y-2.5 max-h-[55vh] overflow-y-auto">
+          <div className="rounded-lg border border-border bg-muted p-4 space-y-2.5 max-h-[55vh] overflow-y-auto">
             {publishedFaqs.length === 0 ? (
               <p className="text-center text-xs text-muted-foreground py-8">
                 لا توجد أسئلة منشورة حالياً.
@@ -550,7 +548,7 @@ export const ClientFaqPage: React.FC = () => {
                 return (
                   <div
                     key={faq.id}
-                    className="rounded-xl bg-white dark:bg-card border border-border overflow-hidden shadow-2xs"
+                    className="rounded-lg border border-border overflow-hidden"
                   >
                     <button
                       type="button"
@@ -567,7 +565,7 @@ export const ClientFaqPage: React.FC = () => {
                       />
                     </button>
                     {isOpen && (
-                      <div className="px-3.5 pb-3.5 pt-1 text-[11px] text-muted-foreground leading-relaxed border-t border-border/50">
+                      <div className="px-3.5 pb-3.5 pt-1 text-xs text-muted-foreground leading-relaxed border-t border-border/50">
                         {faq.answer}
                       </div>
                     )}

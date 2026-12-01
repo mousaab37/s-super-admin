@@ -24,9 +24,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 
   return (
     <div
-      className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl border border-dashed border-border bg-card/50 ${className}`}
+      className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-lg border border-dashed border-border bg-card/50 ${className}`}
     >
-      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-muted/80 text-muted-foreground mb-4">
+      <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground mb-4">
         <Icon className="h-8 w-8 stroke-[1.5]" />
       </div>
       <h3 className="text-base sm:text-lg font-semibold text-foreground mb-1.5">
@@ -63,9 +63,9 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
 
   return (
     <div
-      className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl border border-destructive/20 bg-destructive/5 ${className}`}
+      className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-lg border border-destructive/20 bg-destructive/5 ${className}`}
     >
-      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-destructive/15 text-destructive mb-4">
+      <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-destructive/15 text-destructive mb-4">
         <RefreshCw className="h-8 w-8 stroke-[1.5]" />
       </div>
       <h3 className="text-base sm:text-lg font-semibold text-foreground mb-1.5">

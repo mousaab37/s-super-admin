@@ -45,8 +45,8 @@ export const MetricCard: React.FC<MetricCardProps> = ({
               className={cn(
                 "font-medium tabular-nums",
                 trend.isPositive
-                  ? "text-emerald-700 dark:text-emerald-400"
-                  : "text-rose-700 dark:text-rose-400"
+                  ? "text-success"
+                  : "text-destructive"
               )}
             >
               {trend.value}

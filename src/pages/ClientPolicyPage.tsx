@@ -29,6 +29,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
 import { formatDate } from "../lib/utils";
 import { useAuthStore } from "../store/authStore";
 import { toast } from "sonner";
+import { Badge } from "../components/ui/badge";
 
 export type PolicyDocType = "privacy" | "terms" | "refund";
 
@@ -258,8 +259,7 @@ export const ClientPolicyPage: React.FC = () => {
     <div className="space-y-6">
       {/* Page Header */}
       <PageHeader
-        title="إدارة سياسة تطبيق العملاء (Client App Policy)"
-        subtitle="تعديل وتحديث صفحات سياسة الخصوصية، الشروط والأحكام، وسياسة الاسترجاع التي تظهر للعملاء داخل التطبيق."
+        title="إدارة سياسة تطبيق العملاء"
         actions={
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground font-mono hidden sm:inline">
@@ -268,7 +268,7 @@ export const ClientPolicyPage: React.FC = () => {
             <Button
               onClick={() => handleSaveAndPublish()}
               size="sm"
-              className="gap-1.5 shadow-xs text-xs"
+              className="gap-1.5 text-xs"
             >
               <Save className="w-4 h-4" />
               <span>حفظ ونشر على التطبيق</span>
@@ -280,7 +280,7 @@ export const ClientPolicyPage: React.FC = () => {
       {/* Document Selector + Editor/Preview Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         {/* Document Selector */}
-        <div className="inline-flex items-center gap-1 p-1 rounded-xl border border-border bg-muted/30 w-fit">
+        <div className="inline-flex items-center gap-1 p-1 rounded-lg border border-border bg-muted/30 w-fit">
           {(Object.keys(POLICY_TAB_LABELS) as PolicyDocType[]).map((docType) => {
             const isSelected = selectedDocType === docType;
             return (
@@ -290,7 +290,7 @@ export const ClientPolicyPage: React.FC = () => {
                 onClick={() => handleSelectPolicyType(docType)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                   isSelected
-                    ? "bg-orange-500 text-white font-semibold shadow-xs"
+                    ? "bg-primary text-white font-semibold"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                 }`}
               >
@@ -318,7 +318,7 @@ export const ClientPolicyPage: React.FC = () => {
       {viewMode === "editor" ? (
         <form onSubmit={handleSaveAndPublish} className="space-y-6">
           {/* Document Header Card */}
-          <Card className="border shadow-xs bg-white dark:bg-card">
+          <Card className="border">
             <CardHeader className="pb-3 border-b border-border/60">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -332,9 +332,9 @@ export const ClientPolicyPage: React.FC = () => {
                     </CardDescription>
                   </div>
                 </div>
-                <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800">
+                <Badge variant="success" className="font-mono">
                   {draftDoc.version} · {activeSectionsCount} بنود منشورة
-                </span>
+                </Badge>
               </div>
             </CardHeader>
 
@@ -404,14 +404,14 @@ export const ClientPolicyPage: React.FC = () => {
             {draftDoc.sections.map((section, idx) => (
               <Card
                 key={section.id}
-                className={`border shadow-xs transition-opacity bg-white dark:bg-card ${
+                className={`border transition-opacity ${
                   section.isActive ? "" : "opacity-65"
                 }`}
               >
                 <CardContent className="p-4 sm:p-5 space-y-3 text-xs">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border/50">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-[11px] px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                      <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground">
                         بند #{idx + 1}
                       </span>
                       <div className="flex items-center gap-1">
@@ -448,7 +448,7 @@ export const ClientPolicyPage: React.FC = () => {
                             handleUpdateSection(section.id, { isActive: checked })
                           }
                         />
-                        <span className="text-[11px] font-medium text-muted-foreground">
+                        <span className="text-xs font-medium text-muted-foreground">
                           {section.isActive ? "ظاهر بالتطبيق" : "مخفي"}
                         </span>
                       </div>
@@ -458,7 +458,7 @@ export const ClientPolicyPage: React.FC = () => {
                         size="iconSm"
                         onClick={() => setDeleteSectionId(section.id)}
                         title="حذف البند"
-                        className="h-7 w-7 text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                        className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </Button>
@@ -519,13 +519,13 @@ export const ClientPolicyPage: React.FC = () => {
       ) : (
         /* Live Client App Preview */
         <div className="flex justify-center py-2">
-          <Card className="w-full max-w-md border-2 border-border shadow-xl rounded-3xl overflow-hidden bg-white dark:bg-card">
-            <div className="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+          <Card className="w-full max-w-md border border-border rounded-lg overflow-hidden">
+            <div className="bg-muted text-foreground px-5 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-orange-400" />
+                <ShieldCheck className="w-4 h-4 text-primary" />
                 <span className="text-xs font-bold">معاينة تطبيق العملاء - سمبس</span>
               </div>
-              <span className="text-[10px] font-mono bg-white/10 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-mono bg-foreground/10 px-2 py-0.5 rounded-md">
                 {draftDoc.version}
               </span>
             </div>
@@ -535,10 +535,10 @@ export const ClientPolicyPage: React.FC = () => {
                 <h2 className="text-base font-bold text-foreground">
                   {draftDoc.title}
                 </h2>
-                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   {draftDoc.subtitle}
                 </p>
-                <p className="text-[10px] text-muted-foreground font-mono pt-1">
+                <p className="text-xs text-muted-foreground font-mono pt-1">
                   آخر تحديث: {formatDate(draftDoc.updatedAt)}
                 </p>
               </div>
@@ -551,7 +551,7 @@ export const ClientPolicyPage: React.FC = () => {
                       <h4 className="font-bold text-foreground text-xs">
                         {sec.heading}
                       </h4>
-                      <p className="text-[11px] text-muted-foreground leading-relaxed">
+                      <p className="text-xs text-muted-foreground leading-relaxed">
                         {sec.content}
                       </p>
                     </div>

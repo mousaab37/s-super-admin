@@ -38,12 +38,12 @@ export const TopMenuItemsWidget: React.FC = () => {
   }, []);
 
   return (
-    <Card className="border shadow-xs">
+    <Card className="border">
       <CardHeader className="pb-3">
         <div>
           <CardTitle className="text-base font-semibold">الأصناف وقوائم الطعام</CardTitle>
           <CardDescription className="text-xs text-muted-foreground mt-0.5">
-            الوجبات والأصناف المسجلة في Supabase (menu_items)
+            الوجبات والأصناف المسجلة (menu_items)
           </CardDescription>
         </div>
       </CardHeader>
@@ -51,13 +51,13 @@ export const TopMenuItemsWidget: React.FC = () => {
       <CardContent>
         {isLoading ? (
           <div className="py-8 text-center text-xs text-muted-foreground animate-pulse">
-            جارٍ تحميل الأصناف من Supabase...
+            جارٍ تحميل الأصناف...
           </div>
         ) : items.length === 0 ? (
           <div className="py-10 text-center text-xs text-muted-foreground space-y-2">
             <UtensilsCrossed className="w-8 h-8 text-muted-foreground/40 mx-auto" />
-            <p>لا توجد أصناف أو وجبات طعام مسجلة حتى الآن في Supabase.</p>
-            <p className="text-[11px] text-muted-foreground">
+            <p>لا توجد أصناف أو وجبات طعام مسجلة حتى الآن.</p>
+            <p className="text-xs text-muted-foreground">
               يمكنك إضافة الأصناف وقوائم الطعام عبر إدارة المطاعم.
             </p>
           </div>

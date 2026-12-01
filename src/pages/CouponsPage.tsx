@@ -237,7 +237,7 @@ export const CouponsPage: React.FC = () => {
           return;
         }
 
-        toast.success(`تم تحديث الكوبون "${cleanCode}" بنجاح في Supabase`);
+        toast.success(`تم تحديث الكوبون "${cleanCode}" بنجاح`);
       } else {
         const res = await promotionsApi.createCoupon({
           restaurantId: formRestaurantId,
@@ -272,7 +272,7 @@ export const CouponsPage: React.FC = () => {
           return;
         }
 
-        toast.success(`تم نشر الكوبون "${cleanCode}" بنجاح في Supabase`);
+        toast.success(`تم نشر الكوبون "${cleanCode}" بنجاح`);
       }
 
       setIsDialogOpen(false);
@@ -309,7 +309,7 @@ export const CouponsPage: React.FC = () => {
         toast.error(`فشل حذف الكوبون: ${res.error.message}`);
         return;
       }
-      toast.success(`تم حذف الكوبون "${deleteTarget.code}" من Supabase`);
+      toast.success(`تم حذف الكوبون "${deleteTarget.code}"`);
       setIsDeleteDialogOpen(false);
       loadData();
     } catch (err: any) {
@@ -394,10 +394,7 @@ export const CouponsPage: React.FC = () => {
         return (
           <div className="space-y-1 max-w-[220px]">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <Badge
-                variant="outline"
-                className="font-mono text-xs font-bold px-2 py-0.5 text-primary border-primary/30 bg-primary/5 uppercase flex items-center gap-1"
-              >
+              <Badge variant="default" className="font-mono font-bold flex items-center gap-1">
                 <span>{cp.code}</span>
                 <button
                   type="button"
@@ -411,14 +408,7 @@ export const CouponsPage: React.FC = () => {
                   <Copy className="w-3 h-3" />
                 </button>
               </Badge>
-              <Badge
-                variant="outline"
-                className={`text-[10px] px-1.5 py-0 ${
-                  cp.visibility === "PRIVATE"
-                    ? "border-amber-500/30 text-amber-600 bg-amber-500/5"
-                    : "border-sky-500/30 text-sky-600 bg-sky-500/5"
-                }`}
-              >
+              <Badge variant={cp.visibility === "PRIVATE" ? "warning" : "info"}>
                 {cp.visibility === "PRIVATE" ? "خاص" : "عام"}
               </Badge>
             </div>
@@ -426,7 +416,7 @@ export const CouponsPage: React.FC = () => {
               <p className="font-semibold text-xs text-foreground truncate">{cp.title}</p>
             )}
             {cp.description && !cp.title && (
-              <p className="text-[11px] text-muted-foreground truncate">{cp.description}</p>
+              <p className="text-xs text-muted-foreground truncate">{cp.description}</p>
             )}
           </div>
         );
@@ -443,22 +433,22 @@ export const CouponsPage: React.FC = () => {
           <div className="space-y-0.5">
             <div className="flex items-center gap-1 font-bold text-xs text-foreground">
               {isPct ? (
-                <Percent className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                <Percent className="w-3.5 h-3.5 text-warning shrink-0" />
               ) : (
-                <Coins className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                <Coins className="w-3.5 h-3.5 text-success shrink-0" />
               )}
               <span>{isPct ? `${cp.discountValue}%` : formatCurrency(cp.discountValue)}</span>
             </div>
             {cp.maxDiscountAmount ? (
-              <span className="text-[10px] text-muted-foreground block">
+              <span className="text-xs text-muted-foreground block">
                 سقف: {formatCurrency(cp.maxDiscountAmount)}
               </span>
             ) : cp.minOrderValue > 0 ? (
-              <span className="text-[10px] text-muted-foreground block">
+              <span className="text-xs text-muted-foreground block">
                 أدنى طلب: {formatCurrency(cp.minOrderValue)}
               </span>
             ) : (
-              <span className="text-[10px] text-muted-foreground block">
+              <span className="text-xs text-muted-foreground block">
                 {isPct ? "خصم نسبي" : "خصم نقدي"}
               </span>
             )}
@@ -476,7 +466,7 @@ export const CouponsPage: React.FC = () => {
         return (
           <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
             {isPlatform ? (
-              <Badge variant="outline" className="text-[10px] bg-primary/5 text-primary border-primary/20">
+              <Badge variant="default">
                 كافة مطاعم المنصة
               </Badge>
             ) : (
@@ -498,14 +488,10 @@ export const CouponsPage: React.FC = () => {
         const info = cp.statusInfo;
         return (
           <div className="space-y-1 max-w-[130px]">
-            <Badge
-              variant="outline"
-              className={`text-[10px] font-medium gap-1 px-1.5 py-0.5 border ${info.badgeClass}`}
-            >
-              <span className={`w-1.5 h-1.5 rounded-full ${info.dotColor}`} />
+            <Badge variant={info.badgeVariant}>
               <span>{info.label}</span>
             </Badge>
-            <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <Calendar className="w-3 h-3 shrink-0" />
               <span>{cp.endDate ? formatDamascusDate(cp.endDate) : "دائم / مفتوح"}</span>
             </div>
@@ -544,7 +530,7 @@ export const CouponsPage: React.FC = () => {
               size="iconSm"
               onClick={() => handleToggleActive(cp)}
               title={cp.isActive ? "إيقاف الكوبون مؤقتاً" : "تفعيل الكوبون"}
-              className={cp.isActive ? "text-amber-500 hover:text-amber-600 hover:bg-amber-500/10" : "text-emerald-600 hover:bg-emerald-500/10"}
+              className={cp.isActive ? "text-warning hover:text-warning hover:bg-warning/10" : "text-success hover:bg-success/10"}
             >
               <Power className="w-3.5 h-3.5" />
             </Button>
@@ -570,8 +556,7 @@ export const CouponsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Page Header */}
       <PageHeader
-        title="إدارة الكوبونات (Admin Coupons)"
-        subtitle="إنشاء وإدارة كوبونات المطاعم، تحديد ميزانيات وسقوف الاستخدام، ومتابعة سجلات التوزيع المالي."
+        title="إدارة الكوبونات"
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -579,12 +564,12 @@ export const CouponsPage: React.FC = () => {
               size="sm"
               onClick={loadData}
               disabled={isLoading}
-              className="gap-1.5 shadow-xs text-xs"
+              className="gap-1.5 text-xs"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
               <span>تحديث</span>
             </Button>
-            <Button onClick={handleOpenCreate} size="sm" className="gap-2 shadow-xs">
+            <Button onClick={handleOpenCreate} size="sm" className="gap-2">
               <Plus className="w-4 h-4" />
               <span>إنشاء كوبون لمطعم</span>
             </Button>
@@ -594,10 +579,10 @@ export const CouponsPage: React.FC = () => {
 
       {/* KPI Cards Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="p-3.5 border shadow-xs bg-card">
+        <Card className="p-3.5 border bg-card">
           <div className="flex items-center justify-between text-muted-foreground text-xs">
             <span>الكوبونات النشطة</span>
-            <Tag className="w-4 h-4 text-emerald-500" />
+            <Tag className="w-4 h-4 text-success" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-2xl font-bold font-mono text-foreground">{kpis.activeCount}</span>
@@ -605,46 +590,46 @@ export const CouponsPage: React.FC = () => {
           </div>
         </Card>
 
-        <Card className="p-3.5 border shadow-xs bg-card">
+        <Card className="p-3.5 border bg-card">
           <div className="flex items-center justify-between text-muted-foreground text-xs">
             <span>إجمالي الاستخدامات</span>
-            <CheckCircle2 className="w-4 h-4 text-sky-500" />
+            <CheckCircle2 className="w-4 h-4 text-info" />
           </div>
           <div className="mt-2 text-2xl font-bold font-mono text-foreground">
             {kpis.totalRedemptions}
           </div>
         </Card>
 
-        <Card className="p-3.5 border shadow-xs bg-card">
+        <Card className="p-3.5 border bg-card">
           <div className="flex items-center justify-between text-muted-foreground text-xs">
             <span>الخصومات الممنوحة</span>
-            <Coins className="w-4 h-4 text-emerald-500" />
+            <Coins className="w-4 h-4 text-success" />
           </div>
-          <div className="mt-2 text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
+          <div className="mt-2 text-xl font-bold font-mono text-success">
             {formatCurrency(kpis.totalSpent)}
           </div>
         </Card>
 
-        <Card className="p-3.5 border shadow-xs bg-card">
+        <Card className="p-3.5 border bg-card">
           <div className="flex items-center justify-between text-muted-foreground text-xs">
             <span>الميزانية المتبقية</span>
-            <Clock className="w-4 h-4 text-indigo-500" />
+            <Clock className="w-4 h-4 text-info" />
           </div>
-          <div className="mt-2 text-xl font-bold font-mono text-sky-600 dark:text-sky-400">
+          <div className="mt-2 text-xl font-bold font-mono text-info">
             {formatCurrency(kpis.remainingBudget)}
           </div>
         </Card>
       </div>
 
       {/* Database Context Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-2.5 rounded-xl border border-primary/20 bg-primary/5 text-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-2.5 rounded-lg border border-primary/20 bg-primary/5 text-xs">
         <div className="flex items-center gap-2 text-primary font-medium">
           <Database className="w-4 h-4 shrink-0" />
-          <span>مرتبط مباشرة بـ Supabase (coupons + order_discounts) • العملة: ل.س (SYP) • التوقيت: دمشق</span>
+          <span>العملة: ل.س (SYP) • التوقيت: دمشق</span>
         </div>
         <div className="flex items-center gap-2">
           {promoSettings && (
-            <span className="text-[11px] text-muted-foreground bg-background/80 px-2 py-0.5 rounded border">
+            <span className="text-xs text-muted-foreground bg-background/80 px-2 py-0.5 rounded border">
               سقف الخصم العام: {promoSettings.promoMaxDiscountPercent}%
             </span>
           )}
@@ -652,7 +637,7 @@ export const CouponsPage: React.FC = () => {
       </div>
 
       {/* Filters Toolbar */}
-      <div className="flex flex-wrap items-center gap-3 bg-card p-3 rounded-xl border">
+      <div className="flex flex-wrap items-center gap-3 bg-card p-3 rounded-lg border">
         {/* Search Input */}
         <div className="flex-1 min-w-[200px]">
           <Input
@@ -751,7 +736,7 @@ export const CouponsPage: React.FC = () => {
           </DialogHeader>
 
           {editingCoupon && editingCoupon.usedCount > 0 && (
-            <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-700 dark:text-amber-400 text-xs flex items-start gap-2">
+            <div className="p-3 bg-warning/10 border border-warning/30 rounded-lg text-warning text-xs flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
                 <p className="font-bold">تنبيه تشغيلي (00-shared-contract §16):</p>
@@ -770,7 +755,7 @@ export const CouponsPage: React.FC = () => {
                   المطعم التابع له (إلزامي)
                 </Label>
                 {restaurants.length === 0 ? (
-                  <p className="text-xs text-amber-600 bg-amber-500/10 p-2 rounded-lg">
+                  <p className="text-xs text-warning bg-warning/10 p-2 rounded-lg">
                     لا توجد مطاعم مسجلة حتى الآن.
                   </p>
                 ) : (
@@ -803,7 +788,7 @@ export const CouponsPage: React.FC = () => {
                   placeholder="مثال: DAMASCUS20"
                   value={formCode}
                   onChange={(e) => setFormCode(e.target.value.toUpperCase())}
-                  className="font-mono font-bold uppercase text-xs"
+                  className="font-mono font-bold text-xs"
                   required
                 />
               </div>
@@ -859,7 +844,7 @@ export const CouponsPage: React.FC = () => {
             </div>
 
             {/* Discount rules */}
-            <div className="p-3.5 bg-muted/20 rounded-xl border border-border/60 space-y-3">
+            <div className="p-3.5 bg-muted/20 rounded-lg border border-border/60 space-y-3">
               <span className="text-xs font-bold text-foreground block">
                 قواعد الحساب والخصم المالي
               </span>
@@ -932,7 +917,7 @@ export const CouponsPage: React.FC = () => {
             </div>
 
             {/* Schedule & Timing */}
-            <div className="p-3.5 bg-muted/20 rounded-xl border border-border/60 space-y-3">
+            <div className="p-3.5 bg-muted/20 rounded-lg border border-border/60 space-y-3">
               <span className="text-xs font-bold text-foreground block">
                 نافذة الصلاحية والجدولة (توقيت دمشق Asia/Damascus)
               </span>
@@ -980,7 +965,7 @@ export const CouponsPage: React.FC = () => {
                         }}
                         className={`px-2.5 py-1 text-xs rounded-lg border transition-all ${
                           isSelected
-                            ? "bg-primary text-primary-foreground border-primary font-bold shadow-xs"
+                            ? "bg-primary text-primary-foreground border-primary font-bold"
                             : "bg-background text-muted-foreground border-border hover:bg-muted"
                         }`}
                       >
@@ -1021,7 +1006,7 @@ export const CouponsPage: React.FC = () => {
             </div>
 
             {/* Limits & Budget */}
-            <div className="p-3.5 bg-muted/20 rounded-xl border border-border/60 space-y-3">
+            <div className="p-3.5 bg-muted/20 rounded-lg border border-border/60 space-y-3">
               <span className="text-xs font-bold text-foreground block">
                 سقف الاستخدام والميزانية المرصودة
               </span>
@@ -1086,7 +1071,7 @@ export const CouponsPage: React.FC = () => {
                   ? "جارٍ الحفظ..."
                   : editingCoupon
                   ? "حفظ التعديلات"
-                  : "نشر الكوبون في Supabase"}
+                  : "نشر الكوبون"}
               </Button>
             </DialogFooter>
           </form>
@@ -1099,7 +1084,7 @@ export const CouponsPage: React.FC = () => {
         onClose={() => setIsDeleteDialogOpen(false)}
         onConfirm={handleConfirmDelete}
         title="حذف كوبون الخصم"
-        description={`هل أنت متأكد من حذف الكوبون "${deleteTarget?.code}" نهائياً من قاعدة بيانات Supabase؟ إذا كان له سجلات سابقة فسيتم الاحتفاظ بالقيود التاريخية.`}
+        description={`هل أنت متأكد من حذف الكوبون "${deleteTarget?.code}" نهائياً؟ إذا كان له سجلات سابقة فسيتم الاحتفاظ بالقيود التاريخية.`}
         confirmLabel="تأكيد الحذف"
         cancelLabel="تراجع"
         variant="destructive"
@@ -1112,7 +1097,7 @@ export const CouponsPage: React.FC = () => {
             <DialogHeader>
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                  <div className="p-2 rounded-lg bg-primary/10 text-primary">
                     <Tag className="w-5 h-5" />
                   </div>
                   <div>
@@ -1128,11 +1113,7 @@ export const CouponsPage: React.FC = () => {
                 {(() => {
                   const statusInfo = computePromoStatus(viewModalCoupon);
                   return (
-                    <Badge
-                      variant="outline"
-                      className={`text-xs px-2.5 py-0.5 border ${statusInfo.badgeClass}`}
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full me-1.5 ${statusInfo.dotColor}`} />
+                    <Badge variant={statusInfo.badgeVariant}>
                       <span>{statusInfo.label}</span>
                     </Badge>
                   );
@@ -1143,44 +1124,44 @@ export const CouponsPage: React.FC = () => {
             <div className="space-y-4 py-2 text-xs">
               {/* Summary Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div className="p-2.5 rounded-xl border bg-muted/30">
-                  <span className="text-[10px] text-muted-foreground block">قيمة الخصم</span>
+                <div className="p-2.5 rounded-lg border bg-muted/30">
+                  <span className="text-xs text-muted-foreground block">قيمة الخصم</span>
                   <span className="font-bold text-sm text-foreground">
                     {viewModalCoupon.discountType === "percentage"
                       ? `${viewModalCoupon.discountValue}%`
                       : formatCurrency(viewModalCoupon.discountValue)}
                   </span>
-                  <span className="text-[10px] text-muted-foreground block">
+                  <span className="text-xs text-muted-foreground block">
                     {viewModalCoupon.discountType === "percentage" ? "خصم نسبي" : "خصم نقدي"}
                   </span>
                 </div>
 
-                <div className="p-2.5 rounded-xl border bg-muted/30">
-                  <span className="text-[10px] text-muted-foreground block">الحد الأدنى للطلب</span>
+                <div className="p-2.5 rounded-lg border bg-muted/30">
+                  <span className="text-xs text-muted-foreground block">الحد الأدنى للطلب</span>
                   <span className="font-bold text-sm text-foreground">
                     {formatCurrency(viewModalCoupon.minOrderValue)}
                   </span>
-                  <span className="text-[10px] text-muted-foreground block">
+                  <span className="text-xs text-muted-foreground block">
                     {viewModalCoupon.maxDiscountAmount ? `سقف: ${formatCurrency(viewModalCoupon.maxDiscountAmount)}` : "بدون سقف"}
                   </span>
                 </div>
 
-                <div className="p-2.5 rounded-xl border bg-muted/30">
-                  <span className="text-[10px] text-muted-foreground block">الاستخدامات</span>
+                <div className="p-2.5 rounded-lg border bg-muted/30">
+                  <span className="text-xs text-muted-foreground block">الاستخدامات</span>
                   <span className="font-bold text-sm text-foreground">
                     {viewModalCoupon.usedCount}
                   </span>
-                  <span className="text-[10px] text-muted-foreground block">
+                  <span className="text-xs text-muted-foreground block">
                     {viewModalCoupon.totalRedemptionLimit ? `من أصل ${viewModalCoupon.totalRedemptionLimit}` : "غير محدود"}
                   </span>
                 </div>
 
-                <div className="p-2.5 rounded-xl border bg-muted/30">
-                  <span className="text-[10px] text-muted-foreground block">المصروف من الميزانية</span>
-                  <span className="font-bold text-sm text-emerald-600 dark:text-emerald-400">
+                <div className="p-2.5 rounded-lg border bg-muted/30">
+                  <span className="text-xs text-muted-foreground block">المصروف من الميزانية</span>
+                  <span className="font-bold text-sm text-success">
                     {formatCurrency(viewModalCoupon.spentAmount)}
                   </span>
-                  <span className="text-[10px] text-muted-foreground block">
+                  <span className="text-xs text-muted-foreground block">
                     {viewModalCoupon.budgetAmount ? `من ${formatCurrency(viewModalCoupon.budgetAmount)}` : "ميزانية مفتوحة"}
                   </span>
                 </div>
@@ -1188,19 +1169,19 @@ export const CouponsPage: React.FC = () => {
 
               {/* Description if any */}
               {viewModalCoupon.description && (
-                <div className="p-3 rounded-xl border bg-card">
-                  <span className="text-[10px] font-semibold text-muted-foreground block mb-1">الوصف الترويجي:</span>
+                <div className="p-3 rounded-lg border bg-card">
+                  <span className="text-xs font-semibold text-muted-foreground block mb-1">الوصف الترويجي:</span>
                   <p className="text-foreground leading-relaxed">{viewModalCoupon.description}</p>
                 </div>
               )}
 
               {/* Detailed Specs Grid */}
-              <div className="p-3 rounded-xl border bg-card space-y-2.5">
+              <div className="p-3 rounded-lg border bg-card space-y-2.5">
                 <h4 className="font-semibold text-xs text-foreground flex items-center gap-1.5">
                   <Info className="w-3.5 h-3.5 text-primary" />
                   <span>المواصفات والشروط التشغيلية</span>
                 </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   <div className="flex justify-between py-1 border-b border-border/50">
                     <span className="text-muted-foreground">نطاق المطعم:</span>
                     <span className="font-medium text-foreground">{viewModalCoupon.restaurantName}</span>
@@ -1243,9 +1224,9 @@ export const CouponsPage: React.FC = () => {
               </div>
 
               {/* Raw Record Metadata */}
-              <div className="p-3 rounded-xl border bg-muted/20 space-y-2">
-                <span className="text-[10px] font-mono text-muted-foreground block uppercase">بيانات السجل الخام (Supabase Record):</span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-[10px] text-muted-foreground">
+              <div className="p-3 rounded-lg border bg-muted/20 space-y-2">
+                <span className="text-xs font-mono text-muted-foreground block">بيانات السجل الخام:</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-xs text-muted-foreground">
                   <div className="flex items-center justify-between bg-card p-1.5 rounded border">
                     <span>UUID ID:</span>
                     <span className="text-foreground select-all truncate max-w-[180px]">{viewModalCoupon.id}</span>

@@ -101,7 +101,7 @@ export const PromoSettingsPage: React.FC = () => {
 
       toast.success("تم حفظ ضوابط النظام والعروض (app_settings) بنجاح");
     } catch (err: any) {
-      toast.error(err?.message || "فشل حفظ الضوابط في Supabase");
+      toast.error(err?.message || "فشل حفظ الضوابط");
     } finally {
       setSaving(false);
     }
@@ -110,8 +110,7 @@ export const PromoSettingsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="ضوابط النظام والعروض (System Guardrails)"
-        subtitle="تحديد السقوف العليا وقواعد حساب الخصومات والمحاولات المسجلة في جدول public.app_settings."
+        title="ضوابط النظام والعروض"
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -120,7 +119,7 @@ export const PromoSettingsPage: React.FC = () => {
               size="sm"
               onClick={loadSettings}
               disabled={loading || saving}
-              className="gap-1.5 shadow-xs text-xs"
+              className="gap-1.5 text-xs"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
               <span>تحديث</span>
@@ -130,7 +129,7 @@ export const PromoSettingsPage: React.FC = () => {
               size="sm"
               onClick={() => handleSave()}
               disabled={loading || saving}
-              className="gap-1.5 shadow-xs text-xs"
+              className="gap-1.5 text-xs"
             >
               <Save className="w-4 h-4" />
               <span>{saving ? "جارٍ الحفظ..." : "حفظ الضوابط"}</span>
@@ -140,10 +139,10 @@ export const PromoSettingsPage: React.FC = () => {
       />
 
       {loading ? (
-        <Card className="border shadow-xs bg-white dark:bg-card">
+        <Card className="border">
           <CardContent className="py-16 flex flex-col items-center justify-center gap-2 text-muted-foreground">
             <RefreshCw className="w-6 h-6 animate-spin text-primary" />
-            <span className="text-xs">جارٍ قراءة ضوابط النظام من Supabase...</span>
+            <span className="text-xs">جارٍ قراءة ضوابط النظام...</span>
           </CardContent>
         </Card>
       ) : (
@@ -155,14 +154,14 @@ export const PromoSettingsPage: React.FC = () => {
             </div>
             <p className="text-muted-foreground leading-relaxed">
               أي تعديل هنا يُخزّن في{" "}
-              <code className="font-mono text-[11px] bg-background px-1.5 py-0.5 rounded border border-border/50">
+              <code className="font-mono text-xs bg-background px-1.5 py-0.5 rounded border border-border/50">
                 public.app_settings
               </code>{" "}
               ويسري فوراً على الكوبونات وعروض الأصناف والتوصيل والطلبات الجديدة في تطبيق العميل والمطعم.
             </p>
           </Card>
 
-          <Card className="border shadow-xs bg-white dark:bg-card">
+          <Card className="border">
             <CardHeader className="pb-4 border-b border-border/60">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
@@ -184,7 +183,7 @@ export const PromoSettingsPage: React.FC = () => {
                 {/* Max discount percent */}
                 <div className="space-y-1.5">
                   <Label htmlFor="max-pct" className="text-xs flex items-center gap-1.5">
-                    <Percent className="w-3.5 h-3.5 text-amber-500" />
+                    <Percent className="w-3.5 h-3.5 text-warning" />
                     <span>الحد الأقصى لنسبة الخصم (%)</span>
                   </Label>
                   <Input
@@ -197,7 +196,7 @@ export const PromoSettingsPage: React.FC = () => {
                     required
                     className="font-mono text-xs"
                   />
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     السقف الإلزامي لأي كوبون أو عرض نسبة مئوية (افتراضي: 50%)
                   </p>
                 </div>
@@ -205,7 +204,7 @@ export const PromoSettingsPage: React.FC = () => {
                 {/* Max discount fixed amount */}
                 <div className="space-y-1.5">
                   <Label htmlFor="max-amt" className="text-xs flex items-center gap-1.5">
-                    <Coins className="w-3.5 h-3.5 text-emerald-500" />
+                    <Coins className="w-3.5 h-3.5 text-success" />
                     <span>سقف مبلغ الخصم الثابت (ل.س)</span>
                   </Label>
                   <Input
@@ -217,7 +216,7 @@ export const PromoSettingsPage: React.FC = () => {
                     onChange={(e) => setMaxDiscountAmount(e.target.value)}
                     className="font-mono text-xs"
                   />
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     سقف نقدي عام لأي خصم ثابت (اختياري)
                   </p>
                 </div>
@@ -225,7 +224,7 @@ export const PromoSettingsPage: React.FC = () => {
                 {/* Max free delivery amount */}
                 <div className="space-y-1.5">
                   <Label htmlFor="max-delivery" className="text-xs flex items-center gap-1.5">
-                    <Truck className="w-3.5 h-3.5 text-sky-500" />
+                    <Truck className="w-3.5 h-3.5 text-info" />
                     <span>سقف دعم التوصيل المجاني (ل.س)</span>
                   </Label>
                   <Input
@@ -237,7 +236,7 @@ export const PromoSettingsPage: React.FC = () => {
                     onChange={(e) => setMaxFreeDeliveryAmount(e.target.value)}
                     className="font-mono text-xs"
                   />
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     الحد الأقصى لرسوم التوصيل المعفاة بالعروض
                   </p>
                 </div>
@@ -245,7 +244,7 @@ export const PromoSettingsPage: React.FC = () => {
                 {/* Attempt rate limit */}
                 <div className="space-y-1.5">
                   <Label htmlFor="attempt-limit" className="text-xs flex items-center gap-1.5">
-                    <ShieldAlert className="w-3.5 h-3.5 text-rose-500" />
+                    <ShieldAlert className="w-3.5 h-3.5 text-destructive" />
                     <span>حد محاولات إدخال الرموز في الساعة</span>
                   </Label>
                   <Input
@@ -258,7 +257,7 @@ export const PromoSettingsPage: React.FC = () => {
                     required
                     className="font-mono text-xs"
                   />
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     حماية من تخمين الأكواد العشوائية (افتراضي: 10)
                   </p>
                 </div>
@@ -280,7 +279,7 @@ export const PromoSettingsPage: React.FC = () => {
                       <SelectItem value="post_discount">بعد الخصم (Post-discount)</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     تُحسب نسبة العمولة على إجمالي الطعام قبل خصومات المطعم
                   </p>
                 </div>
@@ -288,7 +287,7 @@ export const PromoSettingsPage: React.FC = () => {
                 {/* Timezone */}
                 <div className="space-y-1.5">
                   <Label htmlFor="promo-tz" className="text-xs flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-indigo-500" />
+                    <Clock className="w-3.5 h-3.5 text-info" />
                     <span>المنطقة الزمنية التشغيلية</span>
                   </Label>
                   <Input
@@ -298,7 +297,7 @@ export const PromoSettingsPage: React.FC = () => {
                     disabled
                     className="font-mono text-xs bg-muted/50 cursor-not-allowed"
                   />
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     توقيت دمشق الرسمي المعتمد في كل الفحوصات والجدولة
                   </p>
                 </div>

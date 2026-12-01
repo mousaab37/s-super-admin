@@ -283,7 +283,7 @@ export const ordersApi = {
 
     if (error || !data) {
       throw new AppError({
-        message: "الطلب المطلوب غير موجود في قاعدة بيانات Supabase.",
+        message: "الطلب المطلوب غير موجود.",
         status: 404,
         code: "ORDER_NOT_FOUND",
       });

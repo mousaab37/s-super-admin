@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { isSuperAdmin as checkSuperAdmin } from "../../../lib/roles";
 import { formatCurrency, formatDate, formatTime } from "../../../lib/utils";
+import { Badge } from "../../../components/ui/badge";
 
 interface OrderDetailsDialogProps {
   order: Order | null;
@@ -88,15 +89,15 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
             <div className="flex items-center gap-2">
               <StatusBadge status={order.status} />
               {order.payment_status === "collected" ? (
-                <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-transparent text-emerald-600 border border-emerald-500 font-medium">
+                <Badge variant="success">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   تم تحصيل النقد
-                </span>
+                </Badge>
               ) : (
-                <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-transparent text-amber-600 border border-amber-500 font-medium">
+                <Badge variant="warning">
                   <AlertCircle className="w-3.5 h-3.5" />
                   النقد معلق (لم يُحصّل)
-                </span>
+                </Badge>
               )}
             </div>
           </div>
@@ -107,7 +108,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {/* Customer Box */}
             <div className="p-3.5 rounded-lg border bg-muted/20 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                 <User className="w-4 h-4 text-primary" />
                 <span>بيانات الزبون</span>
               </div>
@@ -144,7 +145,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
 
             {/* Restaurant Box */}
             <div className="p-3.5 rounded-lg border bg-muted/20 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                 <UtensilsCrossed className="w-4 h-4 text-primary" />
                 <span>المطعم والفرع</span>
               </div>
@@ -164,16 +165,16 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
             </div>
 
             {/* Courier / Driver Box */}
-            <div className="p-3.5 rounded-xl border border-border bg-card space-y-2">
+            <div className="p-3.5 rounded-lg border border-border bg-card space-y-2">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                   <Bike className="w-4 h-4 text-primary" />
                   <span>كابتن التوصيل</span>
                 </div>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-6 text-[11px] px-2 text-primary"
+                  className="h-6 text-xs px-2 text-primary"
                   onClick={() => onOpenAssignDriver(order)}
                 >
                   {order.driver ? "تغيير الكابتن" : "تعيين كابتن"}
@@ -184,9 +185,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                 <>
                   <div className="flex items-center justify-between">
                     <div className="font-semibold text-sm">{order.driver.full_name}</div>
-                    <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                      قبل الطلب
-                    </span>
+                    <Badge variant="success">قبل الطلب</Badge>
                   </div>
                   <div dir="ltr" className="text-xs text-muted-foreground flex items-center gap-1 font-mono">
                     <Phone className="w-3 h-3 text-muted-foreground" />
@@ -194,7 +193,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                   </div>
                 </>
               ) : (
-                <div className="py-2 text-xs text-amber-600 dark:text-amber-400">
+                <div className="py-2 text-xs text-warning">
                   لا يوجد كابتن معيَّن بعد.
                 </div>
               )}
@@ -216,7 +215,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
 
           {/* Pending confirmation progress */}
           {order.status === "pending" && (
-            <div className="p-3 rounded-lg border border-amber-500/20 bg-amber-500/5 text-xs text-amber-800 dark:text-amber-400">
+            <div className="p-3 rounded-lg border border-warning/20 bg-warning/5 text-xs text-warning">
               {order.restaurant_accepted_at
                 ? `قبل المطعم في ${formatDate(order.restaurant_accepted_at)}، بانتظار كابتن`
                 : "بانتظار رد المطعم"}
@@ -225,10 +224,10 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
 
           {/* Customer Note if exists */}
           {order.note && (
-            <div className="p-3 rounded-lg border border-amber-500/20 bg-amber-500/5 text-xs flex items-start gap-2">
-              <FileText className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-lg border border-warning/20 bg-warning/5 text-xs flex items-start gap-2">
+              <FileText className="w-4 h-4 text-warning shrink-0 mt-0.5" />
               <div>
-                <span className="font-semibold text-amber-800 dark:text-amber-400">
+                <span className="font-semibold text-warning">
                   ملاحظة الزبون:{" "}
                 </span>
                 <span className="text-muted-foreground">{order.note}</span>
@@ -243,8 +242,8 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
               <span>الأصناف المطلوبة ({order.items?.length || 0})</span>
             </h4>
             <div className="border rounded-lg overflow-hidden">
-              <table className="w-full text-xs">
-                <thead className="bg-muted text-muted-foreground border-b">
+              <table className="w-full text-sm">
+                <thead className="text-xs bg-muted text-muted-foreground border-b">
                   <tr>
                     <th className="py-2.5 px-3 text-start">الصنف</th>
                     <th className="py-2.5 px-3 text-center">الكمية</th>
@@ -294,7 +293,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
             </div>
 
             {order.discount_amount > 0 && (
-              <div className="flex justify-between items-center text-emerald-600 font-medium">
+              <div className="flex justify-between items-center text-success font-medium">
                 <span className="flex items-center gap-1">
                   <Percent className="w-3.5 h-3.5" />
                   خصم الكوبون:
@@ -310,7 +309,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
               </span>
             </div>
 
-            <div className="flex justify-between items-center pt-1 text-[11px] text-muted-foreground/80">
+            <div className="flex justify-between items-center pt-1 text-xs text-muted-foreground/80">
               <span>عمولة المنصة المقررة من المطعم:</span>
               <span className="font-mono">
                 {formatCurrency(order.platform_commission_amount)}
@@ -326,8 +325,8 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                 <span>عروض الكباتن ({offers.length})</span>
               </h4>
               <div className="border rounded-lg overflow-hidden">
-                <table className="w-full text-xs">
-                  <thead className="bg-muted text-muted-foreground border-b">
+                <table className="w-full text-sm">
+                  <thead className="text-xs bg-muted text-muted-foreground border-b">
                     <tr>
                       <th className="py-2.5 px-3 text-start">الكابتن</th>
                       <th className="py-2.5 px-3 text-start">وقت العرض</th>
@@ -342,9 +341,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                         <td className="py-2.5 px-3 font-medium">
                           {offer.driver?.full_name ?? "—"}
                           {offer.assigned_by && (
-                            <span className="ms-1.5 text-[10px] px-1.5 py-0.5 rounded-full border border-primary/30 text-primary">
-                              تعيين يدوي
-                            </span>
+                            <Badge className="ms-1.5">تعيين يدوي</Badge>
                           )}
                         </td>
                         <td className="py-2.5 px-3 font-mono">{formatDate(offer.offered_at)}</td>
@@ -379,7 +376,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                         {h.changed_by_name || "النظام"}
                       </span>
                     </div>
-                    <span className="text-[11px] text-muted-foreground font-mono">
+                    <span className="text-xs text-muted-foreground font-mono">
                       {formatTime(h.changed_at)}
                     </span>
                   </div>
@@ -397,7 +394,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
               size="sm"
               onClick={() => onConfirmPayment(order.id)}
               disabled={isConfirmingPayment}
-              className="border-emerald-500 text-emerald-600 hover:bg-emerald-500/10"
+              className="border-success text-success hover:bg-success/10"
             >
               <CheckCircle2 className="w-4 h-4 me-1.5" />
               {isConfirmingPayment ? "جارِ التحصيل..." : "تأكيد تحصيل النقد (Admin)"}

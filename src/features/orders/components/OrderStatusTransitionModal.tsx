@@ -141,8 +141,8 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
 
           {/* Force Override Toggle (Super Admin only) */}
           {isSuperAdmin && (
-            <div className="flex items-center justify-between p-2.5 rounded-lg border border-amber-500/30 bg-amber-500/5 text-xs">
-              <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
+            <div className="flex items-center justify-between p-2.5 rounded-lg border border-warning/30 bg-warning/5 text-xs">
+              <div className="flex items-center gap-2 text-warning">
                 <ShieldAlert className="w-4 h-4 shrink-0" />
                 <span>تجاوز قسري لتسلسل الحالات (Super Admin Override)</span>
               </div>
@@ -154,7 +154,7 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
                   setIsForceOverride(e.target.checked);
                   setErrorMsg(null);
                 }}
-                className="rounded border-amber-400 text-amber-600 focus:ring-amber-500 h-4 w-4 cursor-pointer"
+                className="rounded border-warning/30 text-warning focus:ring-warning h-4 w-4 cursor-pointer"
               />
             </div>
           )}
@@ -198,7 +198,7 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
               </div>
             )}
             {order.status === "pending" && !isForceOverride && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 الطلب يتأكّد تلقائياً حين يقبل المطعم وكابتن. يمكنك هنا إلغاؤه فقط.
               </p>
             )}

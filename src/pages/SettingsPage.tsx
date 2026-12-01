@@ -226,7 +226,7 @@ const NumberField: React.FC<NumberFieldProps> = ({
         />
         {Icon && <Icon className="w-3.5 h-3.5 text-muted-foreground absolute start-2.5 top-3" />}
       </div>
-      <p className="text-[11px] text-muted-foreground">{hint}</p>
+      <p className="text-xs text-muted-foreground">{hint}</p>
     </div>
   );
 };
@@ -346,7 +346,6 @@ export const SettingsPage: React.FC = () => {
       {/* Top Header */}
       <PageHeader
         title="إعدادات المنصة والسياسات التشغيلية"
-        subtitle="تحديد نسبة العمولة الافتراضية، تسعيرة رسوم التوصيل بالكيلومتر، ومهل رد المطعم والكابتن، وإعدادات النظام المالي وسقوف الدين."
         actions={
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground font-mono">
@@ -359,8 +358,8 @@ export const SettingsPage: React.FC = () => {
 
       {/* Role Notice for Support Staff */}
       {!isSuperAdmin && (
-        <div className="p-3.5 rounded-lg border border-amber-200 bg-amber-50/50 dark:border-amber-900/40 dark:bg-amber-950/20 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5">
-          <ShieldAlert className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
+        <div className="p-3.5 rounded-lg border border-warning/30 bg-warning-soft/50 text-xs text-warning flex items-start gap-2.5">
+          <ShieldAlert className="w-4 h-4 shrink-0 text-warning mt-0.5" />
           <div>
             <p className="font-semibold">وضع القراءة فقط (Read-Only)</p>
             <p className="mt-0.5">
@@ -371,7 +370,7 @@ export const SettingsPage: React.FC = () => {
       )}
 
       {loadError && (
-        <div className="p-3.5 rounded-lg border border-rose-200 bg-rose-50/50 dark:border-rose-900/40 dark:bg-rose-950/20 text-xs text-rose-800 dark:text-rose-300 flex items-center justify-between gap-2">
+        <div className="p-3.5 rounded-lg border border-destructive/30 bg-destructive/5 text-xs text-destructive flex items-center justify-between gap-2">
           <span>تعذّر تحميل الإعدادات</span>
           <Button
             type="button"
@@ -391,7 +390,7 @@ export const SettingsPage: React.FC = () => {
       <form onSubmit={handleOpenSave} noValidate className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Section 1: Financial & Commission Rules */}
-          <Card className="border shadow-xs">
+          <Card className="border">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
                 <div className="text-primary flex items-center justify-center">
@@ -431,7 +430,7 @@ export const SettingsPage: React.FC = () => {
                       />
                       <Percent className="w-3.5 h-3.5 text-muted-foreground absolute start-2.5 top-3" />
                     </div>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       تُقترح لكل مطعم جديد عند إنشائه، ولا تغيّر عمولة المطاعم الحالية.
                     </p>
                   </div>
@@ -448,7 +447,7 @@ export const SettingsPage: React.FC = () => {
                         onChange={(e) => setField("baseDeliveryFee", e.target.value)}
                         className="font-mono text-xs"
                       />
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         الصيغة الحالية: الرسم الأساسي + الكيلومترات × السعر. سيحل محله الحد الأدنى مع النظام المالي
                       </p>
                     </div>
@@ -464,7 +463,7 @@ export const SettingsPage: React.FC = () => {
                         onChange={(e) => setField("perKmRate", e.target.value)}
                         className="font-mono text-xs"
                       />
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         يُطبَّق على الطلبات الجديدة فقط
                       </p>
                     </div>
@@ -475,10 +474,10 @@ export const SettingsPage: React.FC = () => {
           </Card>
 
           {/* Section 2: Order response timeouts */}
-          <Card className="border shadow-xs">
+          <Card className="border">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
-                <div className="text-amber-500 dark:text-amber-400 flex items-center justify-center">
+                <div className="text-warning flex items-center justify-center">
                   <Coins className="w-5 h-5" />
                 </div>
                 <div>
@@ -515,10 +514,10 @@ export const SettingsPage: React.FC = () => {
           </Card>
 
           {/* Section 3: Financial system */}
-          <Card className="border shadow-xs md:col-span-2">
+          <Card className="border md:col-span-2">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
-                <div className="text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <div className="text-success flex items-center justify-center">
                   <Wallet className="w-5 h-5" />
                 </div>
                 <div>
@@ -559,7 +558,7 @@ export const SettingsPage: React.FC = () => {
           </Card>
 
           {/* Section 4: Promotion Guardrails (00-shared-contract §9) */}
-          <Card className="border shadow-xs md:col-span-2 bg-gradient-to-l from-primary/5 via-card to-card">
+          <Card className="border md:col-span-2">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -581,7 +580,7 @@ export const SettingsPage: React.FC = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => setIsPromoModalOpen(true)}
-                    className="gap-1.5 text-xs shadow-xs"
+                    className="gap-1.5 text-xs"
                   >
                     <Settings className="w-3.5 h-3.5" />
                     <span>تعديل ضوابط العروض (app_settings)</span>
@@ -591,7 +590,7 @@ export const SettingsPage: React.FC = () => {
             </CardHeader>
             <CardContent className="pt-0 text-xs">
               {promoError && (
-                <div className="mb-3 p-2.5 rounded-lg border border-amber-200 bg-amber-50/50 dark:border-amber-900/40 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2">
+                <div className="mb-3 p-2.5 rounded-lg border border-warning/30 bg-warning-soft/50 text-warning flex items-center justify-between gap-2">
                   <span>تعذّر تحميل الضوابط، القيم المعروضة افتراضية</span>
                   <Button
                     type="button"
@@ -609,13 +608,13 @@ export const SettingsPage: React.FC = () => {
               {promoSettings && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 py-1">
                   <div className="p-2.5 bg-background rounded-lg border">
-                    <span className="text-[11px] text-muted-foreground block">سقف الخصم النسبي الأقصى</span>
+                    <span className="text-xs text-muted-foreground block">سقف الخصم النسبي الأقصى</span>
                     <span className="font-mono font-bold text-foreground mt-0.5 block">
                       {promoSettings.promoMaxDiscountPercent}%
                     </span>
                   </div>
                   <div className="p-2.5 bg-background rounded-lg border">
-                    <span className="text-[11px] text-muted-foreground block">سقف مبلغ الخصم</span>
+                    <span className="text-xs text-muted-foreground block">سقف مبلغ الخصم</span>
                     <span className="font-mono font-bold text-foreground mt-0.5 block">
                       {promoSettings.promoMaxDiscountAmount != null
                         ? formatCurrency(promoSettings.promoMaxDiscountAmount)
@@ -623,7 +622,7 @@ export const SettingsPage: React.FC = () => {
                     </span>
                   </div>
                   <div className="p-2.5 bg-background rounded-lg border">
-                    <span className="text-[11px] text-muted-foreground block">سقف التوصيل المجاني</span>
+                    <span className="text-xs text-muted-foreground block">سقف التوصيل المجاني</span>
                     <span className="font-mono font-bold text-foreground mt-0.5 block">
                       {promoSettings.promoMaxFreeDeliveryAmount != null
                         ? formatCurrency(promoSettings.promoMaxFreeDeliveryAmount)
@@ -631,13 +630,13 @@ export const SettingsPage: React.FC = () => {
                     </span>
                   </div>
                   <div className="p-2.5 bg-background rounded-lg border">
-                    <span className="text-[11px] text-muted-foreground block">سقف محاولات الرموز</span>
+                    <span className="text-xs text-muted-foreground block">سقف محاولات الرموز</span>
                     <span className="font-mono font-bold text-foreground mt-0.5 block">
                       {promoSettings.promoCodeAttemptLimitPerHour} / ساعة
                     </span>
                   </div>
                   <div className="p-2.5 bg-background rounded-lg border">
-                    <span className="text-[11px] text-muted-foreground block">أساس احتساب العمولة</span>
+                    <span className="text-xs text-muted-foreground block">أساس احتساب العمولة</span>
                     <span className="font-mono font-bold text-foreground mt-0.5 block">
                       {promoSettings.promoCommissionBasis === "post_discount"
                         ? "بعد الخصم"
@@ -645,7 +644,7 @@ export const SettingsPage: React.FC = () => {
                     </span>
                   </div>
                   <div className="p-2.5 bg-background rounded-lg border">
-                    <span className="text-[11px] text-muted-foreground block">المنطقة الزمنية</span>
+                    <span className="text-xs text-muted-foreground block">المنطقة الزمنية</span>
                     <span className="font-mono font-bold text-foreground mt-0.5 block">
                       {promoSettings.promoTimezone}
                     </span>
@@ -695,7 +694,7 @@ export const SettingsPage: React.FC = () => {
                 >
                   <span className="text-muted-foreground">{FIELD_LABELS[field]}</span>
                   <span className="font-mono font-semibold" dir="ltr">
-                    {saved ? saved[field] : ""} ← {formState?.[field]}
+                    {saved ? saved[field] : ""} إلى {formState?.[field]}
                   </span>
                 </li>
               ))}

@@ -15,7 +15,7 @@ const SheetOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Overlay
     className={cn(
-      "fixed inset-0 z-50 bg-slate-900/30 dark:bg-black/70 backdrop-blur-xs data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      "fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
       className
     )}
     {...props}
@@ -25,20 +25,20 @@ const SheetOverlay = React.forwardRef<
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 
 const sheetVariants = cva(
-  "fixed z-50 gap-4 bg-card p-6 text-card-foreground shadow-2xl transition ease-in-out duration-300 text-start focus:outline-none",
+  "fixed z-50 gap-4 bg-card p-6 text-card-foreground shadow-lg transition ease-in-out duration-300 text-start focus:outline-none",
   {
     variants: {
       side: {
         top: "inset-x-0 top-0 border-b border-border",
         bottom: "inset-x-0 bottom-0 border-t border-border",
         start:
-          "inset-y-0 start-0 h-full w-3/4 max-w-sm border-e border-border shadow-2xl",
+          "inset-y-0 start-0 h-full w-3/4 max-w-sm border-e border-border shadow-lg",
         end:
-          "inset-y-0 end-0 h-full w-3/4 max-w-sm border-s border-border shadow-2xl",
+          "inset-y-0 end-0 h-full w-3/4 max-w-sm border-s border-border shadow-lg",
         left:
-          "inset-y-0 start-0 h-full w-3/4 max-w-sm border-e border-border shadow-2xl",
+          "inset-y-0 start-0 h-full w-3/4 max-w-sm border-e border-border shadow-lg",
         right:
-          "inset-y-0 end-0 h-full w-3/4 max-w-sm border-s border-border shadow-2xl",
+          "inset-y-0 end-0 h-full w-3/4 max-w-sm border-s border-border shadow-lg",
       },
     },
     defaultVariants: {

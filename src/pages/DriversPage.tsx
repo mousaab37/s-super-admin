@@ -46,13 +46,12 @@ export const DriversPage: React.FC = () => {
     <div className="space-y-6">
       {/* Top Header */}
       <PageHeader
-        title="إدارة كباتن التوصيل (Drivers & Fleet)"
-        subtitle="متابعة أسطول التوصيل، حالة الاتصال، إيقاف وتنشيط الكباتن، وإضافة كباتن جدد."
+        title="إدارة كباتن التوصيل"
         actions={
           <Button
             onClick={() => setIsAddDriverOpen(true)}
             size="sm"
-            className="gap-2 shadow-xs"
+            className="gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>إضافة كابتن توصيل جديد</span>

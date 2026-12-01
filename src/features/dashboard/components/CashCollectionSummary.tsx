@@ -20,7 +20,7 @@ export const CashCollectionSummary: React.FC<CashCollectionSummaryProps> = ({
   const collectionRate = totalCash > 0 ? (collectedAmount / totalCash) * 100 : 0;
 
   return (
-    <Card className="border shadow-xs">
+    <Card className="border">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div>
@@ -31,7 +31,7 @@ export const CashCollectionSummary: React.FC<CashCollectionSummaryProps> = ({
               مراقبة مبالغ الكاش المستلمة عبر الكباتن والمبالغ الجاري تسويتها
             </CardDescription>
           </div>
-          <div className="text-amber-500 dark:text-amber-400 flex items-center justify-center">
+          <div className="text-warning flex items-center justify-center">
             <Coins className="w-5 h-5" />
           </div>
         </div>
@@ -48,7 +48,7 @@ export const CashCollectionSummary: React.FC<CashCollectionSummaryProps> = ({
           </div>
           <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
             <div
-              className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+              className="h-full bg-success rounded-full transition-all duration-500"
               style={{ width: `${Math.min(100, Math.max(0, collectionRate))}%` }}
             />
           </div>
@@ -57,27 +57,27 @@ export const CashCollectionSummary: React.FC<CashCollectionSummaryProps> = ({
         {/* Breakdown cards */}
         <div className="grid grid-cols-2 gap-3 text-xs">
           <div className="p-3 rounded-lg border border-border bg-card">
-            <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
+            <div className="flex items-center gap-1.5 text-success font-medium">
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>مبالغ تم تحصيلها</span>
             </div>
             <p className="text-lg font-bold font-mono text-foreground mt-1">
               {formatCurrency(collectedAmount)}
             </p>
-            <p className="text-[11px] text-muted-foreground mt-0.5 font-mono">
+            <p className="text-xs text-muted-foreground mt-0.5 font-mono">
               {collectedCount} طلب مكتمل التسوية
             </p>
           </div>
 
           <div className="p-3 rounded-lg border border-border bg-card">
-            <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-medium">
+            <div className="flex items-center gap-1.5 text-warning font-medium">
               <Clock className="w-3.5 h-3.5" />
               <span>قيد التحصيل والتسليم</span>
             </div>
             <p className="text-lg font-bold font-mono text-foreground mt-1">
               {formatCurrency(pendingAmount)}
             </p>
-            <p className="text-[11px] text-muted-foreground mt-0.5 font-mono">
+            <p className="text-xs text-muted-foreground mt-0.5 font-mono">
               {pendingCount} طلب قيد التوصيل/التسليم
             </p>
           </div>

@@ -139,7 +139,7 @@ export const PromoSettingsModal: React.FC<PromoSettingsModalProps> = ({
       onSettingsSaved?.(updated);
       onClose();
     } catch (err: any) {
-      toast.error(err?.message || "فشل حفظ الإعدادات في Supabase");
+      toast.error(err?.message || "فشل حفظ الإعدادات");
     } finally {
       setSaving(false);
     }
@@ -167,13 +167,13 @@ export const PromoSettingsModal: React.FC<PromoSettingsModalProps> = ({
         {loading ? (
           <div className="py-12 flex flex-col items-center justify-center gap-2 text-muted-foreground">
             <RefreshCw className="w-6 h-6 animate-spin text-primary" />
-            <span className="text-xs">جارٍ قراءة الإعدادات من Supabase...</span>
+            <span className="text-xs">جارٍ قراءة الإعدادات...</span>
           </div>
         ) : (
           <form onSubmit={handleSave} className="space-y-4 py-2">
             {!canEdit && (
-              <div className="p-3 rounded-lg border border-amber-200 bg-amber-50/50 dark:border-amber-900/40 dark:bg-amber-950/20 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 shrink-0 text-amber-600" />
+              <div className="p-3 rounded-lg border border-warning/30 bg-warning-soft/50 text-xs text-warning flex items-center gap-2">
+                <ShieldAlert className="w-4 h-4 shrink-0 text-warning" />
                 <span className="font-semibold">هذه الإعدادات للمشرف العام فقط</span>
               </div>
             )}
@@ -183,7 +183,7 @@ export const PromoSettingsModal: React.FC<PromoSettingsModalProps> = ({
                 <span>أثر التعديل التشغيلي</span>
               </div>
               <p className="text-muted-foreground leading-relaxed">
-                أي تعديل هنا يُخزّن في <code className="font-mono text-[11px] bg-background px-1 py-0.5 rounded">public.app_settings</code> ويسري فوراً على الكوبونات والعروض والطلبات الجديدة في تطبيق العميل والمطعم.
+                أي تعديل هنا يُخزّن في <code className="font-mono text-xs bg-background px-1 py-0.5 rounded">public.app_settings</code> ويسري فوراً على الكوبونات والعروض والطلبات الجديدة في تطبيق العميل والمطعم.
               </p>
             </Card>
 
@@ -191,7 +191,7 @@ export const PromoSettingsModal: React.FC<PromoSettingsModalProps> = ({
               {/* Max discount percent */}
               <div className="space-y-1.5">
                 <Label htmlFor="max-pct" className="text-xs flex items-center gap-1.5">
-                  <Percent className="w-3.5 h-3.5 text-amber-500" />
+                  <Percent className="w-3.5 h-3.5 text-warning" />
                   <span>الحد الأقصى لنسبة الخصم (%)</span>
                 </Label>
                 <Input
@@ -204,7 +204,7 @@ export const PromoSettingsModal: React.FC<PromoSettingsModalProps> = ({
                   required
                   className="font-mono text-xs"
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   السقف الإلزامي لأي كوبون أو عرض نسبة مئوية (افتراضي: 50%)
                 </p>
               </div>
@@ -212,7 +212,7 @@ export const PromoSettingsModal: React.FC<PromoSettingsModalProps> = ({
               {/* Max discount fixed amount */}
               <div className="space-y-1.5">
                 <Label htmlFor="max-amt" className="text-xs flex items-center gap-1.5">
-                  <Coins className="w-3.5 h-3.5 text-emerald-500" />
+                  <Coins className="w-3.5 h-3.5 text-success" />
                   <span>سقف مبلغ الخصم الثابت (ل.س)</span>
                 </Label>
                 <Input
@@ -224,7 +224,7 @@ export const PromoSettingsModal: React.FC<PromoSettingsModalProps> = ({
                   onChange={(e) => setMaxDiscountAmount(e.target.value)}
                   className="font-mono text-xs"
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   سقف نقدي عام لأي خصم ثابت (اختياري)
                 </p>
               </div>
@@ -232,7 +232,7 @@ export const PromoSettingsModal: React.FC<PromoSettingsModalProps> = ({
               {/* Max free delivery amount */}
               <div className="space-y-1.5">
                 <Label htmlFor="max-delivery" className="text-xs flex items-center gap-1.5">
-                  <Truck className="w-3.5 h-3.5 text-sky-500" />
+                  <Truck className="w-3.5 h-3.5 text-info" />
                   <span>سقف دعم التوصيل المجاني (ل.س)</span>
                 </Label>
                 <Input
@@ -244,7 +244,7 @@ export const PromoSettingsModal: React.FC<PromoSettingsModalProps> = ({
                   onChange={(e) => setMaxFreeDeliveryAmount(e.target.value)}
                   className="font-mono text-xs"
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   الحد الأقصى لرسوم التوصيل المعفاة بالعروض
                 </p>
               </div>
@@ -252,7 +252,7 @@ export const PromoSettingsModal: React.FC<PromoSettingsModalProps> = ({
               {/* Attempt rate limit */}
               <div className="space-y-1.5">
                 <Label htmlFor="attempt-limit" className="text-xs flex items-center gap-1.5">
-                  <ShieldAlert className="w-3.5 h-3.5 text-rose-500" />
+                  <ShieldAlert className="w-3.5 h-3.5 text-destructive" />
                   <span>حد محاولات إدخال الرموز في الساعة</span>
                 </Label>
                 <Input
@@ -265,7 +265,7 @@ export const PromoSettingsModal: React.FC<PromoSettingsModalProps> = ({
                   required
                   className="font-mono text-xs"
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   حماية من تخمين الأكواد العشوائية (افتراضي: 10)
                 </p>
               </div>
@@ -287,7 +287,7 @@ export const PromoSettingsModal: React.FC<PromoSettingsModalProps> = ({
                     <SelectItem value="post_discount">بعد الخصم (Post-discount)</SelectItem>
                   </SelectContent>
                 </Select>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   تُحسب نسبة العمولة على إجمالي الطعام قبل خصومات المطعم
                 </p>
               </div>
@@ -295,7 +295,7 @@ export const PromoSettingsModal: React.FC<PromoSettingsModalProps> = ({
               {/* Timezone */}
               <div className="space-y-1.5">
                 <Label htmlFor="promo-tz" className="text-xs flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-indigo-500" />
+                  <Clock className="w-3.5 h-3.5 text-info" />
                   <span>المنطقة الزمنية التشغيلية</span>
                 </Label>
                 <Input
@@ -305,7 +305,7 @@ export const PromoSettingsModal: React.FC<PromoSettingsModalProps> = ({
                   disabled
                   className="font-mono text-xs bg-muted/50 cursor-not-allowed"
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   توقيت دمشق الرسمي المعتمد في كل الفحوصات والجدولة
                 </p>
               </div>

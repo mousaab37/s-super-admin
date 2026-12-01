@@ -106,8 +106,7 @@ export const AuditLogsPage: React.FC = () => {
       <div className="space-y-6">
         {/* Top Header */}
         <PageHeader
-          title="سجل الرقابة والتدقيق الإداري (Audit Log)"
-          subtitle="سجل تدقيق غير قابل للتعديل (Immutable) لتوثيق كافة القرارات الإدارية، تعديلات العمولات، واعتمادات الحسابات مع الأسباب الرسمية."
+          title="سجل الرقابة والتدقيق الإداري"
           actions={
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground font-mono">
@@ -198,11 +197,11 @@ export const AuditLogsPage: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {/* Before Data */}
                     <div className="space-y-1">
-                      <span className="text-[11px] text-muted-foreground font-semibold">
+                      <span className="text-xs text-muted-foreground font-semibold">
                         الحالة السابقة (before_data):
                       </span>
                       <pre
-                        className="p-3 rounded-lg border bg-rose-50/30 dark:bg-rose-950/20 text-[11px] font-mono overflow-x-auto text-rose-900 dark:text-rose-200"
+                        className="p-3 rounded-lg border bg-destructive/5 text-xs font-mono overflow-x-auto text-destructive"
                         dir="ltr"
                       >
                         {selectedLog.beforeData
@@ -213,11 +212,11 @@ export const AuditLogsPage: React.FC = () => {
 
                     {/* After Data */}
                     <div className="space-y-1">
-                      <span className="text-[11px] text-muted-foreground font-semibold">
+                      <span className="text-xs text-muted-foreground font-semibold">
                         الحالة المعدلة (after_data):
                       </span>
                       <pre
-                        className="p-3 rounded-lg border bg-emerald-50/30 dark:bg-emerald-950/20 text-[11px] font-mono overflow-x-auto text-emerald-900 dark:text-emerald-200"
+                        className="p-3 rounded-lg border bg-success-soft/30 text-xs font-mono overflow-x-auto text-success"
                         dir="ltr"
                       >
                         {selectedLog.afterData

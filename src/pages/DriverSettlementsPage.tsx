@@ -195,7 +195,6 @@ export const DriverSettlementsPage: React.FC = () => {
         {/* Top Header */}
         <PageHeader
           title="تسويات الكباتن وتوريد العهدة النقدية"
-          subtitle="متابعة النقد المحصل بحوزة كباتن التوصيل (COD)، استلام المبالغ وتوريدها للخزينة، وأرشفة إيصالات التوريد تلقائياً."
           actions={
             <Button
               variant="outline"
@@ -264,17 +263,17 @@ export const DriverSettlementsPage: React.FC = () => {
         {/* TAB 1: ACTIVE DRIVERS WITH CASH */}
         {activeTab === "active" && (
           <div className="space-y-4">
-            <Card className="border shadow-xs overflow-hidden">
+            <Card className="border overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-start">
-                  <thead className="bg-muted/40 border-b text-muted-foreground">
+                <table className="w-full text-sm text-start">
+                  <thead className="text-xs bg-muted/40 border-b text-muted-foreground">
                     <tr>
                       <th className="py-3 px-4 text-start font-medium">الكابتن</th>
                       <th className="py-3 px-4 text-start font-medium">المركبة والهاتف</th>
                       <th className="py-3 px-4 text-start font-medium">الطلبات المنجزة</th>
                       <th className="py-3 px-4 text-start font-medium">سقف العهدة</th>
-                      <th className="py-3 px-4 text-start font-medium text-amber-600 dark:text-amber-400">
-                        العهدة النقدية المحصلة حالياً ★
+                      <th className="py-3 px-4 text-start font-medium text-warning">
+                        العهدة النقدية المحصلة حالياً
                       </th>
                       <th className="py-3 px-4 text-start font-medium">آخر تسوية</th>
                       <th className="py-3 px-4 text-end font-medium">الإجراءات</th>
@@ -301,16 +300,16 @@ export const DriverSettlementsPage: React.FC = () => {
                               <div className="flex items-center gap-1.5 mt-0.5">
                                 <span
                                   className={`inline-block w-2 h-2 rounded-full ${
-                                    driver.isOnline ? "bg-emerald-500" : "bg-muted-foreground"
+                                    driver.isOnline ? "bg-success" : "bg-muted-foreground"
                                   }`}
                                 />
-                                <span className="text-[11px] text-muted-foreground">
+                                <span className="text-xs text-muted-foreground">
                                   {driver.isOnline ? "متصل بالخدمة" : "غير متصل"}
                                 </span>
                               </div>
                             </td>
 
-                            <td className="py-3 px-4 text-[11px]">
+                            <td className="py-3 px-4 text-xs">
                               <p className="font-medium text-foreground">{driver.vehicleType}</p>
                               <p className="text-muted-foreground font-mono">{driver.phone}</p>
                             </td>
@@ -319,7 +318,7 @@ export const DriverSettlementsPage: React.FC = () => {
                               <span className="font-mono font-bold text-foreground">
                                 {driver.completedDeliveries}
                               </span>
-                              <span className="text-[11px] text-muted-foreground"> طلب ناجح</span>
+                              <span className="text-xs text-muted-foreground"> طلب ناجح</span>
                             </td>
 
                             <td className="py-3 px-4 font-mono font-medium text-muted-foreground">
@@ -333,14 +332,14 @@ export const DriverSettlementsPage: React.FC = () => {
                                   <span
                                     className={`font-mono font-bold text-xs ${
                                       isNearLimit
-                                        ? "text-rose-600 dark:text-rose-400"
-                                        : "text-amber-600 dark:text-amber-400"
+                                        ? "text-destructive"
+                                        : "text-warning"
                                     }`}
                                   >
                                     {formatCurrency(driver.cashInHand)}
                                   </span>
                                   {isNearLimit && (
-                                    <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-rose-600 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20">
+                                    <span className="inline-flex items-center gap-0.5 text-xs font-bold text-destructive bg-destructive/10 px-1.5 py-0.5 rounded border border-destructive/20">
                                       <AlertTriangle className="w-2.5 h-2.5" />
                                       اقترب من السقف ({percentage}%)
                                     </span>
@@ -350,7 +349,7 @@ export const DriverSettlementsPage: React.FC = () => {
                                 <div className="w-32 h-1.5 bg-muted rounded-full overflow-hidden">
                                   <div
                                     className={`h-full rounded-full transition-all ${
-                                      isNearLimit ? "bg-rose-500" : "bg-amber-500"
+                                      isNearLimit ? "bg-destructive" : "bg-warning"
                                     }`}
                                     style={{ width: `${percentage}%` }}
                                   />
@@ -358,7 +357,7 @@ export const DriverSettlementsPage: React.FC = () => {
                               </div>
                             </td>
 
-                            <td className="py-3 px-4 font-mono text-[11px] text-muted-foreground">
+                            <td className="py-3 px-4 font-mono text-xs text-muted-foreground">
                               {formatDate(driver.lastSettlementDate)}
                             </td>
 
@@ -367,7 +366,7 @@ export const DriverSettlementsPage: React.FC = () => {
                                 size="sm"
                                 disabled={driver.cashInHand <= 0}
                                 onClick={() => handleOpenSettle(driver)}
-                                className="h-8 text-xs gap-1.5 bg-amber-600 hover:bg-amber-700 text-white shadow-xs"
+                                className="h-8 text-xs gap-1.5"
                               >
                                 <Coins className="w-3.5 h-3.5" />
                                 <span>تسوية وتوريد</span>
@@ -387,14 +386,14 @@ export const DriverSettlementsPage: React.FC = () => {
         {/* TAB 2: ARCHIVED TREASURY DEPOSITS */}
         {activeTab === "archive" && (
           <div className="space-y-4">
-            <Card className="border shadow-xs overflow-hidden">
+            <Card className="border overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-start">
-                  <thead className="bg-muted/40 border-b text-muted-foreground">
+                <table className="w-full text-sm text-start">
+                  <thead className="text-xs bg-muted/40 border-b text-muted-foreground">
                     <tr>
                       <th className="py-3 px-4 text-start font-medium">رقم الإيصال والتاريخ</th>
                       <th className="py-3 px-4 text-start font-medium">الكابتن</th>
-                      <th className="py-3 px-4 text-start font-medium">المبلغ المورّد للخزينة</th>
+                      <th className="py-3 px-4 text-start font-medium">المبلغ المورّد</th>
                       <th className="py-3 px-4 text-start font-medium">المسؤول المستلم</th>
                       <th className="py-3 px-4 text-start font-medium">البيان والملاحظات</th>
                       <th className="py-3 px-4 text-start font-medium">الحالة</th>
@@ -417,7 +416,7 @@ export const DriverSettlementsPage: React.FC = () => {
                             <span className="font-mono font-bold text-foreground text-xs">
                               {entry.receiptNumber || "DEP-ARCHIVE"}
                             </span>
-                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                            <p className="text-xs text-muted-foreground mt-0.5">
                               {formatDate(entry.createdAt)}
                             </p>
                           </td>
@@ -426,23 +425,23 @@ export const DriverSettlementsPage: React.FC = () => {
                             {entry.driverName}
                           </td>
 
-                          <td className="py-3 px-4 font-mono font-bold text-emerald-600 dark:text-emerald-400 text-sm">
+                          <td className="py-3 px-4 font-mono font-bold text-success text-sm">
                             +{formatCurrency(entry.amount)}
                           </td>
 
-                          <td className="py-3 px-4 text-[11px] text-foreground font-medium">
+                          <td className="py-3 px-4 text-xs text-foreground font-medium">
                             {entry.settledBy || "مسؤول النظام"}
                           </td>
 
-                          <td className="py-3 px-4 text-muted-foreground text-[11px] max-w-xs truncate">
+                          <td className="py-3 px-4 text-muted-foreground text-xs max-w-xs truncate">
                             {entry.notes}
                           </td>
 
                           <td className="py-3 px-4">
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 bg-emerald-500/5">
+                            <Badge variant="success">
                               <CheckCircle2 className="w-3 h-3" />
                               مورّد ومؤرشف
-                            </span>
+                            </Badge>
                           </td>
 
                           <td className="py-3 px-4 text-end">
@@ -473,7 +472,7 @@ export const DriverSettlementsPage: React.FC = () => {
             <form onSubmit={handleConfirmSettle}>
               <DialogHeader>
                 <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                  <div className="p-2 rounded-lg bg-warning/10 text-warning">
                     <Coins className="w-5 h-5" />
                   </div>
                   <div>
@@ -490,14 +489,14 @@ export const DriverSettlementsPage: React.FC = () => {
               {settleDriverTarget && (
                 <div className="space-y-4 py-3 text-xs">
                   {/* Summary Box */}
-                  <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-2">
+                  <div className="p-3.5 rounded-lg border border-border bg-muted/40 space-y-2">
                     <div className="flex items-center justify-between pb-1.5 border-b border-border">
                       <span className="text-muted-foreground">الكابتن:</span>
                       <strong className="text-foreground">{settleDriverTarget.fullName}</strong>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">إجمالي العهدة الحالية بحوزته:</span>
-                      <span className="font-mono font-bold text-amber-600 dark:text-amber-400 text-sm">
+                      <span className="font-mono font-bold text-warning text-sm">
                         {formatCurrency(settleDriverTarget.cashInHand)}
                       </span>
                     </div>
@@ -522,12 +521,12 @@ export const DriverSettlementsPage: React.FC = () => {
                       className="text-xs font-mono font-bold"
                       required
                     />
-                    <div className="flex justify-between items-center text-[11px] text-muted-foreground pt-0.5">
+                    <div className="flex justify-between items-center text-xs text-muted-foreground pt-0.5">
                       <span>الحد الأقصى للتوريد: {formatCurrency(settleDriverTarget.cashInHand)}</span>
                       <button
                         type="button"
                         onClick={() => setSettleAmount(settleDriverTarget.cashInHand)}
-                        className="text-primary hover:underline text-[11px]"
+                        className="text-primary hover:underline text-xs"
                       >
                         توريد كامل المبلغ
                       </button>
@@ -564,7 +563,7 @@ export const DriverSettlementsPage: React.FC = () => {
                   type="submit"
                   disabled={isSubmitting}
                   size="sm"
-                  className="text-xs bg-amber-600 hover:bg-amber-700 text-white gap-1.5"
+                  className="text-xs gap-1.5"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>تأكيد التوريد والنقل للأرشيف</span>
@@ -579,7 +578,7 @@ export const DriverSettlementsPage: React.FC = () => {
           <DialogContent className="max-w-md">
             <DialogHeader>
               <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <div className="p-2 rounded-lg bg-success/10 text-success">
                   <Receipt className="w-5 h-5" />
                 </div>
                 <div>
@@ -595,14 +594,14 @@ export const DriverSettlementsPage: React.FC = () => {
 
             {viewArchivedEntry && (
               <div className="space-y-4 py-3 text-xs">
-                <div className="p-4 rounded-xl border border-border bg-muted/30 space-y-2.5">
+                <div className="p-4 rounded-lg border border-border bg-muted/30 space-y-2.5">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">الكابتن:</span>
                     <strong className="text-foreground">{viewArchivedEntry.driverName}</strong>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">المبلغ المستلم والمودع:</span>
-                    <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 text-base">
+                    <span className="font-mono font-bold text-success text-base">
                       {formatCurrency(viewArchivedEntry.amount)}
                     </span>
                   </div>
@@ -612,7 +611,7 @@ export const DriverSettlementsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="space-y-1.5 p-3 rounded-lg bg-card border border-border text-[11px]">
+                <div className="space-y-1.5 p-3 rounded-lg bg-card border border-border text-xs">
                   <p>
                     <span className="text-muted-foreground">تاريخ ووقت التوريد: </span>
                     <strong className="font-mono">{formatDate(viewArchivedEntry.createdAt)}</strong>

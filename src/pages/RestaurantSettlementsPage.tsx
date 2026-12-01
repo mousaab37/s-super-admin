@@ -172,7 +172,6 @@ export const RestaurantSettlementsPage: React.FC = () => {
         {/* Top Header */}
         <PageHeader
           title="تسويات المطاعم وحصة المنصة"
-          subtitle="متابعة مبيعات المطاعم الشريكة، استقطاع حصة المنصة من الأموال المجمعة، وإجراء التحويلات المصرفية مع الأرشفة الفورية."
           actions={
             <div className="flex items-center gap-2">
               <Button
@@ -191,7 +190,7 @@ export const RestaurantSettlementsPage: React.FC = () => {
         {/* KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <MetricCard
-            title="إجمالي أموال المطاعم (GMV)"
+            title="إجمالي أموال المطاعم"
             value={formatCurrency(totalPendingGmv)}
             icon={DollarSign}
           />
@@ -248,23 +247,23 @@ export const RestaurantSettlementsPage: React.FC = () => {
         {/* TAB 1: PENDING SETTLEMENTS */}
         {activeTab === "pending" && (
           <div className="space-y-4">
-            <div className="flex items-center gap-2 p-3 rounded-xl border border-blue-500/30 bg-blue-500/5 text-xs text-blue-800 dark:text-blue-300">
-              <AlertCircle className="w-4 h-4 shrink-0 text-blue-500" />
+            <div className="flex items-center gap-2 p-3 rounded-lg border border-info/30 bg-info/5 text-xs text-info">
+              <AlertCircle className="w-4 h-4 shrink-0 text-info" />
               <span>
                 عند الضغط على <strong>«إجراء التسوية»</strong> لأي مطعم، يتم توثيق العملية وتأكيد تحويل المستحقات ونقلها فورياً إلى <strong>الأرشيف</strong>.
               </span>
             </div>
 
-            <Card className="border shadow-xs overflow-hidden">
+            <Card className="border overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-start">
-                  <thead className="bg-muted/40 border-b text-muted-foreground">
+                <table className="w-full text-sm text-start">
+                  <thead className="text-xs bg-muted/40 border-b text-muted-foreground">
                     <tr>
                       <th className="py-3 px-4 text-start font-medium">المطعم الشريك</th>
-                      <th className="py-3 px-4 text-start font-medium">إجمالي المبيعات (GMV)</th>
+                      <th className="py-3 px-4 text-start font-medium">إجمالي المبيعات</th>
                       <th className="py-3 px-4 text-start font-medium">نسبة العمولة</th>
-                      <th className="py-3 px-4 text-start font-medium text-emerald-600 dark:text-emerald-400">
-                        حصة المنصة من الأموال ★
+                      <th className="py-3 px-4 text-start font-medium text-success">
+                        حصة المنصة من الأموال
                       </th>
                       <th className="py-3 px-4 text-start font-medium">صافي مستحقات المطعم</th>
                       <th className="py-3 px-4 text-start font-medium">الحالة</th>
@@ -285,7 +284,7 @@ export const RestaurantSettlementsPage: React.FC = () => {
                         <tr key={item.id} className="hover:bg-muted/20 transition-colors">
                           <td className="py-3 px-4">
                             <p className="font-semibold text-foreground">{item.restaurantName}</p>
-                            <div className="flex items-center gap-2 text-[11px] text-muted-foreground font-mono mt-0.5">
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono mt-0.5">
                               <span>{item.ordersCount} طلبات منفذة</span>
                               <span>·</span>
                               <span>{formatDate(item.lastPayoutDate)}</span>
@@ -302,10 +301,10 @@ export const RestaurantSettlementsPage: React.FC = () => {
 
                           {/* Prominent Platform Commission Share */}
                           <td className="py-3 px-4 font-mono">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-500/20">
+                            <Badge variant="success" className="font-bold">
                               <TrendingUp className="w-3 h-3" />
                               {formatCurrency(item.platformCommission)}
-                            </span>
+                            </Badge>
                           </td>
 
                           <td className="py-3 px-4 font-mono font-bold text-foreground">
@@ -313,17 +312,17 @@ export const RestaurantSettlementsPage: React.FC = () => {
                           </td>
 
                           <td className="py-3 px-4">
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border border-amber-500/30 text-amber-600 dark:text-amber-400 bg-amber-500/5">
+                            <Badge variant="warning">
                               <Clock className="w-3 h-3" />
                               معلق للتسوية
-                            </span>
+                            </Badge>
                           </td>
 
                           <td className="py-3 px-4 text-end">
                             <Button
                               size="sm"
                               onClick={() => handleOpenSettle(item)}
-                              className="h-8 text-xs gap-1.5 bg-primary hover:bg-primary/90 text-white shadow-xs"
+                              className="h-8 text-xs gap-1.5 bg-primary hover:bg-primary/90 text-white"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>إجراء التسوية</span>
@@ -342,15 +341,15 @@ export const RestaurantSettlementsPage: React.FC = () => {
         {/* TAB 2: ARCHIVED SETTLEMENTS */}
         {activeTab === "archive" && (
           <div className="space-y-4">
-            <Card className="border shadow-xs overflow-hidden">
+            <Card className="border overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-start">
-                  <thead className="bg-muted/40 border-b text-muted-foreground">
+                <table className="w-full text-sm text-start">
+                  <thead className="text-xs bg-muted/40 border-b text-muted-foreground">
                     <tr>
                       <th className="py-3 px-4 text-start font-medium">رقم الإيصال والتاريخ</th>
                       <th className="py-3 px-4 text-start font-medium">المطعم</th>
-                      <th className="py-3 px-4 text-start font-medium">إجمالي المبيعات (GMV)</th>
-                      <th className="py-3 px-4 text-start font-medium text-emerald-600 dark:text-emerald-400">
+                      <th className="py-3 px-4 text-start font-medium">إجمالي المبيعات</th>
+                      <th className="py-3 px-4 text-start font-medium text-success">
                         حصة المنصة المحصلة
                       </th>
                       <th className="py-3 px-4 text-start font-medium">المبلغ المحول للمطعم</th>
@@ -374,14 +373,14 @@ export const RestaurantSettlementsPage: React.FC = () => {
                             <span className="font-mono font-bold text-foreground text-xs">
                               {item.settlementReceiptNumber || "SET-ARCHIVE"}
                             </span>
-                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                            <p className="text-xs text-muted-foreground mt-0.5">
                               {formatDate(item.lastPayoutDate)}
                             </p>
                           </td>
 
                           <td className="py-3 px-4">
                             <p className="font-semibold text-foreground">{item.restaurantName}</p>
-                            <span className="text-[11px] text-muted-foreground font-mono">
+                            <span className="text-xs text-muted-foreground font-mono">
                               {item.ordersCount} طلبات
                             </span>
                           </td>
@@ -390,7 +389,7 @@ export const RestaurantSettlementsPage: React.FC = () => {
                             {formatCurrency(item.totalGmv)}
                           </td>
 
-                          <td className="py-3 px-4 font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                          <td className="py-3 px-4 font-mono font-bold text-success">
                             {formatCurrency(item.platformCommission)}
                           </td>
 
@@ -398,7 +397,7 @@ export const RestaurantSettlementsPage: React.FC = () => {
                             {formatCurrency(item.netVendorPayout)}
                           </td>
 
-                          <td className="py-3 px-4 text-[11px]">
+                          <td className="py-3 px-4 text-xs">
                             <p className="font-medium text-foreground">
                               {item.settledBy || "مسؤول النظام"}
                             </p>
@@ -434,7 +433,7 @@ export const RestaurantSettlementsPage: React.FC = () => {
           <DialogContent className="max-w-md">
             <DialogHeader>
               <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                <div className="p-2 rounded-lg bg-primary/10 text-primary">
                   <Receipt className="w-5 h-5" />
                 </div>
                 <div>
@@ -451,7 +450,7 @@ export const RestaurantSettlementsPage: React.FC = () => {
             {settleTarget && (
               <div className="space-y-4 py-3 text-xs">
                 {/* Breakdown Card */}
-                <div className="p-3.5 rounded-xl border border-border bg-muted/40 space-y-2">
+                <div className="p-3.5 rounded-lg border border-border bg-muted/40 space-y-2">
                   <div className="flex items-center justify-between pb-1.5 border-b border-border">
                     <span className="text-muted-foreground">المطعم الشريك:</span>
                     <strong className="text-foreground">{settleTarget.restaurantName}</strong>
@@ -462,7 +461,7 @@ export const RestaurantSettlementsPage: React.FC = () => {
                       {formatCurrency(settleTarget.totalGmv)}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400">
+                  <div className="flex items-center justify-between text-success">
                     <span className="font-medium">
                       حصة المنصة من الأموال ({settleTarget.commissionRate}%):
                     </span>
@@ -535,7 +534,7 @@ export const RestaurantSettlementsPage: React.FC = () => {
           <DialogContent className="max-w-md">
             <DialogHeader>
               <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <div className="p-2 rounded-lg bg-success/10 text-success">
                   <Receipt className="w-5 h-5" />
                 </div>
                 <div>
@@ -551,7 +550,7 @@ export const RestaurantSettlementsPage: React.FC = () => {
 
             {viewArchivedTarget && (
               <div className="space-y-4 py-3 text-xs">
-                <div className="p-4 rounded-xl border border-border bg-muted/30 space-y-2.5">
+                <div className="p-4 rounded-lg border border-border bg-muted/30 space-y-2.5">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">المطعم:</span>
                     <strong className="text-foreground">{viewArchivedTarget.restaurantName}</strong>
@@ -562,7 +561,7 @@ export const RestaurantSettlementsPage: React.FC = () => {
                       {formatCurrency(viewArchivedTarget.totalGmv)}
                     </span>
                   </div>
-                  <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                  <div className="flex justify-between text-success">
                     <span className="font-semibold">حصة المنصة المستقطعة:</span>
                     <span className="font-mono font-bold">
                       {formatCurrency(viewArchivedTarget.platformCommission)}
@@ -576,7 +575,7 @@ export const RestaurantSettlementsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="space-y-1.5 p-3 rounded-lg bg-card border border-border text-[11px]">
+                <div className="space-y-1.5 p-3 rounded-lg bg-card border border-border text-xs">
                   <p>
                     <span className="text-muted-foreground">تاريخ التسوية: </span>
                     <strong className="font-mono">{formatDate(viewArchivedTarget.lastPayoutDate)}</strong>

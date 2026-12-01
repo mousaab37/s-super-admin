@@ -53,7 +53,7 @@ const statusMap: Record<string, StatusConfig> = {
     translationKey: "statuses.ready_for_pickup",
   },
   out_for_delivery: {
-    variant: "purple",
+    variant: "info",
     icon: Bike,
     translationKey: "statuses.out_for_delivery",
   },
@@ -102,7 +102,7 @@ const statusMap: Record<string, StatusConfig> = {
 
   // User Roles
   super_admin: {
-    variant: "purple",
+    variant: "default",
     icon: ShieldCheck,
     translationKey: "statuses.super_admin",
   },

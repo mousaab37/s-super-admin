@@ -222,8 +222,7 @@ export const CommissionsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Page Header */}
       <PageHeader
-        title="إدارة ونسب عمولات المطاعم (Commission Rates)"
-        subtitle="المصدر الأساسي لأرباح منصة سومبز: ضبط وتعديل نسبة العمولة المقتطعة لكل مطعم شريك، مع تسجيل كافة التعديلات في سجل الرقابة."
+        title="إدارة ونسب عمولات المطاعم"
         actions={
           <Button
             variant="outline"
@@ -324,7 +323,6 @@ export const CommissionsPage: React.FC = () => {
                       <span className="font-bold text-foreground">
                         {log.after_data?.restaurant_name || "—"}
                       </span>
-                      <span className="text-muted-foreground">←</span>
                       <Badge variant="outline" className="text-xs tabular-nums">
                         من {String(log.before_data?.commission_rate ?? "—")}% إلى{" "}
                         {String(log.after_data?.commission_rate ?? "—")}%
@@ -336,7 +334,7 @@ export const CommissionsPage: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="text-end shrink-0 text-muted-foreground text-[11px] font-mono">
+                  <div className="text-end shrink-0 text-muted-foreground text-xs font-mono">
                     <p className="font-semibold text-foreground">{log.actorName || "—"}</p>
                     <p>{formatDate(log.created_at)}</p>
                   </div>

@@ -45,8 +45,7 @@ export type BadgeVariantType =
   | "outline"
   | "success"
   | "warning"
-  | "info"
-  | "purple";
+  | "info";
 
 export interface BreadcrumbItem {
   label: string;

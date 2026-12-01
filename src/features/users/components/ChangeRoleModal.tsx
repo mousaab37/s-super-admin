@@ -103,9 +103,9 @@ export const ChangeRoleModal: React.FC<ChangeRoleModalProps> = ({
         </DialogHeader>
 
         {!isSuperAdmin ? (
-          <div className="p-4 rounded-lg border border-rose-200 bg-rose-50/50 dark:border-rose-900/40 dark:bg-rose-950/20 text-xs text-rose-700 dark:text-rose-300 space-y-2">
+          <div className="p-4 rounded-lg border border-destructive/30 bg-destructive/5 text-xs text-destructive space-y-2">
             <div className="flex items-center gap-2 font-semibold">
-              <ShieldAlert className="w-4 h-4 text-rose-600" />
+              <ShieldAlert className="w-4 h-4 text-destructive" />
               <span>إجراء مقيد بالصلاحيات</span>
             </div>
             <p>
@@ -145,10 +145,10 @@ export const ChangeRoleModal: React.FC<ChangeRoleModalProps> = ({
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="مثال: ترقية المستخدم بناء على قرار الإدارة / تعيينه موظف دعم جديد..."
                 rows={3}
-                className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 required
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 سيتم تدوين التغيير وهوية المشرف في جدول <code className="font-mono">audit_logs</code>.
               </p>
             </div>

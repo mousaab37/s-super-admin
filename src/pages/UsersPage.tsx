@@ -286,8 +286,7 @@ export const UsersPage: React.FC = () => {
     <div className="space-y-6">
       {/* Top Header */}
       <PageHeader
-        title="فريق الدعم والموظفين (Support Staff)"
-        subtitle="تنظيم موظفي الدعم الفني، مشرفي العمليات، ومسؤولي النظام، وتعيين المهام والأدوار والصلاحيات الإدارية."
+        title="فريق الدعم والموظفين"
         actions={
           <Button
             onClick={() => {
@@ -304,7 +303,7 @@ export const UsersPage: React.FC = () => {
               setIsAddStaffOpen(true);
             }}
             size="sm"
-            className="gap-2 shadow-xs"
+            className="gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>إضافة موظف دعم جديد</span>
@@ -423,7 +422,7 @@ export const UsersPage: React.FC = () => {
                 value={staffForm.fullName}
                 onChange={(e) => setStaffForm({ ...staffForm, fullName: e.target.value })}
                 required
-                className="text-xs h-9 bg-white dark:bg-card border-border"
+                className="text-xs h-9 border-border"
               />
             </div>
 
@@ -436,7 +435,7 @@ export const UsersPage: React.FC = () => {
                   onChange={(e) => setStaffForm({ ...staffForm, username: e.target.value })}
                   dir="ltr"
                   required
-                  className="text-xs h-9 font-mono bg-white dark:bg-card border-border"
+                  className="text-xs h-9 font-mono border-border"
                 />
               </div>
 
@@ -449,7 +448,7 @@ export const UsersPage: React.FC = () => {
                   onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })}
                   dir="ltr"
                   required
-                  className="text-xs h-9 bg-white dark:bg-card border-border"
+                  className="text-xs h-9 border-border"
                 />
               </div>
             </div>
@@ -471,7 +470,7 @@ export const UsersPage: React.FC = () => {
                   value={staffForm.role}
                   onValueChange={(val) => setStaffForm({ ...staffForm, role: val as "support" | "admin" })}
                 >
-                  <SelectTrigger className="text-xs h-9 bg-white dark:bg-card border-border">
+                  <SelectTrigger className="text-xs h-9 border-border">
                     <SelectValue placeholder="اختر الرتبة" />
                   </SelectTrigger>
                   <SelectContent>
@@ -493,7 +492,7 @@ export const UsersPage: React.FC = () => {
                 value={staffForm.entityName}
                 onChange={(e) => setStaffForm({ ...staffForm, entityName: e.target.value })}
                 required
-                className="text-xs h-9 bg-white dark:bg-card border-border"
+                className="text-xs h-9 border-border"
               />
             </div>
 

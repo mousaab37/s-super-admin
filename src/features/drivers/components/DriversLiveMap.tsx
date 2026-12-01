@@ -17,21 +17,22 @@ import { Card } from "../../../components/ui/card";
 import { formatCurrency } from "../../../lib/utils";
 import { useMockStore } from "../../../services/mock/mockStore";
 import type { DriverWithStats, DriverStatus } from "../../../types";
+import { Badge } from "../../../components/ui/badge";
 
 // Create custom leaflet DivIcon for each courier
 function createCourierIcon(status: DriverStatus, isMotorcycle: boolean) {
   const bgClass =
     status === "available"
-      ? "bg-emerald-500 text-white border-white"
+      ? "bg-success text-white border-white"
       : status === "on_delivery"
-      ? "bg-orange-500 text-white border-white animate-pulse"
-      : "bg-slate-500 text-white border-white";
+      ? "bg-primary text-white border-white animate-pulse"
+      : "bg-muted-foreground text-white border-white";
 
   const ringClass =
     status === "available"
-      ? "ring-4 ring-emerald-500/20"
+      ? "ring-4 ring-success/20"
       : status === "on_delivery"
-      ? "ring-4 ring-orange-500/30"
+      ? "ring-4 ring-primary/30"
       : "";
 
   return L.divIcon({
@@ -112,7 +113,7 @@ export const DriversLiveMap: React.FC = () => {
             onClick={() => setFilter("all")}
             className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
               filter === "all"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-background text-foreground"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -123,11 +124,11 @@ export const DriversLiveMap: React.FC = () => {
             onClick={() => setFilter("on_delivery")}
             className={`px-3 py-1.5 rounded-md font-medium transition-colors gap-1.5 inline-flex items-center ${
               filter === "on_delivery"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-background text-foreground"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-orange-500 animate-ping" />
+            <span className="w-2 h-2 rounded-full bg-primary animate-ping" />
             <span>في مهمة توصيل ({drivers.filter((d) => d.currentStatus === "on_delivery").length})</span>
           </button>
           <button
@@ -135,11 +136,11 @@ export const DriversLiveMap: React.FC = () => {
             onClick={() => setFilter("available")}
             className={`px-3 py-1.5 rounded-md font-medium transition-colors gap-1.5 inline-flex items-center ${
               filter === "available"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-background text-foreground"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            <span className="w-2 h-2 rounded-full bg-success" />
             <span>متاح وجاهز للطلب ({drivers.filter((d) => d.currentStatus === "available").length})</span>
           </button>
           <button
@@ -147,7 +148,7 @@ export const DriversLiveMap: React.FC = () => {
             onClick={() => setFilter("offline")}
             className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
               filter === "offline"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-background text-foreground"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -157,14 +158,14 @@ export const DriversLiveMap: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground px-2 py-1 rounded border bg-background">
-            <Radio className={`w-3.5 h-3.5 text-emerald-500 ${isLiveDriftActive ? "animate-pulse" : ""}`} />
+            <Radio className={`w-3.5 h-3.5 text-success ${isLiveDriftActive ? "animate-pulse" : ""}`} />
             <span>بث الإحداثيات الحية (Realtime Broadcast)</span>
           </div>
         </div>
       </div>
 
       {/* Interactive Map Container - Full Width */}
-      <div className="w-full border rounded-2xl overflow-hidden shadow-xs relative h-[620px] bg-muted/20 z-0 isolate">
+      <div className="w-full border rounded-lg overflow-hidden relative h-[620px] bg-muted/20 z-0 isolate">
         <MapContainer
             center={TRIPOLI_CENTER}
             zoom={13}
@@ -199,7 +200,7 @@ export const DriversLiveMap: React.FC = () => {
                   }}
                 >
                   <Popup className="custom-leaflet-popup">
-                    <div className="text-xs p-3 text-start space-y-2.5 font-sans bg-card text-card-foreground rounded-2xl" dir="rtl">
+                    <div className="text-xs p-3 text-start space-y-2.5 font-sans bg-card text-card-foreground rounded-lg" dir="rtl">
                       <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-2">
                         <div className="flex items-center gap-2">
                           <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
@@ -207,27 +208,27 @@ export const DriversLiveMap: React.FC = () => {
                           </div>
                           <div>
                             <span className="font-bold text-xs text-foreground block">{driver.fullName}</span>
-                            <span className="text-[10px] text-muted-foreground">{driver.vehicleType}</span>
+                            <span className="text-xs text-muted-foreground">{driver.vehicleType}</span>
                           </div>
                         </div>
-                        <span
-                          className={`text-[10px] px-2 py-0.5 rounded-full font-medium border bg-transparent ${
+                        <Badge
+                          variant={
                             driver.currentStatus === "available"
-                              ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
+                              ? "success"
                               : driver.currentStatus === "on_delivery"
-                              ? "border-amber-500 text-amber-600 dark:text-amber-400 font-bold"
-                              : "border-slate-400 text-slate-600 dark:text-slate-400"
-                          }`}
+                              ? "warning"
+                              : "secondary"
+                          }
                         >
                           {driver.currentStatus === "available"
                             ? "متاح"
                             : driver.currentStatus === "on_delivery"
                             ? "في مهمة"
                             : "غير متصل"}
-                        </span>
+                        </Badge>
                       </div>
 
-                      <div className="space-y-1.5 text-muted-foreground text-[11px] bg-card p-2 rounded-lg border border-border">
+                      <div className="space-y-1.5 text-muted-foreground text-xs bg-card p-2 rounded-lg border border-border">
                         <div className="flex items-center justify-between">
                           <span>الهاتف:</span>
                           <span className="font-mono text-foreground font-medium" dir="ltr">{driver.phone}</span>
@@ -247,7 +248,7 @@ export const DriversLiveMap: React.FC = () => {
                       <div className="pt-1 flex items-center gap-2">
                         <a
                           href={`tel:${driver.phone}`}
-                          className="flex-1 text-center py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-muted text-foreground text-[11px] font-semibold transition-colors flex items-center justify-center gap-1 bg-transparent"
+                          className="flex-1 text-center py-1.5 rounded-lg border border-border hover:bg-muted text-foreground text-xs font-semibold transition-colors flex items-center justify-center gap-1 bg-transparent"
                         >
                           <Phone className="w-3 h-3 text-muted-foreground" />
                           <span>اتصال</span>
@@ -256,9 +257,9 @@ export const DriversLiveMap: React.FC = () => {
                           href={`https://wa.me/${driver.phone.replace(/[^0-9]/g, "")}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex-1 text-center py-1.5 rounded-lg border border-emerald-600 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 text-[11px] font-semibold transition-colors flex items-center justify-center gap-1 bg-transparent"
+                          className="flex-1 text-center py-1.5 rounded-lg border border-success text-success hover:bg-success-soft text-xs font-semibold transition-colors flex items-center justify-center gap-1 bg-transparent"
                         >
-                          <MessageCircle className="w-3 h-3 text-emerald-600" />
+                          <MessageCircle className="w-3 h-3 text-success" />
                           <span>واتساب</span>
                         </a>
                       </div>

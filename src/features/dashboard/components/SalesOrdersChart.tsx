@@ -98,7 +98,7 @@ export const SalesOrdersChart: React.FC = () => {
   }, [data]);
 
   return (
-    <Card className="border shadow-xs">
+    <Card className="border">
       <CardHeader className="pb-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
@@ -120,7 +120,7 @@ export const SalesOrdersChart: React.FC = () => {
                 onClick={() => setMetricMode("sales")}
                 className={`px-3 py-1 font-medium rounded-md transition-colors ${
                   metricMode === "sales"
-                    ? "bg-background text-foreground shadow-xs"
+                    ? "bg-background text-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -131,7 +131,7 @@ export const SalesOrdersChart: React.FC = () => {
                 onClick={() => setMetricMode("orders")}
                 className={`px-3 py-1 font-medium rounded-md transition-colors ${
                   metricMode === "orders"
-                    ? "bg-background text-foreground shadow-xs"
+                    ? "bg-background text-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -146,7 +146,7 @@ export const SalesOrdersChart: React.FC = () => {
                 onClick={() => setRange("7d")}
                 className={`px-2.5 py-1 font-medium rounded-md transition-colors ${
                   range === "7d"
-                    ? "bg-background text-foreground shadow-xs"
+                    ? "bg-background text-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -157,7 +157,7 @@ export const SalesOrdersChart: React.FC = () => {
                 onClick={() => setRange("30d")}
                 className={`px-2.5 py-1 font-medium rounded-md transition-colors ${
                   range === "30d"
-                    ? "bg-background text-foreground shadow-xs"
+                    ? "bg-background text-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -168,7 +168,7 @@ export const SalesOrdersChart: React.FC = () => {
                 onClick={() => setRange("90d")}
                 className={`px-2.5 py-1 font-medium rounded-md transition-colors ${
                   range === "90d"
-                    ? "bg-background text-foreground shadow-xs"
+                    ? "bg-background text-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -181,25 +181,25 @@ export const SalesOrdersChart: React.FC = () => {
         {/* Quick summary strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t mt-3 text-xs">
           <div>
-            <span className="text-muted-foreground block text-[11px]">إجمالي المبيعات (GMV)</span>
+            <span className="text-muted-foreground block text-xs">إجمالي المبيعات</span>
             <span className="font-bold font-mono text-sm text-foreground">
               {formatCurrency(summary.totalSales)}
             </span>
           </div>
           <div>
-            <span className="text-muted-foreground block text-[11px]">إجمالي الطلبات المنفذة</span>
+            <span className="text-muted-foreground block text-xs">إجمالي الطلبات المنفذة</span>
             <span className="font-bold font-mono text-sm text-foreground">
               {summary.totalOrders.toLocaleString("ar-SY")} طلب
             </span>
           </div>
           <div>
-            <span className="text-muted-foreground block text-[11px]">عمولة المنصة المكتسبة</span>
-            <span className="font-bold font-mono text-sm text-emerald-600 dark:text-emerald-400">
+            <span className="text-muted-foreground block text-xs">عمولة المنصة المكتسبة</span>
+            <span className="font-bold font-mono text-sm text-success">
               {formatCurrency(summary.totalCommission)}
             </span>
           </div>
           <div>
-            <span className="text-muted-foreground block text-[11px]">متوسط قيمة السلة (AOV)</span>
+            <span className="text-muted-foreground block text-xs">متوسط قيمة السلة (AOV)</span>
             <span className="font-bold font-mono text-sm text-foreground">
               {formatCurrency(summary.avgOrderValue)}
             </span>
@@ -228,13 +228,13 @@ export const SalesOrdersChart: React.FC = () => {
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
-                  className="text-[11px] fill-muted-foreground"
+                  className="text-xs fill-muted-foreground"
                 />
                 <YAxis
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
-                  className="text-[11px] fill-muted-foreground"
+                  className="text-xs fill-muted-foreground"
                   tickFormatter={(val) => `${val}`}
                 />
                 <Tooltip
@@ -242,13 +242,13 @@ export const SalesOrdersChart: React.FC = () => {
                     if (active && payload && payload.length) {
                       const p = payload[0].payload as DailyDataPoint;
                       return (
-                        <div className="rounded-lg border bg-background p-2.5 shadow-md text-xs space-y-1">
+                        <div className="rounded-lg border bg-background p-2.5 text-xs space-y-1">
                           <p className="font-semibold text-foreground">{p.dayLabel}</p>
-                          <div className="flex items-center justify-between gap-3 text-sky-600 dark:text-sky-400">
+                          <div className="flex items-center justify-between gap-3 text-info">
                             <span>المبيعات:</span>
                             <span className="font-mono font-bold">{formatCurrency(p.sales)}</span>
                           </div>
-                          <div className="flex items-center justify-between gap-3 text-emerald-600 dark:text-emerald-400">
+                          <div className="flex items-center justify-between gap-3 text-success">
                             <span>عمولة المنصة:</span>
                             <span className="font-mono font-bold">{formatCurrency(p.commission)}</span>
                           </div>
@@ -290,20 +290,20 @@ export const SalesOrdersChart: React.FC = () => {
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
-                  className="text-[11px] fill-muted-foreground"
+                  className="text-xs fill-muted-foreground"
                 />
                 <YAxis
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
-                  className="text-[11px] fill-muted-foreground"
+                  className="text-xs fill-muted-foreground"
                 />
                 <Tooltip
                   content={({ active, payload }) => {
                     if (active && payload && payload.length) {
                       const p = payload[0].payload as DailyDataPoint;
                       return (
-                        <div className="rounded-lg border bg-background p-2.5 shadow-md text-xs space-y-1">
+                        <div className="rounded-lg border bg-background p-2.5 text-xs space-y-1">
                           <p className="font-semibold text-foreground">{p.dayLabel}</p>
                           <div className="flex items-center justify-between gap-3 text-foreground">
                             <span>عدد الطلبات:</span>

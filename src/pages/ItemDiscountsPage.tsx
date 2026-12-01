@@ -260,7 +260,7 @@ export const ItemDiscountsPage: React.FC = () => {
           return;
         }
 
-        toast.success(`تم تحديث العرض "${formTitle}" بنجاح في Supabase`);
+        toast.success(`تم تحديث العرض "${formTitle}" بنجاح`);
       } else {
         const res = await promotionsApi.createItemDiscount({
           menuItemId: formMenuItemId,
@@ -324,7 +324,7 @@ export const ItemDiscountsPage: React.FC = () => {
         toast.error(`فشل حذف العرض: ${res.error.message}`);
         return;
       }
-      toast.success(`تم حذف العرض "${deleteTarget.title}" من Supabase`);
+      toast.success(`تم حذف العرض "${deleteTarget.title}"`);
       setIsDeleteDialogOpen(false);
       loadData();
     } catch (err: any) {
@@ -409,13 +409,10 @@ export const ItemDiscountsPage: React.FC = () => {
               <span className="truncate">{offer.menuItemName || "صنف غير محدد"}</span>
             </div>
             {offer.title && (
-              <p className="text-[11px] text-muted-foreground truncate">{offer.title}</p>
+              <p className="text-xs text-muted-foreground truncate">{offer.title}</p>
             )}
             {offer.isFreeDelivery && (
-              <Badge
-                variant="outline"
-                className="bg-sky-500/10 text-sky-600 border-sky-500/20 text-[10px] gap-1 px-1.5 py-0 mt-0.5"
-              >
+              <Badge variant="info" className="gap-1 mt-0.5">
                 <Truck className="w-2.5 h-2.5" />
                 <span>إعفاء رسوم التوصيل</span>
               </Badge>
@@ -453,16 +450,16 @@ export const ItemDiscountsPage: React.FC = () => {
           <div className="space-y-0.5">
             <div className="flex items-center gap-1 font-bold text-xs text-foreground">
               {isPct ? (
-                <Percent className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                <Percent className="w-3.5 h-3.5 text-warning shrink-0" />
               ) : (
-                <Coins className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                <Coins className="w-3.5 h-3.5 text-success shrink-0" />
               )}
               <span>{isPct ? `${offer.discountValue}%` : formatCurrency(offer.discountValue)}</span>
             </div>
             {offer.menuItemPrice > 0 && (
-              <div className="text-[10px] font-mono text-muted-foreground flex items-center gap-1">
+              <div className="text-xs font-mono text-muted-foreground flex items-center gap-1">
                 <span className="line-through">{formatCurrency(offer.menuItemPrice)}</span>
-                <span className="text-emerald-600 font-bold">{formatCurrency(finalPrice)}</span>
+                <span className="text-success font-bold">{formatCurrency(finalPrice)}</span>
               </div>
             )}
           </div>
@@ -478,14 +475,10 @@ export const ItemDiscountsPage: React.FC = () => {
         const info = offer.statusInfo;
         return (
           <div className="space-y-1 max-w-[130px]">
-            <Badge
-              variant="outline"
-              className={`text-[10px] font-medium gap-1 px-1.5 py-0.5 border ${info.badgeClass}`}
-            >
-              <span className={`w-1.5 h-1.5 rounded-full ${info.dotColor}`} />
+            <Badge variant={info.badgeVariant}>
               <span>{info.label}</span>
             </Badge>
-            <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <Calendar className="w-3 h-3 shrink-0" />
               <span>{offer.validUntil ? formatDamascusDate(offer.validUntil) : "دائم"}</span>
             </div>
@@ -524,7 +517,7 @@ export const ItemDiscountsPage: React.FC = () => {
               size="iconSm"
               onClick={() => handleToggleActive(offer)}
               title={offer.isActive ? "إيقاف العرض مؤقتاً" : "تفعيل العرض"}
-              className={offer.isActive ? "text-amber-500 hover:text-amber-600 hover:bg-amber-500/10" : "text-emerald-600 hover:bg-emerald-500/10"}
+              className={offer.isActive ? "text-warning hover:text-warning hover:bg-warning/10" : "text-success hover:bg-success/10"}
             >
               <Power className="w-3.5 h-3.5" />
             </Button>
@@ -550,8 +543,7 @@ export const ItemDiscountsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Top Header */}
       <PageHeader
-        title="عروض وخصومات الأصناف (Item Discounts)"
-        subtitle="عروض الخصم التلقائية على أصناف المطاعم (item_discounts) مع إعفاء التوصيل والجدولة الزمنية."
+        title="عروض وخصومات الأصناف"
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -559,12 +551,12 @@ export const ItemDiscountsPage: React.FC = () => {
               size="sm"
               onClick={loadData}
               disabled={isLoading}
-              className="gap-1.5 shadow-xs text-xs"
+              className="gap-1.5 text-xs"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
               <span>تحديث</span>
             </Button>
-            <Button onClick={handleOpenCreate} size="sm" className="gap-2 shadow-xs">
+            <Button onClick={handleOpenCreate} size="sm" className="gap-2">
               <Plus className="w-4 h-4" />
               <span>إضافة عرض لصنف</span>
             </Button>
@@ -574,10 +566,10 @@ export const ItemDiscountsPage: React.FC = () => {
 
       {/* KPI Cards Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="p-3.5 border shadow-xs bg-card">
+        <Card className="p-3.5 border bg-card">
           <div className="flex items-center justify-between text-muted-foreground text-xs">
             <span>العروض النشطة</span>
-            <Sparkles className="w-4 h-4 text-emerald-500" />
+            <Sparkles className="w-4 h-4 text-success" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-2xl font-bold font-mono text-foreground">{kpis.activeCount}</span>
@@ -585,17 +577,17 @@ export const ItemDiscountsPage: React.FC = () => {
           </div>
         </Card>
 
-        <Card className="p-3.5 border shadow-xs bg-card">
+        <Card className="p-3.5 border bg-card">
           <div className="flex items-center justify-between text-muted-foreground text-xs">
             <span>عروض التوصيل المجاني</span>
-            <Truck className="w-4 h-4 text-sky-500" />
+            <Truck className="w-4 h-4 text-info" />
           </div>
           <div className="mt-2 text-2xl font-bold font-mono text-foreground">
             {kpis.freeDeliveryCount}
           </div>
         </Card>
 
-        <Card className="p-3.5 border shadow-xs bg-card">
+        <Card className="p-3.5 border bg-card">
           <div className="flex items-center justify-between text-muted-foreground text-xs">
             <span>الاستخدامات المنفذة</span>
             <CheckCircle2 className="w-4 h-4 text-primary" />
@@ -605,32 +597,32 @@ export const ItemDiscountsPage: React.FC = () => {
           </div>
         </Card>
 
-        <Card className="p-3.5 border shadow-xs bg-card">
+        <Card className="p-3.5 border bg-card">
           <div className="flex items-center justify-between text-muted-foreground text-xs">
             <span>الخصومات الممنوحة</span>
-            <Coins className="w-4 h-4 text-emerald-500" />
+            <Coins className="w-4 h-4 text-success" />
           </div>
-          <div className="mt-2 text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
+          <div className="mt-2 text-xl font-bold font-mono text-success">
             {formatCurrency(kpis.totalSpent)}
           </div>
         </Card>
       </div>
 
       {/* Database Context Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-2.5 rounded-xl border border-primary/20 bg-primary/5 text-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-2.5 rounded-lg border border-primary/20 bg-primary/5 text-xs">
         <div className="flex items-center gap-2 text-primary font-medium">
           <Database className="w-4 h-4 shrink-0" />
           <span>تُطبَّق تلقائياً على مستوى الصنف في سلة الزبون بدون إدخال رمز • التوقيت: دمشق</span>
         </div>
         {promoSettings && (
-          <span className="text-[11px] text-muted-foreground bg-background/80 px-2 py-0.5 rounded border">
+          <span className="text-xs text-muted-foreground bg-background/80 px-2 py-0.5 rounded border">
             سقف الخصم العام: {promoSettings.promoMaxDiscountPercent}%
           </span>
         )}
       </div>
 
       {/* Filters Toolbar */}
-      <div className="flex flex-wrap items-center gap-3 bg-card p-3 rounded-xl border">
+      <div className="flex flex-wrap items-center gap-3 bg-card p-3 rounded-lg border">
         {/* Search Input */}
         <div className="flex-1 min-w-[200px]">
           <Input
@@ -714,7 +706,7 @@ export const ItemDiscountsPage: React.FC = () => {
           </DialogHeader>
 
           {editingOffer && editingOffer.usedCount > 0 && (
-            <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-700 dark:text-amber-400 text-xs flex items-start gap-2">
+            <div className="p-3 bg-warning/10 border border-warning/30 rounded-lg text-warning text-xs flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
                 <p className="font-bold">تنبيه تشغيلي (00-shared-contract §16):</p>
@@ -754,7 +746,7 @@ export const ItemDiscountsPage: React.FC = () => {
               <div className="space-y-1.5">
                 <Label htmlFor="offer-item" className="text-xs font-semibold flex items-center justify-between">
                   <span>2. الصنف المستهدف</span>
-                  {loadingMenuItems && <span className="text-[10px] text-primary">جارٍ تحميل الأصناف...</span>}
+                  {loadingMenuItems && <span className="text-xs text-primary">جارٍ تحميل الأصناف...</span>}
                 </Label>
                 <Select
                   value={formMenuItemId}
@@ -806,7 +798,7 @@ export const ItemDiscountsPage: React.FC = () => {
             </div>
 
             {/* Discount Type and Value */}
-            <div className="p-3.5 bg-muted/20 rounded-xl border border-border/60 space-y-3">
+            <div className="p-3.5 bg-muted/20 rounded-lg border border-border/60 space-y-3">
               <span className="text-xs font-bold text-foreground block">
                 قيمة الخصم والإعفاءات
               </span>
@@ -852,7 +844,7 @@ export const ItemDiscountsPage: React.FC = () => {
                   <Label htmlFor="free-delivery-toggle" className="font-semibold text-xs cursor-pointer">
                     إعفاء رسوم التوصيل للعميل (is_free_delivery)
                   </Label>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     عند تفعيل هذا الخيار، تصبح رسوم توصيل الطلب 0 ل.س تلقائياً للزبون
                   </p>
                 </div>
@@ -865,7 +857,7 @@ export const ItemDiscountsPage: React.FC = () => {
             </div>
 
             {/* Scheduling */}
-            <div className="p-3.5 bg-muted/20 rounded-xl border border-border/60 space-y-3">
+            <div className="p-3.5 bg-muted/20 rounded-lg border border-border/60 space-y-3">
               <span className="text-xs font-bold text-foreground block">
                 الجدولة الزمنية (توقيت دمشق Asia/Damascus)
               </span>
@@ -913,7 +905,7 @@ export const ItemDiscountsPage: React.FC = () => {
                         }}
                         className={`px-2.5 py-1 text-xs rounded-lg border transition-all ${
                           isSelected
-                            ? "bg-primary text-primary-foreground border-primary font-bold shadow-xs"
+                            ? "bg-primary text-primary-foreground border-primary font-bold"
                             : "bg-background text-muted-foreground border-border hover:bg-muted"
                         }`}
                       >
@@ -954,7 +946,7 @@ export const ItemDiscountsPage: React.FC = () => {
             </div>
 
             {/* Limits & Budget */}
-            <div className="p-3.5 bg-muted/20 rounded-xl border border-border/60 space-y-3">
+            <div className="p-3.5 bg-muted/20 rounded-lg border border-border/60 space-y-3">
               <span className="text-xs font-bold text-foreground block">
                 سقف الاستخدام والميزانية
               </span>
@@ -1005,7 +997,7 @@ export const ItemDiscountsPage: React.FC = () => {
                   ? "جارٍ الحفظ..."
                   : editingOffer
                   ? "حفظ التعديلات"
-                  : "نشر العرض في Supabase"}
+                  : "نشر العرض"}
               </Button>
             </DialogFooter>
           </form>
@@ -1018,7 +1010,7 @@ export const ItemDiscountsPage: React.FC = () => {
         onClose={() => setIsDeleteDialogOpen(false)}
         onConfirm={handleConfirmDelete}
         title="حذف العرض التلقائي"
-        description={`هل أنت متأكد من حذف العرض "${deleteTarget?.title}" نهائياً من قاعدة بيانات Supabase؟`}
+        description={`هل أنت متأكد من حذف العرض "${deleteTarget?.title}" نهائياً؟`}
         confirmLabel="تأكيد الحذف"
         cancelLabel="تراجع"
         variant="destructive"
@@ -1031,7 +1023,7 @@ export const ItemDiscountsPage: React.FC = () => {
             <DialogHeader>
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                  <div className="p-2 rounded-lg bg-primary/10 text-primary">
                     <UtensilsCrossed className="w-5 h-5" />
                   </div>
                   <div>
@@ -1047,11 +1039,7 @@ export const ItemDiscountsPage: React.FC = () => {
                 {(() => {
                   const statusInfo = computePromoStatus(viewModalOffer);
                   return (
-                    <Badge
-                      variant="outline"
-                      className={`text-xs px-2.5 py-0.5 border ${statusInfo.badgeClass}`}
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full me-1.5 ${statusInfo.dotColor}`} />
+                    <Badge variant={statusInfo.badgeVariant}>
                       <span>{statusInfo.label}</span>
                     </Badge>
                   );
@@ -1062,21 +1050,21 @@ export const ItemDiscountsPage: React.FC = () => {
             <div className="space-y-4 py-2 text-xs">
               {/* Summary Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div className="p-2.5 rounded-xl border bg-muted/30">
-                  <span className="text-[10px] text-muted-foreground block">قيمة الخصم</span>
+                <div className="p-2.5 rounded-lg border bg-muted/30">
+                  <span className="text-xs text-muted-foreground block">قيمة الخصم</span>
                   <span className="font-bold text-sm text-foreground">
                     {viewModalOffer.discountType === "percent"
                       ? `${viewModalOffer.discountValue}%`
                       : formatCurrency(viewModalOffer.discountValue)}
                   </span>
-                  <span className="text-[10px] text-muted-foreground block">
+                  <span className="text-xs text-muted-foreground block">
                     {viewModalOffer.discountType === "percent" ? "نسبة مئوية" : "مبلغ ثابت"}
                   </span>
                 </div>
 
-                <div className="p-2.5 rounded-xl border bg-muted/30">
-                  <span className="text-[10px] text-muted-foreground block">السعر النهائي</span>
-                  <span className="font-bold text-sm text-emerald-600 dark:text-emerald-400">
+                <div className="p-2.5 rounded-lg border bg-muted/30">
+                  <span className="text-xs text-muted-foreground block">السعر النهائي</span>
+                  <span className="font-bold text-sm text-success">
                     {formatCurrency(
                       (viewModalOffer.menuItemPrice || 0) > 0
                         ? viewModalOffer.discountType === "percent"
@@ -1085,27 +1073,27 @@ export const ItemDiscountsPage: React.FC = () => {
                         : 0
                     )}
                   </span>
-                  <span className="text-[10px] text-muted-foreground block line-through">
+                  <span className="text-xs text-muted-foreground block line-through">
                     الأصلي: {formatCurrency(viewModalOffer.menuItemPrice || 0)}
                   </span>
                 </div>
 
-                <div className="p-2.5 rounded-xl border bg-muted/30">
-                  <span className="text-[10px] text-muted-foreground block">الاستخدامات</span>
+                <div className="p-2.5 rounded-lg border bg-muted/30">
+                  <span className="text-xs text-muted-foreground block">الاستخدامات</span>
                   <span className="font-bold text-sm text-foreground">
                     {viewModalOffer.usedCount}
                   </span>
-                  <span className="text-[10px] text-muted-foreground block">
+                  <span className="text-xs text-muted-foreground block">
                     {viewModalOffer.totalRedemptionLimit ? `من أصل ${viewModalOffer.totalRedemptionLimit}` : "غير مقيد"}
                   </span>
                 </div>
 
-                <div className="p-2.5 rounded-xl border bg-muted/30">
-                  <span className="text-[10px] text-muted-foreground block">المصروف من الميزانية</span>
-                  <span className="font-bold text-sm text-sky-600 dark:text-sky-400">
+                <div className="p-2.5 rounded-lg border bg-muted/30">
+                  <span className="text-xs text-muted-foreground block">المصروف من الميزانية</span>
+                  <span className="font-bold text-sm text-info">
                     {formatCurrency(viewModalOffer.spentAmount)}
                   </span>
-                  <span className="text-[10px] text-muted-foreground block">
+                  <span className="text-xs text-muted-foreground block">
                     {viewModalOffer.budgetAmount ? `من ${formatCurrency(viewModalOffer.budgetAmount)}` : "ميزانية مفتوحة"}
                   </span>
                 </div>
@@ -1113,7 +1101,7 @@ export const ItemDiscountsPage: React.FC = () => {
 
               {/* Free delivery callout if enabled */}
               {viewModalOffer.isFreeDelivery && (
-                <div className="p-3 rounded-xl border border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300 flex items-center gap-2">
+                <div className="p-3 rounded-lg border border-info/30 bg-info/10 text-info flex items-center gap-2">
                   <Truck className="w-4 h-4 shrink-0" />
                   <span className="font-medium">
                     هذا العرض يشمل إعفاء كامل من رسوم التوصيل عند طلب هذا الصنف.
@@ -1123,19 +1111,19 @@ export const ItemDiscountsPage: React.FC = () => {
 
               {/* Description if any */}
               {viewModalOffer.description && (
-                <div className="p-3 rounded-xl border bg-card">
-                  <span className="text-[10px] font-semibold text-muted-foreground block mb-1">الوصف الترويجي:</span>
+                <div className="p-3 rounded-lg border bg-card">
+                  <span className="text-xs font-semibold text-muted-foreground block mb-1">الوصف الترويجي:</span>
                   <p className="text-foreground leading-relaxed">{viewModalOffer.description}</p>
                 </div>
               )}
 
               {/* Detailed Specs Grid */}
-              <div className="p-3 rounded-xl border bg-card space-y-2.5">
+              <div className="p-3 rounded-lg border bg-card space-y-2.5">
                 <h4 className="font-semibold text-xs text-foreground flex items-center gap-1.5">
                   <Store className="w-3.5 h-3.5 text-primary" />
                   <span>بيانات المطعم والجدولة</span>
                 </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   <div className="flex justify-between py-1 border-b border-border/50">
                     <span className="text-muted-foreground">المطعم:</span>
                     <span className="font-medium text-foreground">{viewModalOffer.restaurantName}</span>
@@ -1176,9 +1164,9 @@ export const ItemDiscountsPage: React.FC = () => {
               </div>
 
               {/* Raw Record Metadata */}
-              <div className="p-3 rounded-xl border bg-muted/20 space-y-2">
-                <span className="text-[10px] font-mono text-muted-foreground block uppercase">بيانات السجل الخام (Supabase Record):</span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-[10px] text-muted-foreground">
+              <div className="p-3 rounded-lg border bg-muted/20 space-y-2">
+                <span className="text-xs font-mono text-muted-foreground block">بيانات السجل الخام:</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-xs text-muted-foreground">
                   <div className="flex items-center justify-between bg-card p-1.5 rounded border">
                     <span>Offer ID:</span>
                     <span className="text-foreground select-all truncate max-w-[180px]">{viewModalOffer.id}</span>

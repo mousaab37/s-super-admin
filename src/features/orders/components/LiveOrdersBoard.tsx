@@ -35,14 +35,15 @@ import {
   RefreshCw,
   ShoppingBag,
 } from "lucide-react";
+import { Badge } from "../../../components/ui/badge";
 
 const ACTIVE_TABS: Array<{ id: OrderStatus | "all"; label: string; countColor: string }> = [
   { id: "all", label: "كافة الطلبات المباشرة", countColor: "bg-primary/10 text-primary" },
-  { id: "pending", label: "جديدة بانتظار المطعم", countColor: "bg-amber-500/10 text-amber-600" },
-  { id: "accepted", label: "مقبولة من المطعم", countColor: "bg-blue-500/10 text-blue-600" },
-  { id: "preparing", label: "قيد التحضير في المطبخ", countColor: "bg-purple-500/10 text-purple-600" },
-  { id: "ready_for_pickup", label: "جاهزة للاستلام", countColor: "bg-teal-500/10 text-teal-600" },
-  { id: "out_for_delivery", label: "في الطريق للعميل", countColor: "bg-emerald-500/10 text-emerald-600" },
+  { id: "pending", label: "جديدة بانتظار المطعم", countColor: "bg-warning/10 text-warning" },
+  { id: "accepted", label: "مقبولة من المطعم", countColor: "bg-info/10 text-info" },
+  { id: "preparing", label: "قيد التحضير في المطبخ", countColor: "bg-info/10 text-info" },
+  { id: "ready_for_pickup", label: "جاهزة للاستلام", countColor: "bg-success/10 text-success" },
+  { id: "out_for_delivery", label: "في الطريق للعميل", countColor: "bg-success/10 text-success" },
 ];
 
 interface LiveOrdersBoardProps {
@@ -115,7 +116,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
   return (
     <div className="space-y-4">
       {/* Top Banner & Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border bg-card text-card-foreground shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg border bg-card text-card-foreground">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-lg bg-primary/10 text-primary">
             <Flame className="w-5 h-5" />
@@ -123,25 +124,19 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
           <div>
             <h2 className="text-base font-bold flex items-center gap-2">
               <span>غرفة العمليات ومتابعة الطلبات المباشرة</span>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-transparent text-emerald-600 border border-emerald-500">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <Badge variant="success">
+                <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
                 متصل بالوقت الفعلي
-              </span>
+              </Badge>
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              تحديث فوري عبر قنوات Supabase Realtime مع تنبيهات صوتية للطلبات الواردة.
+              تحديث فوري مع تنبيهات صوتية للطلبات الواردة.
             </p>
           </div>
         </div>
 
         {/* Action Controls */}
         <div className="flex items-center gap-2">
-          {/* Supabase Realtime Indicator */}
-          <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>متصل بـ Supabase Realtime</span>
-          </div>
-
           {/* Manual Refresh */}
           <Button
             variant="ghost"
@@ -175,7 +170,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
             placeholder="بحث برقم الطلب أو الهاتف أو المطعم..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="ps-9 h-9 text-xs bg-white dark:bg-card border-border shadow-2xs hover:border-primary/40 focus:bg-white dark:focus:bg-card focus:border-primary focus:ring-1 focus:ring-primary/20 text-foreground transition-all"
+            className="ps-9 h-9 text-xs border-border hover:border-primary/40 focus:border-primary focus:ring-1 focus:ring-primary/20 text-foreground transition-all"
           />
         </div>
       </div>
@@ -191,7 +186,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
           ))}
         </div>
       ) : isError ? (
-        <div className="p-12 text-center border rounded-xl bg-card space-y-3">
+        <div className="p-12 text-center border rounded-lg bg-card space-y-3">
           <h3 className="font-semibold text-base">تعذّر تحميل الطلبات</h3>
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
             <RefreshCw className={`w-3.5 h-3.5 me-1.5 ${isFetching ? "animate-spin" : ""}`} />
@@ -199,7 +194,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
           </Button>
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="p-12 text-center border rounded-xl bg-card space-y-3">
+        <div className="p-12 text-center border rounded-lg bg-card space-y-3">
           <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mx-auto text-muted-foreground">
             <ShoppingBag className="w-6 h-6" />
           </div>
@@ -226,9 +221,9 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
               <Card
                 key={order.id}
                 dir="rtl"
-                className={`overflow-hidden rounded-xl transition-all hover:shadow-md border text-start bg-card ${
+                className={`overflow-hidden rounded-lg border text-start bg-card ${
                   isHighUrgency
-                    ? "border-amber-500/60 ring-1 ring-amber-500/20"
+                    ? "border-warning/60 ring-1 ring-warning/20"
                     : "border-border/80"
                 }`}
               >
@@ -238,7 +233,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                     <span dir="ltr" className="font-mono text-sm font-bold text-foreground">
                       #{order.order_number}
                     </span>
-                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       <Clock className="w-3.5 h-3.5 text-muted-foreground" />
                       <span>{getElapsedMinutes(order.created_at)}</span>
                     </div>
@@ -257,7 +252,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                       <div className="font-semibold text-foreground text-xs truncate">
                         {order.restaurant?.restaurant_name}
                       </div>
-                      <div className="text-muted-foreground text-[11px] truncate">
+                      <div className="text-muted-foreground text-xs truncate">
                         {order.restaurant?.address}
                       </div>
                     </div>
@@ -272,14 +267,14 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                       <div className="font-medium text-foreground text-xs">
                         {order.customer?.full_name || "زبون غير معروف"}
                       </div>
-                      <div dir="ltr" className="text-muted-foreground text-[11px] text-start font-mono">
+                      <div dir="ltr" className="text-muted-foreground text-xs text-start font-mono">
                         {order.customer?.phone || "—"}
                       </div>
                     </div>
                   </div>
 
                   {/* Items Preview */}
-                  <div className="p-2.5 rounded-lg bg-card border border-border text-[11px] space-y-1">
+                  <div className="p-2.5 rounded-lg bg-card border border-border text-xs space-y-1">
                     <div className="flex items-center justify-between text-muted-foreground font-medium">
                       <span>الأصناف ({order.items?.length || 0}):</span>
                       <span className="font-mono font-bold text-foreground">
@@ -292,20 +287,20 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                   </div>
 
                   {/* Captain Status / Broadcast & Acceptance */}
-                  <div className="flex items-center justify-between text-[11px] pt-1">
+                  <div className="flex items-center justify-between text-xs pt-1">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <Bike className={`w-3.5 h-3.5 shrink-0 ${order.driver ? "text-emerald-600" : "text-amber-500"}`} />
+                      <Bike className={`w-3.5 h-3.5 shrink-0 ${order.driver ? "text-success" : "text-warning"}`} />
                       {order.driver ? (
                         <div className="flex items-center gap-1.5 truncate">
                           <span className="font-semibold text-foreground truncate">
                             {order.driver.full_name}
                           </span>
-                          <span className="text-[9px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 px-1.5 py-0.2 rounded-full shrink-0">
+                          <Badge variant="success" className="shrink-0">
                             قبل الطلب
-                          </span>
+                          </Badge>
                         </div>
                       ) : (
-                        <span className="text-amber-600 dark:text-amber-400 font-medium truncate">
+                        <span className="text-warning font-medium truncate">
                           معروض للكباتن (بانتظار قبول كابتن)
                         </span>
                       )}
@@ -314,7 +309,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-6 text-[11px] px-2 text-primary font-medium hover:bg-primary/10 shrink-0"
+                      className="h-6 text-xs px-2 text-primary font-medium hover:bg-primary/10 shrink-0"
                       onClick={() => setSelectedOrderForDriver(order)}
                     >
                       {order.driver ? "إعادة طرح / تغيير" : "طرح / قبول كابتن"}
@@ -334,7 +329,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                     </Button>
                     <Button
                       size="sm"
-                      className="w-full text-xs h-8 font-medium shadow-xs"
+                      className="w-full text-xs h-8 font-medium"
                       onClick={() => setSelectedOrderForTransition(order)}
                     >
                       <ArrowRightLeft className="w-3.5 h-3.5 me-1.5" />

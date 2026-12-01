@@ -53,7 +53,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         console.error("[Supabase Auth] Sign-in failed:", error.message);
         let userFacingError = "بيانات الدخول غير صحيحة. يرجى التحقق من البريد الإلكتروني وكلمة المرور.";
         if (error.message.includes("Email not confirmed")) {
-          userFacingError = "البريد الإلكتروني بحاجة لتأكيد في Supabase قبل تسجيل الدخول.";
+          userFacingError = "البريد الإلكتروني بحاجة لتأكيد قبل تسجيل الدخول.";
         } else if (error.message.includes("rate limit")) {
           userFacingError = "تم تجاوز حد محاولات الدخول. يرجى الانتظار قليلاً والمحاولة مجدداً.";
         }
@@ -73,7 +73,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       }
 
       if (!data?.user || !data?.session) {
-        const err = "لم يتم استلام جلسة صالحة من خادم Supabase";
+        const err = "لم يتم استلام جلسة صالحة من الخادم";
         set({ lastAuthError: err });
         return { success: false, error: err };
       }

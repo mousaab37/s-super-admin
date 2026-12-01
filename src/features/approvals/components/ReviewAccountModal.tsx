@@ -84,8 +84,8 @@ export const ReviewAccountModal: React.FC<ReviewAccountModalProps> = ({
             <div
               className={`p-2 rounded-lg ${
                 isApprove
-                  ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400"
-                  : "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400"
+                  ? "bg-success-soft text-success"
+                  : "bg-destructive/10 text-destructive"
               }`}
             >
               {isApprove ? (
@@ -106,9 +106,9 @@ export const ReviewAccountModal: React.FC<ReviewAccountModalProps> = ({
         </DialogHeader>
 
         {!isSuperAdmin ? (
-          <div className="p-4 rounded-lg border border-rose-200 bg-rose-50/50 dark:border-rose-900/40 dark:bg-rose-950/20 text-xs text-rose-700 dark:text-rose-300 space-y-2">
+          <div className="p-4 rounded-lg border border-destructive/30 bg-destructive/5 text-xs text-destructive space-y-2">
             <div className="flex items-center gap-2 font-semibold">
-              <ShieldAlert className="w-4 h-4 text-rose-600" />
+              <ShieldAlert className="w-4 h-4 text-destructive" />
               <span>إجراء مقيد بالصلاحيات</span>
             </div>
             <p>
@@ -151,10 +151,10 @@ export const ReviewAccountModal: React.FC<ReviewAccountModalProps> = ({
                     : "مثال: رخصة القيادة منتهية الصلاحية / عدم توفر هاتف صالح للتواصل..."
                 }
                 rows={3}
-                className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 required
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 يتم تسجيل هذا القرار مع اسم المشرف في جدول <code className="font-mono">audit_logs</code>.
               </p>
             </div>

@@ -178,7 +178,7 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
           </div>
 
           <Button variant="outline" size="sm" onClick={handleExportCSV}>
-            <FileSpreadsheet className="w-4 h-4 me-1.5 text-emerald-600" />
+            <FileSpreadsheet className="w-4 h-4 me-1.5 text-success" />
             <span>تصدير CSV</span>
           </Button>
         </CardHeader>
@@ -188,7 +188,7 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* Search Input */}
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-muted-foreground">
+              <label className="text-xs font-medium text-muted-foreground">
                 بحث برقم الطلب:
               </label>
               <Input
@@ -203,7 +203,7 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
 
             {/* Restaurant Filter */}
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-muted-foreground">
+              <label className="text-xs font-medium text-muted-foreground">
                 تصفية حسب المطعم:
               </label>
               <Select
@@ -228,7 +228,7 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
 
             {/* Status Filter */}
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-muted-foreground">
+              <label className="text-xs font-medium text-muted-foreground">
                 الحالة النهائية:
               </label>
               <Select
@@ -256,7 +256,7 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
 
             {/* Payment Status Filter */}
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-muted-foreground">
+              <label className="text-xs font-medium text-muted-foreground">
                 حالة تحصيل النقد:
               </label>
               <Select

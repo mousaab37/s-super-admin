@@ -69,14 +69,14 @@ export const SyrianPhoneInput: React.FC<SyrianPhoneInputProps> = ({
           htmlFor={inputId}
           className="text-xs font-semibold leading-normal block mb-1.5 text-foreground truncate"
         >
-          {label} {required && <span className="text-rose-500">*</span>}
+          {label} {required && <span className="text-destructive">*</span>}
         </label>
       )}
 
       <div
         className={cn(
           "flex items-center rounded-lg border border-input bg-background overflow-hidden transition-colors focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary w-full min-w-0 max-w-full",
-          error ? "border-rose-500 focus-within:border-rose-500 focus-within:ring-rose-500/20" : "",
+          error ? "border-destructive focus-within:border-destructive focus-within:ring-destructive/20" : "",
           disabled ? "opacity-60 cursor-not-allowed bg-muted/40" : ""
         )}
         dir="ltr"
@@ -104,9 +104,9 @@ export const SyrianPhoneInput: React.FC<SyrianPhoneInputProps> = ({
       </div>
 
       {error ? (
-        <p className="text-rose-500 text-[11px] mt-1 font-medium">{error}</p>
+        <p className="text-destructive text-xs mt-1 font-medium">{error}</p>
       ) : helperText ? (
-        <p className="text-muted-foreground text-[10px] mt-1">{helperText}</p>
+        <p className="text-muted-foreground text-xs mt-1">{helperText}</p>
       ) : null}
     </div>
   );

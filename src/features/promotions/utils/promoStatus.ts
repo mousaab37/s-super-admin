@@ -1,10 +1,9 @@
-import type { PromoDerivedStatus } from "../../../types";
+import type { BadgeVariantType, PromoDerivedStatus } from "../../../types";
 
 export interface PromoStatusInfo {
   status: PromoDerivedStatus;
   label: string;
-  badgeClass: string;
-  dotColor: string;
+  badgeVariant: BadgeVariantType;
 }
 
 export function computePromoStatus(params: {
@@ -31,8 +30,7 @@ export function computePromoStatus(params: {
     return {
       status: "PAUSED",
       label: "موقوف مؤقتاً",
-      badgeClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-      dotColor: "bg-amber-500",
+      badgeVariant: "warning",
     };
   }
 
@@ -53,8 +51,7 @@ export function computePromoStatus(params: {
     return {
       status: "EXHAUSTED",
       label: isBudgetExhausted ? "نفدت الميزانية" : "استُهلك الحد",
-      badgeClass: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
-      dotColor: "bg-rose-500",
+      badgeVariant: "destructive",
     };
   }
 
@@ -66,8 +63,7 @@ export function computePromoStatus(params: {
       return {
         status: "EXPIRED",
         label: "منتهي الصلاحية",
-        badgeClass: "bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/20",
-        dotColor: "bg-zinc-400",
+        badgeVariant: "secondary",
       };
     }
   }
@@ -79,8 +75,7 @@ export function computePromoStatus(params: {
       return {
         status: "SCHEDULED",
         label: "مجدول للمستقبل",
-        badgeClass: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20",
-        dotColor: "bg-sky-500",
+        badgeVariant: "info",
       };
     }
   }
@@ -89,8 +84,7 @@ export function computePromoStatus(params: {
   return {
     status: "ACTIVE",
     label: "نشط وسارٍ",
-    badgeClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-    dotColor: "bg-emerald-500",
+    badgeVariant: "success",
   };
 }
 

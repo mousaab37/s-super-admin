@@ -61,7 +61,6 @@ export const ApprovalsPage: React.FC = () => {
       {/* Top Header */}
       <PageHeader
         title="طلبات الانضمام والاعتماد المعلقة"
-        subtitle="مراجعة وتدقيق حسابات المطاعم الشريكة والكباتن الجدد قبل السماح لهم بالعمل على منصة سومبز."
         actions={
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground font-mono">
@@ -73,8 +72,8 @@ export const ApprovalsPage: React.FC = () => {
 
       {/* Role Notice if Support */}
       {!isSuperAdmin && (
-        <div className="p-3.5 rounded-lg border border-amber-200 bg-amber-50/50 dark:border-amber-900/40 dark:bg-amber-950/20 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
+        <div className="p-3.5 rounded-lg border border-warning/30 bg-warning-soft/50 text-xs text-warning flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-warning mt-0.5" />
           <div>
             <p className="font-semibold">تنبيه الصلاحيات الإدارية (عرض فقط)</p>
             <p className="mt-0.5">
@@ -92,7 +91,7 @@ export const ApprovalsPage: React.FC = () => {
             onClick={() => setFilterRole("all")}
             className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
               filterRole === "all"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-background text-foreground"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -103,7 +102,7 @@ export const ApprovalsPage: React.FC = () => {
             onClick={() => setFilterRole("vendor")}
             className={`px-3 py-1.5 rounded-md font-medium transition-colors gap-1.5 inline-flex items-center ${
               filterRole === "vendor"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-background text-foreground"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -115,7 +114,7 @@ export const ApprovalsPage: React.FC = () => {
             onClick={() => setFilterRole("driver")}
             className={`px-3 py-1.5 rounded-md font-medium transition-colors gap-1.5 inline-flex items-center ${
               filterRole === "driver"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-background text-foreground"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -128,15 +127,15 @@ export const ApprovalsPage: React.FC = () => {
       {/* Requests List */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {pendingUsers.map((item) => (
-          <Card key={item.id} className="border shadow-xs hover:border-foreground/20 transition-colors">
+          <Card key={item.id} className="border hover:border-foreground/20 transition-colors">
             <CardContent className="p-4 space-y-3.5">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div
                     className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 ${
                       item.role === "vendor"
-                        ? "bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-400"
-                        : "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400"
+                        ? "bg-primary/10 text-primary"
+                        : "bg-info-soft text-info"
                     }`}
                   >
                     {item.role === "vendor" ? (
@@ -155,7 +154,7 @@ export const ApprovalsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 shrink-0">
+                <span className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-warning-soft text-warning shrink-0">
                   قيد المراجعة
                 </span>
               </div>
@@ -188,7 +187,7 @@ export const ApprovalsPage: React.FC = () => {
                   variant="outline"
                   size="sm"
                   onClick={() => handleOpenReview(item, "reject")}
-                  className="gap-1.5 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/20"
+                  className="gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
                 >
                   <XCircle className="w-3.5 h-3.5" />
                   <span>رفض الطلب</span>
@@ -196,7 +195,7 @@ export const ApprovalsPage: React.FC = () => {
                 <Button
                   size="sm"
                   onClick={() => handleOpenReview(item, "approve")}
-                  className="gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+                  className="gap-1.5 text-xs"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>قبول وتفعيل الحساب</span>
@@ -209,7 +208,7 @@ export const ApprovalsPage: React.FC = () => {
 
       {pendingUsers.length === 0 && (
         <div className="p-16 text-center text-muted-foreground border border-dashed rounded-lg">
-          <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
+          <CheckCircle2 className="w-8 h-8 text-success mx-auto mb-2" />
           <h4 className="font-bold text-sm text-foreground">لا توجد طلبات معلقة</h4>
           <p className="text-xs mt-1">
             كافة طلبات انضمام المطاعم والكباتن تمت مراجعتها والبت فيها بنجاح.

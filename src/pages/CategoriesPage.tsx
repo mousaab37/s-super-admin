@@ -10,7 +10,6 @@ import {
   Store,
   AlertTriangle,
   Image as ImageIcon,
-  Database,
   Radio,
 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
@@ -150,7 +149,7 @@ export const CategoriesPage: React.FC = () => {
           toast.error(`خطأ في تحديث التصنيف: ${error.message}`);
           return;
         }
-        toast.success(`تم تحديث تصنيف "${nameInput.trim()}" بنجاح في Supabase`);
+        toast.success(`تم تحديث تصنيف "${nameInput.trim()}" بنجاح`);
       } else {
         const insertPayload: any = {
           category_name: nameInput.trim(),
@@ -165,7 +164,7 @@ export const CategoriesPage: React.FC = () => {
           toast.error(`خطأ في إنشاء التصنيف: ${error.message}`);
           return;
         }
-        toast.success(`تم إنشاء التصنيف الجديد "${nameInput.trim()}" في Supabase`);
+        toast.success(`تم إنشاء التصنيف الجديد "${nameInput.trim()}"`);
       }
 
       setIsDialogOpen(false);
@@ -197,7 +196,7 @@ export const CategoriesPage: React.FC = () => {
       if (error) {
         toast.error(`تعذر حذف التصنيف: ${error.message}`);
       } else {
-        toast.success(`تم حذف التصنيف "${deleteTarget.categoryName}" من Supabase بنجاح`);
+        toast.success(`تم حذف التصنيف "${deleteTarget.categoryName}" بنجاح`);
         loadData();
       }
     } catch (err: any) {
@@ -309,40 +308,33 @@ export const CategoriesPage: React.FC = () => {
     <div className="space-y-6">
       {/* Page Header */}
       <PageHeader
-        title="التصنيفات العامة للمنصة (Categories)"
-        subtitle="إدارة تصنيفات تصفح المأكولات والمطاعم مباشرة عبر قاعدة بيانات Supabase الحية."
+        title="التصنيفات العامة للمنصة"
         badge={
           <Badge variant="secondary" className="gap-1.5">
-            <Radio className="h-3 w-3 text-emerald-500 animate-pulse" />
-            <span>{categories.length} تصنيف في Supabase</span>
+            <Radio className="h-3 w-3 text-success animate-pulse" />
+            <span>{categories.length} تصنيف</span>
           </Badge>
         }
         actions={
-          <Button onClick={handleOpenCreate} size="sm" className="gap-2 bg-orange-500 hover:bg-orange-600 text-white">
+          <Button onClick={handleOpenCreate} size="sm" className="gap-2 bg-primary hover:bg-primary/90 text-white">
             <Plus className="h-4 w-4" />
             <span>إضافة تصنيف جديد</span>
           </Button>
         }
       />
 
-      {/* Supabase status banner */}
-      <div className="flex items-center gap-2 p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 text-xs text-emerald-700 dark:text-emerald-300">
-        <Database className="w-3.5 h-3.5" />
-        <span>متصل مباشرة بجدول <strong>public.categories</strong> في Supabase</span>
-      </div>
-
       {/* DataTable */}
-      <Card className="p-4 sm:p-6 shadow-sm">
+      <Card className="p-4 sm:p-6">
         {isLoading ? (
           <div className="py-12 text-center text-xs text-muted-foreground animate-pulse">
-            جارٍ تحميل التصنيفات من Supabase...
+            جارٍ تحميل التصنيفات...
           </div>
         ) : (
           <DataTable
             columns={columns}
             data={categories}
             searchPlaceholder="ابحث باسم التصنيف..."
-            emptyTitle="لا توجد تصنيفات مسجلة في Supabase بعد"
+            emptyTitle="لا توجد تصنيفات مسجلة بعد"
             emptyDescription="تم حذف البيانات التجريبية. يمكنك إضافة تصنيفات حقيقية جديدة الآن."
           />
         )}
@@ -350,11 +342,11 @@ export const CategoriesPage: React.FC = () => {
 
       {/* Create / Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-md rounded-2xl">
+        <DialogContent className="max-w-md rounded-lg">
           <form onSubmit={handleSaveCategory}>
             <DialogHeader>
               <DialogTitle className="text-base font-bold">
-                {editingCategory ? "تعديل بيانات التصنيف" : "إضافة تصنيف جديد إلى Supabase"}
+                {editingCategory ? "تعديل بيانات التصنيف" : "إضافة تصنيف جديد"}
               </DialogTitle>
               <DialogDescription className="text-xs">
                 يظهر اسم وصورة التصنيف في الواجهة الرئيسية لتطبيق الزبون وقوائم المطاعم.
@@ -404,7 +396,7 @@ export const CategoriesPage: React.FC = () => {
               >
                 إلغاء
               </Button>
-              <Button type="submit" size="sm" className="text-xs bg-orange-500 hover:bg-orange-600 text-white">
+              <Button type="submit" size="sm" className="text-xs bg-primary hover:bg-primary/90 text-white">
                 {editingCategory ? "حفظ التعديلات" : "إضافة التصنيف"}
               </Button>
             </DialogFooter>
@@ -421,7 +413,7 @@ export const CategoriesPage: React.FC = () => {
         }}
         onConfirm={handleConfirmDelete}
         title="تأكيد حذف التصنيف"
-        description={`هل أنت متأكد من حذف تصنيف "${deleteTarget?.categoryName}" نهائياً من قاعدة بيانات Supabase؟`}
+        description={`هل أنت متأكد من حذف تصنيف "${deleteTarget?.categoryName}" نهائياً؟`}
         confirmLabel="حذف نهائي"
         cancelLabel="تراجع"
         variant="destructive"

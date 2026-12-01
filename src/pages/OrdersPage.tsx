@@ -34,7 +34,6 @@ export const OrdersPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="إدارة وتتبع الطلبات المباشرة والأرشيف"
-        subtitle="غرفة عمليات حية لمتابعة دورة حياة طلبات التوصيل، تعيين الكباتن، وتحديث الحالات في الوقت الفعلي."
       />
 
       {/* Unified Reusable FilterBar */}
