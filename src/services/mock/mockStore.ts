@@ -11,8 +11,6 @@ import type {
   ClientRecord,
   AuditLogItem,
   DriverWithStats,
-  DriverCashLedgerEntry,
-  RestaurantSettlement,
   PlatformSettings,
 } from "../../types";
 import {
@@ -122,125 +120,6 @@ export const INITIAL_DRIVERS: DriverWithStats[] = [
   },
 ];
 
-export const INITIAL_DRIVER_LEDGER: DriverCashLedgerEntry[] = [
-  {
-    id: "led_1",
-    driverId: "drv_4",
-    driverName: "سفيان الماجري",
-    orderId: null,
-    orderNumber: null,
-    amount: 350.0,
-    type: "settled",
-    status: "settled",
-    notes: "توريد كامل العهدة النقدية بنجاح إلى خزينة الإدارة",
-    createdAt: "2026-10-25T14:30:00.000Z",
-    receiptNumber: "DEP-2026-8851",
-    settledBy: "أحمد المصراتي (الإدارة العليا)",
-  },
-  {
-    id: "led_2",
-    driverId: "drv_1",
-    driverName: "أسامة الفيتوري",
-    orderId: null,
-    orderNumber: null,
-    amount: 450.0,
-    type: "settled",
-    status: "settled",
-    notes: "إيداع نقدي مقبوض - إيصال خزينة #DEP-8842",
-    createdAt: "2026-10-23T11:15:00.000Z",
-    receiptNumber: "DEP-2026-8842",
-    settledBy: "أحمد المصراتي (الإدارة العليا)",
-  },
-  {
-    id: "led_3",
-    driverId: "drv_2",
-    driverName: "محمد بن عاشور",
-    orderId: null,
-    orderNumber: null,
-    amount: 280.0,
-    type: "settled",
-    status: "settled",
-    notes: "توريد عهدة أسبوعية - إيصال #DEP-8835",
-    createdAt: "2026-10-21T16:45:00.000Z",
-    receiptNumber: "DEP-2026-8835",
-    settledBy: "أحمد المصراتي (الإدارة العليا)",
-  },
-];
-
-export const INITIAL_RESTAURANT_SETTLEMENTS: RestaurantSettlement[] = [
-  {
-    id: "set_rst_1",
-    restaurantId: "rst_dimashq",
-    restaurantName: "مطعم المشاوي الدمشقية",
-    totalGmv: 5420.0,
-    commissionRate: 15.0,
-    platformCommission: 813.0,
-    netVendorPayout: 4607.0,
-    ordersCount: 72,
-    settlementStatus: "pending",
-    lastPayoutDate: "2026-10-15T12:00:00.000Z",
-    notes: "مبيعات أسبوعية بانتظار إجراء التحويل المصرفي",
-  },
-  {
-    id: "set_rst_2",
-    restaurantId: "rst_rayan",
-    restaurantName: "شاورما وبطاطا الريان",
-    totalGmv: 3850.0,
-    commissionRate: 12.0,
-    platformCommission: 462.0,
-    netVendorPayout: 3388.0,
-    ordersCount: 54,
-    settlementStatus: "pending",
-    lastPayoutDate: "2026-10-18T10:30:00.000Z",
-    notes: "مستحقات معلقة قابلة للتسوية",
-  },
-  {
-    id: "set_rst_3",
-    restaurantId: "rst_napoli",
-    restaurantName: "بيتزا وفطائر نابولي",
-    totalGmv: 2900.0,
-    commissionRate: 18.0,
-    platformCommission: 522.0,
-    netVendorPayout: 2378.0,
-    ordersCount: 41,
-    settlementStatus: "pending",
-    lastPayoutDate: "2026-10-20T14:15:00.000Z",
-    notes: "مبيعات معجنات وبيتزا بانتظار التحويل",
-  },
-  {
-    id: "set_rst_4",
-    restaurantId: "rst_burger_station",
-    restaurantName: "برجر ستيشن الفاخر",
-    totalGmv: 6100.0,
-    commissionRate: 15.0,
-    platformCommission: 915.0,
-    netVendorPayout: 5185.0,
-    ordersCount: 89,
-    settlementStatus: "settled",
-    lastPayoutDate: "2026-10-24T16:00:00.000Z",
-    settlementReceiptNumber: "SET-2026-4412",
-    settledBy: "أحمد المصراتي (الإدارة العليا)",
-    bankReference: "حوالة مصرفية - مصرف الجمهورية #TXN-99812",
-    notes: "تم تحويل مستحقات المطعم بالكامل وإيداعها في حسابه المصرفي",
-  },
-  {
-    id: "set_rst_5",
-    restaurantId: "rst_sham_sweets",
-    restaurantName: "حلويات قصر الشام",
-    totalGmv: 4250.0,
-    commissionRate: 10.0,
-    platformCommission: 425.0,
-    netVendorPayout: 3825.0,
-    ordersCount: 63,
-    settlementStatus: "settled",
-    lastPayoutDate: "2026-10-22T13:45:00.000Z",
-    settlementReceiptNumber: "SET-2026-4398",
-    settledBy: "أحمد المصراتي (الإدارة العليا)",
-    bankReference: "حوالة مصرفية - مصرف الأمان #TXN-77410",
-    notes: "تم سداد الدفعة الشهرية وأرشفة المعاملة",
-  },
-];
-
 export const INITIAL_PLATFORM_SETTINGS: PlatformSettings = {
   defaultCommissionRate: 15.0,
   baseDeliveryFee: 5.0,
@@ -264,8 +143,6 @@ export interface MockCatalogState {
   clients: ClientRecord[];
   auditLogs: AuditLogItem[];
   drivers: DriverWithStats[];
-  driverLedger: DriverCashLedgerEntry[];
-  restaurantSettlements: RestaurantSettlement[];
   platformSettings: PlatformSettings;
 
   // Clients actions
@@ -308,20 +185,6 @@ export interface MockCatalogState {
   updateDriverLocation: (driverId: string, lat: number, lng: number) => void;
   toggleDriverActive: (driverId: string) => void;
   toggleDriverOnline: (driverId: string) => void;
-  settleDriverCash: (
-    driverId: string,
-    amount: number,
-    notes: string,
-    actorName?: string
-  ) => void;
-
-  // Finance actions
-  settleRestaurantPayout: (
-    settlementId: string,
-    actorName?: string,
-    options?: { bankReference?: string; notes?: string }
-  ) => void;
-
   // Settings actions
   updateSettings: (
     newSettings: Partial<PlatformSettings>,
@@ -431,8 +294,6 @@ export const useMockStore = create<MockCatalogState>()(
       users: INITIAL_USERS,
       clients: INITIAL_CLIENTS,
       drivers: INITIAL_DRIVERS,
-      driverLedger: INITIAL_DRIVER_LEDGER,
-      restaurantSettlements: INITIAL_RESTAURANT_SETTLEMENTS,
       platformSettings: INITIAL_PLATFORM_SETTINGS,
       auditLogs: [],
 
@@ -523,101 +384,6 @@ export const useMockStore = create<MockCatalogState>()(
                 }
               : d
           ),
-        }));
-      },
-
-      settleDriverCash: (driverId, amount, notes, actorName = "أحمد المصراتي (الإدارة العليا)") => {
-        const driver = get().drivers.find((d) => d.id === driverId);
-        if (!driver) return;
-
-        const receiptNumber = `DEP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-        const now = new Date().toISOString();
-
-        const newLedgerEntry: DriverCashLedgerEntry = {
-          id: `led_${Date.now()}`,
-          driverId,
-          driverName: driver.fullName,
-          orderId: null,
-          orderNumber: null,
-          amount,
-          type: "settled",
-          status: "settled",
-          notes: notes || "تسوية وتوريد عهدة نقدية مستلمة",
-          createdAt: now,
-          receiptNumber,
-          settledBy: actorName,
-        };
-
-        const updatedCash = Math.max(0, driver.cashInHand - amount);
-
-        set((state) => ({
-          drivers: state.drivers.map((d) =>
-            d.id === driverId
-              ? {
-                  ...d,
-                  cashInHand: updatedCash,
-                  lastSettlementDate: now,
-                }
-              : d
-          ),
-          driverLedger: [newLedgerEntry, ...state.driverLedger],
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName,
-              action: "driver.cash_settled",
-              entityType: "driver_ledger",
-              entityId: driverId,
-              beforeData: { cashInHand: driver.cashInHand },
-              afterData: { cashInHand: updatedCash, settledAmount: amount, receiptNumber },
-              reason: notes || `توريد مالي نقدي من الكابتن ${driver.fullName} برقم إيصال ${receiptNumber}`,
-              createdAt: now,
-            },
-            ...state.auditLogs,
-          ],
-        }));
-      },
-
-      // Finance Settlements
-      settleRestaurantPayout: (
-        settlementId,
-        actorName = "أحمد المصراتي (الإدارة العليا)",
-        options
-      ) => {
-        const settlement = get().restaurantSettlements.find((s) => s.id === settlementId);
-        if (!settlement) return;
-
-        const receiptNumber = `SET-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-        const now = new Date().toISOString();
-
-        set((state) => ({
-          restaurantSettlements: state.restaurantSettlements.map((s) =>
-            s.id === settlementId
-              ? {
-                  ...s,
-                  settlementStatus: "settled",
-                  lastPayoutDate: now,
-                  settlementReceiptNumber: receiptNumber,
-                  settledBy: actorName,
-                  bankReference: options?.bankReference || "تحويل مصرفي إلكتروني",
-                  notes: options?.notes || `تمت تسوية مستحقات ${s.restaurantName} المصرفية بنجاح ونقلها إلى الأرشيف`,
-                }
-              : s
-          ),
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName,
-              action: "finance.vendor_payout_settled",
-              entityType: "restaurant_settlement",
-              entityId: settlement.restaurantId,
-              beforeData: { status: "pending", amount: settlement.netVendorPayout },
-              afterData: { status: "settled", amount: settlement.netVendorPayout, receiptNumber },
-              reason: `تحويل وتسوية مستحقات ${settlement.restaurantName} المصرفية بقيمة ${settlement.netVendorPayout} د.ل وحصة المنصة ${settlement.platformCommission} د.ل وإرسالها للأرشيف`,
-              createdAt: now,
-            },
-            ...state.auditLogs,
-          ],
         }));
       },
 
@@ -1221,8 +987,6 @@ export const useMockStore = create<MockCatalogState>()(
           coupons: INITIAL_COUPONS,
           users: INITIAL_USERS,
           drivers: INITIAL_DRIVERS,
-          driverLedger: INITIAL_DRIVER_LEDGER,
-          restaurantSettlements: INITIAL_RESTAURANT_SETTLEMENTS,
           platformSettings: INITIAL_PLATFORM_SETTINGS,
         });
       },
@@ -1231,14 +995,8 @@ export const useMockStore = create<MockCatalogState>()(
       name: "sombs_catalog_state_v_finance_v3",
       onRehydrateStorage: () => (state) => {
         if (state) {
-          if (!state.restaurantSettlements || state.restaurantSettlements.length === 0) {
-            state.restaurantSettlements = INITIAL_RESTAURANT_SETTLEMENTS;
-          }
           if (!state.drivers || state.drivers.length === 0) {
             state.drivers = INITIAL_DRIVERS;
-          }
-          if (!state.driverLedger || state.driverLedger.length === 0) {
-            state.driverLedger = INITIAL_DRIVER_LEDGER;
           }
         }
       },

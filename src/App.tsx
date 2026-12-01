@@ -117,8 +117,22 @@ export default function App() {
               </RoleGuard>
             }
           />
-          <Route path="finance" element={<FinancePage />} />
-          <Route path="finances" element={<FinancePage />} />
+          <Route
+            path="finance"
+            element={
+              <RoleGuard allowedRoles={["super_admin", "admin"]}>
+                <FinancePage />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="finances"
+            element={
+              <RoleGuard allowedRoles={["super_admin", "admin"]}>
+                <FinancePage />
+              </RoleGuard>
+            }
+          />
           <Route
             path="restaurant-settlements"
             element={

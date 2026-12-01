@@ -5,7 +5,11 @@ import { cn } from "../../lib/utils";
 
 export interface MetricCardProps {
   title: string;
-  value: string | number;
+  value?: string | number;
+  /** يلوّن القيمة الرئيسية (مثلاً text-success). */
+  valueClassName?: string;
+  /** محتوى إضافي أسفل القيمة (سطور فرعية). */
+  children?: React.ReactNode;
   icon?: LucideIcon;
   trend?: {
     value: string;
@@ -19,6 +23,8 @@ export interface MetricCardProps {
 export const MetricCard: React.FC<MetricCardProps> = ({
   title,
   value,
+  valueClassName,
+  children,
   icon: Icon,
   trend,
   className,
@@ -38,7 +44,12 @@ export const MetricCard: React.FC<MetricCardProps> = ({
           <p className="text-sm text-muted-foreground truncate">{title}</p>
           {Icon && <Icon className="size-4 shrink-0 text-muted-foreground" />}
         </div>
-        <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{value}</p>
+        {value !== undefined && (
+          <p className={cn("mt-1 text-2xl font-semibold tabular-nums text-foreground", valueClassName)}>
+            {value}
+          </p>
+        )}
+        {children}
         {trend && (
           <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
             <span

@@ -345,38 +345,6 @@ export interface DriverWithStats {
   lastSettlementDate: string;
 }
 
-export interface DriverCashLedgerEntry {
-  id: string;
-  driverId: string;
-  driverName: string;
-  orderId: string | null;
-  orderNumber: string | null;
-  amount: number;
-  type: "collected" | "settled";
-  status: "collected" | "settled";
-  notes: string;
-  createdAt: string;
-  receiptNumber?: string;
-  settledBy?: string;
-}
-
-export interface RestaurantSettlement {
-  id: string;
-  restaurantId: string;
-  restaurantName: string;
-  totalGmv: number;
-  commissionRate: number;
-  platformCommission: number;
-  netVendorPayout: number;
-  ordersCount: number;
-  settlementStatus: "pending" | "settled";
-  lastPayoutDate: string;
-  settlementReceiptNumber?: string;
-  settledBy?: string;
-  bankReference?: string;
-  notes?: string;
-}
-
 export interface PlatformSettings {
   defaultCommissionRate: number;
   baseDeliveryFee: number;

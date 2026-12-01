@@ -1,6 +1,9 @@
 import { supabase } from "../../../lib/supabase/client";
+import type { PromoFunder } from "../../../types";
 import type {
   AddAdjustmentInput,
+  CampaignCostRow,
+  CampaignSource,
   DebtLevel,
   DebtOverviewRow,
   LedgerAccountType,
@@ -10,6 +13,9 @@ import type {
   LedgerStatementDetails,
   LedgerStatementParams,
   LedgerStatementRow,
+  PlatformProfitDailyPoint,
+  PlatformProfitReport,
+  ProfitRange,
   RecordSettlementInput,
   ReviewSettlementInput,
   SettlementDirection,
@@ -141,7 +147,105 @@ interface SettlementRpcRow {
   review_reason: string | null;
 }
 
+type NumericRaw = number | string | null;
+
+interface ProfitDailyRaw {
+  day: string;
+  net_profit: NumericRaw;
+  commissions: NumericRaw;
+  costs: NumericRaw;
+}
+
+type ProfitNumericField = Exclude<keyof PlatformProfitReport, "daily">;
+type PlatformProfitRaw = Partial<Record<ProfitNumericField, NumericRaw>> & {
+  daily?: ProfitDailyRaw[] | null;
+};
+
+interface CampaignCostRpcRow {
+  source: CampaignSource;
+  campaign_id: string;
+  title: string | null;
+  funder: PromoFunder;
+  scope: string | null;
+  is_active: boolean | null;
+  orders_count: NumericRaw;
+  discount_amount: NumericRaw;
+  free_delivery_cost: NumericRaw;
+  total_cost: NumericRaw;
+  budget_amount: NumericRaw;
+  used_count: NumericRaw;
+  spent_amount: NumericRaw;
+}
+
+function mapDailyPoint(raw: ProfitDailyRaw): PlatformProfitDailyPoint {
+  return {
+    day: String(raw.day),
+    net_profit: toNumber(raw.net_profit),
+    commissions: toNumber(raw.commissions),
+    costs: toNumber(raw.costs),
+  };
+}
+
+function mapPlatformProfit(raw: PlatformProfitRaw): PlatformProfitReport {
+  return {
+    net_profit: toNumber(raw.net_profit),
+    restaurant_commissions: toNumber(raw.restaurant_commissions),
+    delivery_commissions: toNumber(raw.delivery_commissions),
+    platform_discount_costs: toNumber(raw.platform_discount_costs),
+    free_delivery_costs: toNumber(raw.free_delivery_costs),
+    refusal_losses: toNumber(raw.refusal_losses),
+    restaurant_cancel_payouts: toNumber(raw.restaurant_cancel_payouts),
+    restaurant_cancel_charges: toNumber(raw.restaurant_cancel_charges),
+    adjustments_net: toNumber(raw.adjustments_net),
+    delivered_orders: toNumber(raw.delivered_orders),
+    refused_orders: toNumber(raw.refused_orders),
+    gmv: toNumber(raw.gmv),
+    paid_to_restaurants: toNumber(raw.paid_to_restaurants),
+    settlements_received: toNumber(raw.settlements_received),
+    settlements_paid_out: toNumber(raw.settlements_paid_out),
+    settlements_pending: toNumber(raw.settlements_pending),
+    owed_by_restaurants: toNumber(raw.owed_by_restaurants),
+    owed_to_restaurants: toNumber(raw.owed_to_restaurants),
+    owed_by_drivers: toNumber(raw.owed_by_drivers),
+    owed_to_drivers: toNumber(raw.owed_to_drivers),
+    daily: Array.isArray(raw.daily) ? raw.daily.map(mapDailyPoint) : [],
+  };
+}
+
 export const ledgerApi = {
+  async getPlatformProfit(range: ProfitRange): Promise<PlatformProfitReport> {
+    const { data, error } = await supabase.rpc("admin_platform_profit", {
+      p_from: range.from ?? null,
+      p_to: range.to ?? null,
+    });
+    if (error) throw mapLedgerRpcError(error);
+    return mapPlatformProfit((data ?? {}) as PlatformProfitRaw);
+  },
+
+  async getCampaignCosts(range: ProfitRange): Promise<CampaignCostRow[]> {
+    const { data, error } = await supabase.rpc("admin_campaign_costs", {
+      p_from: range.from ?? null,
+      p_to: range.to ?? null,
+    });
+    if (error) throw mapLedgerRpcError(error);
+
+    return ((data ?? []) as CampaignCostRpcRow[]).map((row) => ({
+      source: row.source,
+      campaign_id: String(row.campaign_id),
+      title: String(row.title ?? ""),
+      funder: row.funder,
+      scope: String(row.scope ?? ""),
+      is_active: Boolean(row.is_active),
+      orders_count: toNumber(row.orders_count),
+      discount_amount: toNumber(row.discount_amount),
+      free_delivery_cost: toNumber(row.free_delivery_cost),
+      total_cost: toNumber(row.total_cost),
+      budget_amount: toNumberOrNull(row.budget_amount),
+      used_count: toNumber(row.used_count),
+      spent_amount: toNumber(row.spent_amount),
+    }));
+  },
+
   async getLedgerBalances(accountType: LedgerAccountType): Promise<LedgerBalanceRow[]> {
     const { data, error } = await supabase.rpc("admin_ledger_balances", {
       p_account_type: accountType,

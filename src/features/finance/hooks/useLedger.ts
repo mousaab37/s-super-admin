@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getPlatformSettings } from "../../settings/api/platformSettingsApi";
 import { ledgerApi } from "../api/ledgerApi";
 import { ledgerKeys } from "../queryKeys";
-import type { LedgerAccountType, LedgerStatementParams, SettlementFilter } from "../types";
+import type { LedgerAccountType, LedgerStatementParams, ProfitRange, SettlementFilter } from "../types";
 
 /** أرصدة كل المطاعم أو كل الكباتن من دفتر السيرفر. */
 export function useLedgerBalances(accountType: LedgerAccountType) {
@@ -37,6 +37,22 @@ export function useSettlements(filter: SettlementFilter = {}, enabled = true, re
     queryFn: () => ledgerApi.listSettlements(filter),
     enabled,
     refetchInterval,
+  });
+}
+
+/** ربح المنصة للفترة من دفتر السيرفر (المفتاح يتضمن الفترة فيُعاد الجلب عند تغييرها). */
+export function usePlatformProfit(range: ProfitRange) {
+  return useQuery({
+    queryKey: ledgerKeys.platformProfit(range),
+    queryFn: () => ledgerApi.getPlatformProfit(range),
+  });
+}
+
+/** تكلفة كل حملة (كوبون أو عرض) للفترة. */
+export function useCampaignCosts(range: ProfitRange) {
+  return useQuery({
+    queryKey: ledgerKeys.campaignCosts(range),
+    queryFn: () => ledgerApi.getCampaignCosts(range),
   });
 }
 

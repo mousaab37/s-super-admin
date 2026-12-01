@@ -13,7 +13,7 @@ export type FunderFilterValue = "all" | PromoFunder;
 interface FunderFilterProps {
   value: FunderFilterValue;
   onChange: (value: FunderFilterValue) => void;
-  noun: "كوبونات" | "عروض";
+  noun: "كوبونات" | "عروض" | "حملات";
 }
 
 export const FunderFilter: React.FC<FunderFilterProps> = ({ value, onChange, noun }) => (

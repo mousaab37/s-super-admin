@@ -1,3 +1,5 @@
+import type { PromoFunder } from "../../types";
+
 export type LedgerAccountType = "restaurant" | "driver";
 
 export interface LedgerBalanceRow {
@@ -127,4 +129,61 @@ export interface AddAdjustmentInput {
   amount: number;
   reason: string;
   orderId?: string;
+}
+
+/** فترة التقارير بتوقيت دمشق (ISO). غياب الحد = بلا قيد من تلك الجهة. */
+export interface ProfitRange {
+  from?: string;
+  to?: string;
+}
+
+export interface PlatformProfitDailyPoint {
+  /** يوم بتوقيت دمشق (YYYY-MM-DD). */
+  day: string;
+  net_profit: number;
+  commissions: number;
+  costs: number;
+}
+
+/** تقرير ربح المنصة كما يحسبه السيرفر؛ الواجهة لا تجمع منه شيئاً. */
+export interface PlatformProfitReport {
+  net_profit: number;
+  restaurant_commissions: number;
+  delivery_commissions: number;
+  platform_discount_costs: number;
+  free_delivery_costs: number;
+  refusal_losses: number;
+  restaurant_cancel_payouts: number;
+  restaurant_cancel_charges: number;
+  adjustments_net: number;
+  delivered_orders: number;
+  refused_orders: number;
+  gmv: number;
+  paid_to_restaurants: number;
+  settlements_received: number;
+  settlements_paid_out: number;
+  settlements_pending: number;
+  owed_by_restaurants: number;
+  owed_to_restaurants: number;
+  owed_by_drivers: number;
+  owed_to_drivers: number;
+  daily: PlatformProfitDailyPoint[];
+}
+
+export type CampaignSource = "COUPON" | "OFFER" | "PLATFORM_OFFER";
+
+export interface CampaignCostRow {
+  source: CampaignSource;
+  campaign_id: string;
+  title: string;
+  funder: PromoFunder;
+  scope: string;
+  is_active: boolean;
+  orders_count: number;
+  discount_amount: number;
+  free_delivery_cost: number;
+  total_cost: number;
+  budget_amount: number | null;
+  used_count: number;
+  spent_amount: number;
 }
