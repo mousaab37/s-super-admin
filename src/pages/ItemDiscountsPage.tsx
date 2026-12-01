@@ -55,7 +55,8 @@ import {
   ScheduleFields,
   type ScheduleValue,
 } from "../features/promotions/components/ScheduleFields";
-import { LimitsFields, type LimitsValue } from "../features/promotions/components/LimitsFields";
+import { RLS_MESSAGE, isRlsError } from "../features/promotions/utils/promoErrors";
+import { LimitsFields, limitsToPayload, type LimitsValue } from "../features/promotions/components/LimitsFields";
 import { computePromoStatus, formatWeekdays } from "../features/promotions/utils/promoStatus";
 import { formatCurrency, formatDamascusDate, toDamascusDateInput } from "../lib/utils";
 import type { ItemDiscount, Restaurant, PromoDerivedStatus, PromoSettings } from "../types";
@@ -246,13 +247,12 @@ export const ItemDiscountsPage: React.FC = () => {
           weekdays: formSchedule.weekdays.length > 0 ? formSchedule.weekdays : null,
           dailyStart: formSchedule.dailyStart || null,
           dailyEnd: formSchedule.dailyEnd || null,
-          totalRedemptionLimit: formLimits.totalLimit ? Number(formLimits.totalLimit) : null,
-          budgetAmount: formLimits.budgetAmount ? Number(formLimits.budgetAmount) : null,
+          ...limitsToPayload(formLimits),
         });
 
         if (res.error) {
-          if (res.error.message?.includes("row-level security")) {
-            toast.error("ليست لديك صلاحية لهذه العملية.");
+          if (isRlsError(res.error)) {
+            toast.error(RLS_MESSAGE);
             return;
           }
           toast.error(`فشل تعديل العرض: ${res.error.message}`);
@@ -273,13 +273,12 @@ export const ItemDiscountsPage: React.FC = () => {
           weekdays: formSchedule.weekdays.length > 0 ? formSchedule.weekdays : null,
           dailyStart: formSchedule.dailyStart || null,
           dailyEnd: formSchedule.dailyEnd || null,
-          totalRedemptionLimit: formLimits.totalLimit ? Number(formLimits.totalLimit) : null,
-          budgetAmount: formLimits.budgetAmount ? Number(formLimits.budgetAmount) : null,
+          ...limitsToPayload(formLimits),
         });
 
         if (res.error) {
-          if (res.error.message?.includes("row-level security")) {
-            toast.error("ليست لديك صلاحية لهذه العملية.");
+          if (isRlsError(res.error)) {
+            toast.error(RLS_MESSAGE);
             return;
           }
           toast.error(`فشل إنشاء العرض: ${res.error.message}`);

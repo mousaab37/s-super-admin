@@ -71,3 +71,18 @@ export const LimitsFields: React.FC<LimitsFieldsProps> = ({ value, onChange }) =
     </div>
   );
 };
+
+/** حقول الحدود إلى قيم الإرسال: الفارغ ← null. perCustomerLimit فقط إن كان الحقل ظاهراً (الكوبونات). */
+export function limitsToPayload(value: LimitsValue): {
+  totalRedemptionLimit: number | null;
+  budgetAmount: number | null;
+  perCustomerLimit?: number | null;
+} {
+  return {
+    totalRedemptionLimit: value.totalLimit ? Number(value.totalLimit) : null,
+    budgetAmount: value.budgetAmount ? Number(value.budgetAmount) : null,
+    ...(value.perCustomerLimit !== undefined
+      ? { perCustomerLimit: value.perCustomerLimit ? Number(value.perCustomerLimit) : null }
+      : {}),
+  };
+}

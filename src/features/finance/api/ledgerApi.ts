@@ -44,7 +44,9 @@ const toNumber = (v: unknown): number => Number(v ?? 0);
 const toNumberOrNull = (v: unknown): number | null =>
   v === null || v === undefined || v === "" ? null : Number(v);
 
-function mapEntry(raw: any): LedgerEntryDetail {
+type RawRecord = Record<string, unknown>;
+
+function mapEntry(raw: RawRecord): LedgerEntryDetail {
   return {
     entry_type: String(raw?.entry_type ?? ""),
     amount: toNumber(raw?.amount),
@@ -66,10 +68,11 @@ function mapSettlementDetail(raw: unknown): LedgerSettlementDetail | null {
   };
 }
 
-function mapDetails(raw: any): LedgerStatementDetails | null {
-  if (!raw || typeof raw !== "object") return null;
+function mapDetails(value: unknown): LedgerStatementDetails | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as RawRecord;
   return {
-    entries: Array.isArray(raw.entries) ? raw.entries.map(mapEntry) : [],
+    entries: Array.isArray(raw.entries) ? (raw.entries as RawRecord[]).map(mapEntry) : [],
     settlement: mapSettlementDetail(raw.settlement),
     pickup_payment_amount: toNumberOrNull(raw.pickup_payment_amount),
     customer_payment_amount: toNumberOrNull(raw.customer_payment_amount),
@@ -79,6 +82,29 @@ function mapDetails(raw: any): LedgerStatementDetails | null {
     platform_discount_amount: toNumberOrNull(raw.platform_discount_amount),
     driver_payout_amount: toNumberOrNull(raw.driver_payout_amount),
   };
+}
+
+interface BalanceRpcRow {
+  account_id: string;
+  account_name: string | null;
+  phone: string | null;
+  is_active: boolean | null;
+  balance: number | string;
+  balance_rounded: number | string;
+  entries_count: number | string;
+  last_entry_at: string | null;
+}
+
+interface StatementRpcRow {
+  row_key: string;
+  occurred_at: string;
+  kind: string;
+  order_id: string | null;
+  order_number: string | null;
+  net_amount: number | string;
+  running_balance: number | string;
+  details: unknown;
+  note: string | null;
 }
 
 interface SettlementRpcRow {
@@ -106,7 +132,7 @@ export const ledgerApi = {
     });
     if (error) throw mapLedgerRpcError(error);
 
-    return ((data ?? []) as any[]).map((row) => ({
+    return ((data ?? []) as BalanceRpcRow[]).map((row) => ({
       account_id: String(row.account_id),
       account_name: String(row.account_name ?? ""),
       phone: row.phone ?? null,
@@ -127,7 +153,7 @@ export const ledgerApi = {
     });
     if (error) throw mapLedgerRpcError(error);
 
-    return ((data ?? []) as any[]).map((row) => ({
+    return ((data ?? []) as StatementRpcRow[]).map((row) => ({
       row_key: String(row.row_key),
       occurred_at: String(row.occurred_at),
       kind: String(row.kind),

@@ -49,12 +49,12 @@ const TONE_TEXT: Record<BalanceTone, string> = {
   muted: "text-muted-foreground",
 };
 
-/** مبلغ مقرّب بلا إشارة، مع نص الاتجاه ملوّناً. */
+/** مبلغ دقيق بلا إشارة، مع نص الاتجاه ملوّناً (قيود الكشف قد تحمل كسوراً مثل 73.5). */
 const SignedAmount: React.FC<{ amount: number }> = ({ amount }) => {
   const label = balanceLabel(amount);
   return (
     <span className="inline-flex flex-col items-end gap-0.5">
-      <span className="tabular-nums font-medium">{formatCurrency(Math.abs(amount))}</span>
+      <span className="tabular-nums font-medium">{formatCurrencyExact(Math.abs(amount))}</span>
       <span className={`text-xs ${TONE_TEXT[label.tone]}`}>{label.text}</span>
     </span>
   );

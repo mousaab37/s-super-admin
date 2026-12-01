@@ -31,7 +31,8 @@ export function useSettlements(filter: SettlementFilter = {}, enabled = true, re
   });
 }
 
-/** وحدة التقريب من إعدادات المنصة، للتحقق في النموذج فقط (الخادم هو المرجع). 0 إن تعذّر جلبها. */
+/** وحدة التقريب من إعدادات المنصة، للتحقق في النموذج فقط (الخادم هو المرجع). 10 (القيمة الافتراضية) إن تعذّر جلبها، حتى لا يسقط الفحص. */
+export const DEFAULT_ROUNDING_UNIT = 10;
 export function useRoundingUnit() {
   return useQuery({
     queryKey: ["platform-settings", "rounding-unit"],
@@ -39,7 +40,7 @@ export function useRoundingUnit() {
       const { data, error } = await getPlatformSettings();
       return !error && Number.isFinite(data.roundingUnit) && data.roundingUnit > 0
         ? data.roundingUnit
-        : 0;
+        : DEFAULT_ROUNDING_UNIT;
     },
     staleTime: 5 * 60 * 1000,
   });

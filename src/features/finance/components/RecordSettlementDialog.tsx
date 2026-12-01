@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from "../../../components/ui/select";
 import { formatCurrency } from "../../../lib/utils";
-import { useRecordSettlement, useRoundingUnit } from "../hooks/useLedger";
+import { DEFAULT_ROUNDING_UNIT, useRecordSettlement, useRoundingUnit } from "../hooks/useLedger";
 import {
   SETTLEMENT_DIRECTION_LABELS_AR,
   SETTLEMENT_METHOD_LABELS_AR,
@@ -48,7 +48,7 @@ const RecordSettlementForm: React.FC<Omit<RecordSettlementDialogProps, "open">> 
   accountName,
   balanceRounded,
 }) => {
-  const roundingUnit = useRoundingUnit().data ?? 0;
+  const roundingUnit = useRoundingUnit().data ?? DEFAULT_ROUNDING_UNIT;
   const mutation = useRecordSettlement();
   const [direction, setDirection] = useState<SettlementDirection>(
     balanceRounded > 0 ? "to_party" : "to_platform"
@@ -67,7 +67,7 @@ const RecordSettlementForm: React.FC<Omit<RecordSettlementDialogProps, "open">> 
   let amountError: string | null = null;
   if (amountText.trim() === "" || !Number.isFinite(amount) || amount <= 0) {
     amountError = "أدخل مبلغاً أكبر من صفر";
-  } else if (roundingUnit > 0 && amount % roundingUnit !== 0) {
+  } else if (amount % roundingUnit !== 0) {
     amountError = `المبلغ يجب أن يكون من مضاعفات ${roundingUnit} ل.س`;
   }
   const referenceError =

@@ -144,10 +144,12 @@ export const DeliveryOffersPage: React.FC = () => {
   const kpis = useMemo(() => {
     const activeCount = rows.filter((r) => r.offer.isActive).length;
     const totalUsed = rows.reduce((sum, r) => sum + (r.offer.usedCount || 0), 0);
-    const totalSpent = rows.reduce((sum, r) => sum + (r.offer.spentAmount || 0), 0);
-    const totalBudget = rows.reduce((sum, r) => sum + (r.offer.budgetAmount || 0), 0);
+    // Money totals stay on item offers only (as before task23): a platform offer's spend mixes discounts
+    // and free delivery. Server-side campaign totals come with task28.
+    const totalSpent = deliveryOffers.reduce((sum, o) => sum + (o.spentAmount || 0), 0);
+    const totalBudget = deliveryOffers.reduce((sum, o) => sum + (o.budgetAmount || 0), 0);
     return { activeCount, totalUsed, totalSpent, totalBudget };
-  }, [rows]);
+  }, [rows, deliveryOffers]);
 
   // Filtered list
   const filteredRows = useMemo(() => {

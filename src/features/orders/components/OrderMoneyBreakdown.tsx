@@ -73,7 +73,7 @@ const DiscountLine: React.FC<{ discount: OrderDiscount }> = ({ discount }) => {
         {reversed && <Badge variant="destructive">مُلغى</Badge>}
       </div>
       <span className={cn("font-mono font-medium shrink-0", reversed && "line-through text-muted-foreground")}>
-        {formatCurrency(discount.discount_amount)}
+        {formatCurrencyExact(discount.discount_amount)}
       </span>
     </div>
   );

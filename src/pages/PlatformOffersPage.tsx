@@ -50,7 +50,8 @@ import {
   ScheduleFields,
   type ScheduleValue,
 } from "../features/promotions/components/ScheduleFields";
-import { LimitsFields, type LimitsValue } from "../features/promotions/components/LimitsFields";
+import { RLS_MESSAGE, isRlsError } from "../features/promotions/utils/promoErrors";
+import { LimitsFields, limitsToPayload, type LimitsValue } from "../features/promotions/components/LimitsFields";
 import { computePromoStatus } from "../features/promotions/utils/promoStatus";
 import { describePlatformScope } from "../features/promotions/utils/platformOfferScope";
 import { formatCurrency, formatDamascusDate, toDamascusDateInput } from "../lib/utils";
@@ -62,7 +63,6 @@ import type {
   Restaurant,
 } from "../types";
 
-const RLS_MESSAGE = "ليست لديك صلاحية لهذه العملية.";
 
 interface OfferFormState {
   title: string;
@@ -140,8 +140,7 @@ function buildPayload(form: OfferFormState): { payload: PlatformOfferPayload } |
     weekdays: form.schedule.weekdays.length > 0 ? form.schedule.weekdays : null,
     dailyStart: form.schedule.dailyStart || null,
     dailyEnd: form.schedule.dailyEnd || null,
-    totalRedemptionLimit: form.limits.totalLimit ? Number(form.limits.totalLimit) : null,
-    budgetAmount: form.limits.budgetAmount ? Number(form.limits.budgetAmount) : null,
+    ...limitsToPayload(form.limits),
   };
 
   switch (form.scope) {
@@ -208,7 +207,7 @@ export const PlatformOffersPage: React.FC = () => {
   }, [loadData]);
 
   const reportError = (err: ApiError | null, prefix: string) => {
-    if (err?.code === "42501" || err?.message?.includes("row-level security")) {
+    if (isRlsError(err)) {
       toast.error(RLS_MESSAGE);
     } else {
       toast.error(`${prefix}: ${err?.message || "خطأ غير متوقع"}`);
