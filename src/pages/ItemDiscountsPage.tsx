@@ -48,11 +48,15 @@ import { Switch } from "../components/ui/switch";
 import { restaurantsSupabaseApi } from "../features/restaurants/api/restaurantsSupabaseApi";
 import { promotionsApi, type MenuItemOption } from "../features/promotions/api/promotionsApi";
 import { PromoUsageLogModal } from "../features/promotions/components/PromoUsageLogModal";
+import { FunderBadge, RESTAURANT_FUNDED_HINT } from "../features/promotions/components/FunderBadge";
+import { FunderFilter, type FunderFilterValue } from "../features/promotions/components/FunderFilter";
 import {
-  computePromoStatus,
-  ARABIC_WEEKDAYS,
-  formatWeekdays,
-} from "../features/promotions/utils/promoStatus";
+  EMPTY_SCHEDULE,
+  ScheduleFields,
+  type ScheduleValue,
+} from "../features/promotions/components/ScheduleFields";
+import { LimitsFields, type LimitsValue } from "../features/promotions/components/LimitsFields";
+import { computePromoStatus, formatWeekdays } from "../features/promotions/utils/promoStatus";
 import { formatCurrency, formatDamascusDate, toDamascusDateInput } from "../lib/utils";
 import type { ItemDiscount, Restaurant, PromoDerivedStatus, PromoSettings } from "../types";
 
@@ -67,6 +71,7 @@ export const ItemDiscountsPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<"all" | PromoDerivedStatus>("all");
   const [restaurantFilter, setRestaurantFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<"all" | "percent" | "fixed_amount" | "free_delivery">("all");
+  const [funderFilter, setFunderFilter] = useState<FunderFilterValue>("all");
 
   // Modals
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -85,13 +90,8 @@ export const ItemDiscountsPage: React.FC = () => {
   const [formDiscountType, setFormDiscountType] = useState<"percent" | "fixed_amount">("percent");
   const [formDiscountValue, setFormDiscountValue] = useState<number>(20);
   const [formIsFreeDelivery, setFormIsFreeDelivery] = useState<boolean>(false);
-  const [formValidFrom, setFormValidFrom] = useState<string>("");
-  const [formValidUntil, setFormValidUntil] = useState<string>("");
-  const [formWeekdays, setFormWeekdays] = useState<number[]>([]);
-  const [formDailyStart, setFormDailyStart] = useState<string>("");
-  const [formDailyEnd, setFormDailyEnd] = useState<string>("");
-  const [formTotalLimit, setFormTotalLimit] = useState<string>("");
-  const [formBudgetAmount, setFormBudgetAmount] = useState<string>("");
+  const [formSchedule, setFormSchedule] = useState<ScheduleValue>(EMPTY_SCHEDULE);
+  const [formLimits, setFormLimits] = useState<LimitsValue>({ totalLimit: "", budgetAmount: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loadingMenuItems, setLoadingMenuItems] = useState(false);
 
@@ -155,13 +155,8 @@ export const ItemDiscountsPage: React.FC = () => {
     setFormDiscountType("percent");
     setFormDiscountValue(20);
     setFormIsFreeDelivery(false);
-    setFormValidFrom(toDamascusDateInput());
-    setFormValidUntil("");
-    setFormWeekdays([]);
-    setFormDailyStart("");
-    setFormDailyEnd("");
-    setFormTotalLimit("");
-    setFormBudgetAmount("");
+    setFormSchedule({ ...EMPTY_SCHEDULE, startDate: toDamascusDateInput() });
+    setFormLimits({ totalLimit: "", budgetAmount: "" });
     setIsDialogOpen(true);
 
     if (initialRestId) {
@@ -188,13 +183,17 @@ export const ItemDiscountsPage: React.FC = () => {
     setFormDiscountType(offer.discountType);
     setFormDiscountValue(offer.discountValue);
     setFormIsFreeDelivery(offer.isFreeDelivery);
-    setFormValidFrom(toDamascusDateInput(offer.validFrom));
-    setFormValidUntil(toDamascusDateInput(offer.validUntil));
-    setFormWeekdays(offer.weekdays || []);
-    setFormDailyStart(offer.dailyStart || "");
-    setFormDailyEnd(offer.dailyEnd || "");
-    setFormTotalLimit(offer.totalRedemptionLimit ? String(offer.totalRedemptionLimit) : "");
-    setFormBudgetAmount(offer.budgetAmount ? String(offer.budgetAmount) : "");
+    setFormSchedule({
+      startDate: toDamascusDateInput(offer.validFrom),
+      endDate: toDamascusDateInput(offer.validUntil),
+      weekdays: offer.weekdays || [],
+      dailyStart: offer.dailyStart || "",
+      dailyEnd: offer.dailyEnd || "",
+    });
+    setFormLimits({
+      totalLimit: offer.totalRedemptionLimit ? String(offer.totalRedemptionLimit) : "",
+      budgetAmount: offer.budgetAmount ? String(offer.budgetAmount) : "",
+    });
     setIsDialogOpen(true);
 
     if (offer.restaurantId) {
@@ -242,13 +241,13 @@ export const ItemDiscountsPage: React.FC = () => {
           discountType: formDiscountType,
           discountValue: Number(formDiscountValue),
           isFreeDelivery: formIsFreeDelivery,
-          validFrom: formValidFrom || null,
-          validUntil: formValidUntil || null,
-          weekdays: formWeekdays.length > 0 ? formWeekdays : null,
-          dailyStart: formDailyStart || null,
-          dailyEnd: formDailyEnd || null,
-          totalRedemptionLimit: formTotalLimit ? Number(formTotalLimit) : null,
-          budgetAmount: formBudgetAmount ? Number(formBudgetAmount) : null,
+          validFrom: formSchedule.startDate || null,
+          validUntil: formSchedule.endDate || null,
+          weekdays: formSchedule.weekdays.length > 0 ? formSchedule.weekdays : null,
+          dailyStart: formSchedule.dailyStart || null,
+          dailyEnd: formSchedule.dailyEnd || null,
+          totalRedemptionLimit: formLimits.totalLimit ? Number(formLimits.totalLimit) : null,
+          budgetAmount: formLimits.budgetAmount ? Number(formLimits.budgetAmount) : null,
         });
 
         if (res.error) {
@@ -269,13 +268,13 @@ export const ItemDiscountsPage: React.FC = () => {
           discountType: formDiscountType,
           discountValue: Number(formDiscountValue),
           isFreeDelivery: formIsFreeDelivery,
-          validFrom: formValidFrom || null,
-          validUntil: formValidUntil || null,
-          weekdays: formWeekdays.length > 0 ? formWeekdays : null,
-          dailyStart: formDailyStart || null,
-          dailyEnd: formDailyEnd || null,
-          totalRedemptionLimit: formTotalLimit ? Number(formTotalLimit) : null,
-          budgetAmount: formBudgetAmount ? Number(formBudgetAmount) : null,
+          validFrom: formSchedule.startDate || null,
+          validUntil: formSchedule.endDate || null,
+          weekdays: formSchedule.weekdays.length > 0 ? formSchedule.weekdays : null,
+          dailyStart: formSchedule.dailyStart || null,
+          dailyEnd: formSchedule.dailyEnd || null,
+          totalRedemptionLimit: formLimits.totalLimit ? Number(formLimits.totalLimit) : null,
+          budgetAmount: formLimits.budgetAmount ? Number(formLimits.budgetAmount) : null,
         });
 
         if (res.error) {
@@ -372,9 +371,12 @@ export const ItemDiscountsPage: React.FC = () => {
         if (typeFilter === "percent" && offer.discountType !== "percent") return false;
         if (typeFilter === "fixed_amount" && offer.discountType !== "fixed_amount") return false;
       }
+      if (funderFilter !== "all" && offer.funder !== funderFilter) {
+        return false;
+      }
       return true;
     });
-  }, [offersWithStatus, searchQuery, statusFilter, restaurantFilter, typeFilter]);
+  }, [offersWithStatus, searchQuery, statusFilter, restaurantFilter, typeFilter, funderFilter]);
 
   // KPIs
   const kpis = useMemo(() => {
@@ -420,6 +422,12 @@ export const ItemDiscountsPage: React.FC = () => {
           </div>
         );
       },
+    },
+    // Column: الجهة الممولة
+    {
+      accessorKey: "funder",
+      header: "الجهة الممولة",
+      cell: ({ row }) => <FunderBadge funder={row.original.funder} />,
     },
     // Column 2: المطعم
     {
@@ -492,6 +500,8 @@ export const ItemDiscountsPage: React.FC = () => {
       header: "الإجراءات",
       cell: ({ row }) => {
         const offer = row.original;
+        const isRestaurantFunded = offer.funder === "restaurant";
+        const toggleTitle = offer.isActive ? "إيقاف العرض مؤقتاً" : "تفعيل العرض";
         return (
           <div className="flex items-center gap-1">
             <Button
@@ -503,36 +513,40 @@ export const ItemDiscountsPage: React.FC = () => {
             >
               <Eye className="w-4 h-4" />
             </Button>
-            <Button
-              variant="ghost"
-              size="iconSm"
-              onClick={() => handleOpenEdit(offer)}
-              title="تعديل العرض"
-              className="text-muted-foreground hover:text-foreground hover:bg-muted"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </Button>
+            {!isRestaurantFunded && (
+              <Button
+                variant="ghost"
+                size="iconSm"
+                onClick={() => handleOpenEdit(offer)}
+                title="تعديل العرض"
+                className="text-muted-foreground hover:text-foreground hover:bg-muted"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="iconSm"
               onClick={() => handleToggleActive(offer)}
-              title={offer.isActive ? "إيقاف العرض مؤقتاً" : "تفعيل العرض"}
+              title={isRestaurantFunded ? `${toggleTitle} (${RESTAURANT_FUNDED_HINT})` : toggleTitle}
               className={offer.isActive ? "text-warning hover:text-warning hover:bg-warning/10" : "text-success hover:bg-success/10"}
             >
               <Power className="w-3.5 h-3.5" />
             </Button>
-            <Button
-              variant="ghost"
-              size="iconSm"
-              onClick={() => {
-                setDeleteTarget(offer);
-                setIsDeleteDialogOpen(true);
-              }}
-              title="حذف العرض"
-              className="text-destructive hover:text-destructive hover:bg-destructive/10"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </Button>
+            {!isRestaurantFunded && (
+              <Button
+                variant="ghost"
+                size="iconSm"
+                onClick={() => {
+                  setDeleteTarget(offer);
+                  setIsDeleteDialogOpen(true);
+                }}
+                title="حذف العرض"
+                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </Button>
+            )}
           </div>
         );
       },
@@ -681,6 +695,9 @@ export const ItemDiscountsPage: React.FC = () => {
             </SelectContent>
           </Select>
         </div>
+
+        {/* Funder Filter */}
+        <FunderFilter value={funderFilter} onChange={setFunderFilter} noun="عروض" />
       </div>
 
       {/* Main Table */}
@@ -698,10 +715,10 @@ export const ItemDiscountsPage: React.FC = () => {
         <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingOffer ? `تعديل العرض: ${editingOffer.title}` : "إنشاء عرض تلقائي جديد على صنف"}
+              {editingOffer ? `تعديل العرض: ${editingOffer.title}` : "عرض منصة على صنف"}
             </DialogTitle>
             <DialogDescription>
-              اختر المطعم والصنف المستهدف؛ الخصم يطبّق تلقائياً للزبون في سلة الطلب
+              اختر المطعم والصنف المستهدف؛ الخصم يطبّق تلقائياً للزبون في سلة الطلب. إن كان على نفس الصنف عرض من المطعم، يُطبَّق عرض المطعم ويُلغى هذا العرض
             </DialogDescription>
           </DialogHeader>
 
@@ -856,131 +873,9 @@ export const ItemDiscountsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Scheduling */}
-            <div className="p-3.5 bg-muted/20 rounded-lg border border-border/60 space-y-3">
-              <span className="text-xs font-bold text-foreground block">
-                الجدولة الزمنية (توقيت دمشق Asia/Damascus)
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="valid-from" className="text-xs">
-                    تاريخ البدء
-                  </Label>
-                  <Input
-                    id="valid-from"
-                    type="date"
-                    value={formValidFrom}
-                    onChange={(e) => setFormValidFrom(e.target.value)}
-                    className="text-xs"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="valid-until" className="text-xs">
-                    تاريخ الانتهاء
-                  </Label>
-                  <Input
-                    id="valid-until"
-                    type="date"
-                    value={formValidUntil}
-                    onChange={(e) => setFormValidUntil(e.target.value)}
-                    className="text-xs"
-                  />
-                </div>
-              </div>
+            <ScheduleFields value={formSchedule} onChange={setFormSchedule} />
 
-              {/* Weekdays */}
-              <div className="space-y-1.5 pt-1">
-                <Label className="text-xs">أيام الأسبوع السارية (اتركها فارغة لكل الأيام):</Label>
-                <div className="flex flex-wrap gap-1.5">
-                  {ARABIC_WEEKDAYS.map((day) => {
-                    const isSelected = formWeekdays.includes(day.index);
-                    return (
-                      <button
-                        key={day.index}
-                        type="button"
-                        onClick={() => {
-                          setFormWeekdays((prev) =>
-                            isSelected ? prev.filter((d) => d !== day.index) : [...prev, day.index]
-                          );
-                        }}
-                        className={`px-2.5 py-1 text-xs rounded-lg border transition-all ${
-                          isSelected
-                            ? "bg-primary text-primary-foreground border-primary font-bold"
-                            : "bg-background text-muted-foreground border-border hover:bg-muted"
-                        }`}
-                      >
-                        {day.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Daily start & end */}
-              <div className="grid grid-cols-2 gap-3 pt-1 max-w-sm">
-                <div className="space-y-1.5">
-                  <Label htmlFor="daily-start-offer" className="text-xs">
-                    ساعة البدء اليومية
-                  </Label>
-                  <Input
-                    id="daily-start-offer"
-                    type="time"
-                    value={formDailyStart}
-                    onChange={(e) => setFormDailyStart(e.target.value)}
-                    className="text-xs font-mono"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="daily-end-offer" className="text-xs">
-                    ساعة الانتهاء اليومية
-                  </Label>
-                  <Input
-                    id="daily-end-offer"
-                    type="time"
-                    value={formDailyEnd}
-                    onChange={(e) => setFormDailyEnd(e.target.value)}
-                    className="text-xs font-mono"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Limits & Budget */}
-            <div className="p-3.5 bg-muted/20 rounded-lg border border-border/60 space-y-3">
-              <span className="text-xs font-bold text-foreground block">
-                سقف الاستخدام والميزانية
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="total-limit-offer" className="text-xs">
-                    إجمالي مرات الاستخدام
-                  </Label>
-                  <Input
-                    id="total-limit-offer"
-                    type="number"
-                    min="1"
-                    placeholder="بدون حد"
-                    value={formTotalLimit}
-                    onChange={(e) => setFormTotalLimit(e.target.value)}
-                    className="font-mono text-xs"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="budget-amt-offer" className="text-xs">
-                    الميزانية الإجمالية (ل.س)
-                  </Label>
-                  <Input
-                    id="budget-amt-offer"
-                    type="number"
-                    min="1000"
-                    placeholder="سقف الصرف بالليرة"
-                    value={formBudgetAmount}
-                    onChange={(e) => setFormBudgetAmount(e.target.value)}
-                    className="font-mono text-xs"
-                  />
-                </div>
-              </div>
-            </div>
+            <LimitsFields value={formLimits} onChange={setFormLimits} />
 
             <DialogFooter className="gap-2 sm:gap-0 pt-3">
               <Button
@@ -1128,6 +1023,10 @@ export const ItemDiscountsPage: React.FC = () => {
                     <span className="text-muted-foreground">المطعم:</span>
                     <span className="font-medium text-foreground">{viewModalOffer.restaurantName}</span>
                   </div>
+                  <div className="flex justify-between items-center py-1 border-b border-border/50">
+                    <span className="text-muted-foreground">الجهة الممولة:</span>
+                    <FunderBadge funder={viewModalOffer.funder} />
+                  </div>
                   <div className="flex justify-between py-1 border-b border-border/50">
                     <span className="text-muted-foreground">الصنف:</span>
                     <span className="font-medium text-foreground">{viewModalOffer.menuItemName}</span>
@@ -1204,19 +1103,21 @@ export const ItemDiscountsPage: React.FC = () => {
                 >
                   إغلاق
                 </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    const of = viewModalOffer;
-                    setViewModalOffer(null);
-                    handleOpenEdit(of);
-                  }}
-                  className="text-xs gap-1.5"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  <span>تعديل العرض</span>
-                </Button>
+                {viewModalOffer.funder === "platform" && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      const of = viewModalOffer;
+                      setViewModalOffer(null);
+                      handleOpenEdit(of);
+                    }}
+                    className="text-xs gap-1.5"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    <span>تعديل العرض</span>
+                  </Button>
+                )}
               </div>
             </DialogFooter>
           </DialogContent>

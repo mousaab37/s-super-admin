@@ -153,10 +153,15 @@ export type CouponDiscountType = "percentage" | "fixed";
 export type PromoVisibility = "PUBLIC" | "PRIVATE";
 export type PromoDerivedStatus = "ACTIVE" | "SCHEDULED" | "PAUSED" | "EXPIRED" | "EXHAUSTED";
 
+/** الجهة التي تتحمل كلفة العرض أو الكوبون */
+export type PromoFunder = "restaurant" | "platform";
+
 export interface Coupon {
   id: string;
-  restaurantId: string;
+  /** null = كوبون منصة صالح على كل المطاعم */
+  restaurantId: string | null;
   restaurantName: string;
+  funder: PromoFunder;
   code: string;
   title?: string;
   description?: string;
@@ -190,6 +195,7 @@ export interface ItemDiscount {
   menuItemPrice?: number;
   restaurantId: string;
   restaurantName?: string;
+  funder: PromoFunder;
   title: string;
   description?: string;
   discountType: ItemDiscountType;
@@ -209,13 +215,45 @@ export interface ItemDiscount {
   updatedAt?: string;
 }
 
+export type PlatformOfferScope = "category" | "restaurant" | "all";
+
+export interface PlatformOffer {
+  id: string;
+  title: string;
+  description?: string;
+  imageUrl?: string;
+  scope: PlatformOfferScope;
+  categoryId: string | null;
+  categoryName?: string;
+  restaurantId: string | null;
+  restaurantName?: string;
+  discountType: ItemDiscountType;
+  discountValue: number;
+  maxDiscountAmount?: number;
+  isFreeDelivery: boolean;
+  validFrom?: string;
+  validUntil?: string;
+  isActive: boolean;
+  weekdays?: number[];
+  dailyStart?: string;
+  dailyEnd?: string;
+  totalRedemptionLimit?: number;
+  budgetAmount?: number;
+  usedCount: number;
+  spentAmount: number;
+  createdBy?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
 export interface OrderDiscountRecord {
   id: string;
   orderId: string;
   orderNumber?: string;
-  source: "COUPON" | "OFFER";
+  source: "COUPON" | "OFFER" | "PLATFORM_OFFER";
   couponId?: string;
   itemDiscountId?: string;
+  platformOfferId?: string;
   discountType: string;
   discountAmount: number;
   reversedAt?: string | null;

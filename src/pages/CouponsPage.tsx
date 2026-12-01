@@ -51,13 +51,20 @@ import { Switch } from "../components/ui/switch";
 import { restaurantsSupabaseApi } from "../features/restaurants/api/restaurantsSupabaseApi";
 import { promotionsApi } from "../features/promotions/api/promotionsApi";
 import { PromoUsageLogModal } from "../features/promotions/components/PromoUsageLogModal";
+import { FunderBadge, RESTAURANT_FUNDED_HINT } from "../features/promotions/components/FunderBadge";
+import { FunderFilter, type FunderFilterValue } from "../features/promotions/components/FunderFilter";
 import {
-  computePromoStatus,
-  ARABIC_WEEKDAYS,
-  formatWeekdays,
-} from "../features/promotions/utils/promoStatus";
+  EMPTY_SCHEDULE,
+  ScheduleFields,
+  type ScheduleValue,
+} from "../features/promotions/components/ScheduleFields";
+import { LimitsFields, type LimitsValue } from "../features/promotions/components/LimitsFields";
+import { computePromoStatus, formatWeekdays } from "../features/promotions/utils/promoStatus";
 import { formatCurrency, formatDamascusDate, toDamascusDateInput } from "../lib/utils";
 import type { Coupon, Restaurant, PromoDerivedStatus, PromoSettings } from "../types";
+
+/** قيمة خيار «كل المطاعم» في قائمة المطعم (تُرسَل null) */
+const ALL_RESTAURANTS = "all";
 
 export const CouponsPage: React.FC = () => {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
@@ -71,6 +78,7 @@ export const CouponsPage: React.FC = () => {
   const [restaurantFilter, setRestaurantFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<"all" | "percentage" | "fixed">("all");
   const [visibilityFilter, setVisibilityFilter] = useState<"all" | "PUBLIC" | "PRIVATE">("all");
+  const [funderFilter, setFunderFilter] = useState<FunderFilterValue>("all");
 
   // Modals
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -90,14 +98,8 @@ export const CouponsPage: React.FC = () => {
   const [formMaxDiscountAmount, setFormMaxDiscountAmount] = useState<string>("");
   const [formMinOrderValue, setFormMinOrderValue] = useState<number>(0);
   const [formVisibility, setFormVisibility] = useState<"PUBLIC" | "PRIVATE">("PUBLIC");
-  const [formStartDate, setFormStartDate] = useState<string>("");
-  const [formEndDate, setFormEndDate] = useState<string>("");
-  const [formWeekdays, setFormWeekdays] = useState<number[]>([]);
-  const [formDailyStart, setFormDailyStart] = useState<string>("");
-  const [formDailyEnd, setFormDailyEnd] = useState<string>("");
-  const [formTotalLimit, setFormTotalLimit] = useState<string>("");
-  const [formPerCustomerLimit, setFormPerCustomerLimit] = useState<string>("");
-  const [formBudgetAmount, setFormBudgetAmount] = useState<string>("");
+  const [formSchedule, setFormSchedule] = useState<ScheduleValue>(EMPTY_SCHEDULE);
+  const [formLimits, setFormLimits] = useState<LimitsValue>({ totalLimit: "", perCustomerLimit: "", budgetAmount: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -136,7 +138,7 @@ export const CouponsPage: React.FC = () => {
   // Open Create Dialog
   const handleOpenCreate = () => {
     setEditingCoupon(null);
-    setFormRestaurantId(restaurants[0]?.id || "");
+    setFormRestaurantId(ALL_RESTAURANTS);
     setFormCode("");
     setFormTitle("");
     setFormDescription("");
@@ -145,21 +147,15 @@ export const CouponsPage: React.FC = () => {
     setFormMaxDiscountAmount("");
     setFormMinOrderValue(0);
     setFormVisibility("PUBLIC");
-    setFormStartDate(toDamascusDateInput());
-    setFormEndDate("");
-    setFormWeekdays([]);
-    setFormDailyStart("");
-    setFormDailyEnd("");
-    setFormTotalLimit("");
-    setFormPerCustomerLimit("");
-    setFormBudgetAmount("");
+    setFormSchedule({ ...EMPTY_SCHEDULE, startDate: toDamascusDateInput() });
+    setFormLimits({ totalLimit: "", perCustomerLimit: "", budgetAmount: "" });
     setIsDialogOpen(true);
   };
 
   // Open Edit Dialog
   const handleOpenEdit = (cp: Coupon) => {
     setEditingCoupon(cp);
-    setFormRestaurantId(cp.restaurantId);
+    setFormRestaurantId(cp.restaurantId ?? ALL_RESTAURANTS);
     setFormCode(cp.code);
     setFormTitle(cp.title || cp.code);
     setFormDescription(cp.description || "");
@@ -168,14 +164,18 @@ export const CouponsPage: React.FC = () => {
     setFormMaxDiscountAmount(cp.maxDiscountAmount ? String(cp.maxDiscountAmount) : "");
     setFormMinOrderValue(cp.minOrderValue || 0);
     setFormVisibility(cp.visibility || "PUBLIC");
-    setFormStartDate(toDamascusDateInput(cp.startDate));
-    setFormEndDate(toDamascusDateInput(cp.endDate));
-    setFormWeekdays(cp.weekdays || []);
-    setFormDailyStart(cp.dailyStart || "");
-    setFormDailyEnd(cp.dailyEnd || "");
-    setFormTotalLimit(cp.totalRedemptionLimit ? String(cp.totalRedemptionLimit) : "");
-    setFormPerCustomerLimit(cp.perCustomerLimit ? String(cp.perCustomerLimit) : "");
-    setFormBudgetAmount(cp.budgetAmount ? String(cp.budgetAmount) : "");
+    setFormSchedule({
+      startDate: toDamascusDateInput(cp.startDate),
+      endDate: toDamascusDateInput(cp.endDate),
+      weekdays: cp.weekdays || [],
+      dailyStart: cp.dailyStart || "",
+      dailyEnd: cp.dailyEnd || "",
+    });
+    setFormLimits({
+      totalLimit: cp.totalRedemptionLimit ? String(cp.totalRedemptionLimit) : "",
+      perCustomerLimit: cp.perCustomerLimit ? String(cp.perCustomerLimit) : "",
+      budgetAmount: cp.budgetAmount ? String(cp.budgetAmount) : "",
+    });
     setIsDialogOpen(true);
   };
 
@@ -186,10 +186,6 @@ export const CouponsPage: React.FC = () => {
 
     if (!cleanCode) {
       toast.error("يرجى إدخال رمز الكوبون");
-      return;
-    }
-    if (!formRestaurantId) {
-      toast.error("يرجى تحديد المطعم التابع له الكوبون");
       return;
     }
 
@@ -218,19 +214,23 @@ export const CouponsPage: React.FC = () => {
           maxDiscountAmount: formDiscountType === "percentage" && formMaxDiscountAmount ? Number(formMaxDiscountAmount) : null,
           minOrderValue: Number(formMinOrderValue || 0),
           visibility: formVisibility,
-          startDate: formStartDate || null,
-          endDate: formEndDate || null,
-          weekdays: formWeekdays.length > 0 ? formWeekdays : null,
-          dailyStart: formDailyStart || null,
-          dailyEnd: formDailyEnd || null,
-          totalRedemptionLimit: formTotalLimit ? Number(formTotalLimit) : null,
-          perCustomerLimit: formPerCustomerLimit ? Number(formPerCustomerLimit) : null,
-          budgetAmount: formBudgetAmount ? Number(formBudgetAmount) : null,
+          startDate: formSchedule.startDate || null,
+          endDate: formSchedule.endDate || null,
+          weekdays: formSchedule.weekdays.length > 0 ? formSchedule.weekdays : null,
+          dailyStart: formSchedule.dailyStart || null,
+          dailyEnd: formSchedule.dailyEnd || null,
+          totalRedemptionLimit: formLimits.totalLimit ? Number(formLimits.totalLimit) : null,
+          perCustomerLimit: formLimits.perCustomerLimit ? Number(formLimits.perCustomerLimit) : null,
+          budgetAmount: formLimits.budgetAmount ? Number(formLimits.budgetAmount) : null,
         });
 
         if (res.error) {
           if (res.error.message?.includes("row-level security")) {
             toast.error("ليست لديك صلاحية لهذه العملية.");
+            return;
+          }
+          if (res.error.code === "23505") {
+            toast.error("هذا الكود مستعمل في كوبون آخر");
             return;
           }
           toast.error(`فشل تعديل الكوبون: ${res.error.message}`);
@@ -240,7 +240,7 @@ export const CouponsPage: React.FC = () => {
         toast.success(`تم تحديث الكوبون "${cleanCode}" بنجاح`);
       } else {
         const res = await promotionsApi.createCoupon({
-          restaurantId: formRestaurantId,
+          restaurantId: formRestaurantId === ALL_RESTAURANTS ? null : formRestaurantId,
           code: cleanCode,
           title: formTitle.trim() || cleanCode,
           description: formDescription,
@@ -249,14 +249,14 @@ export const CouponsPage: React.FC = () => {
           maxDiscountAmount: formDiscountType === "percentage" && formMaxDiscountAmount ? Number(formMaxDiscountAmount) : null,
           minOrderValue: Number(formMinOrderValue || 0),
           visibility: formVisibility,
-          startDate: formStartDate || null,
-          endDate: formEndDate || null,
-          weekdays: formWeekdays.length > 0 ? formWeekdays : null,
-          dailyStart: formDailyStart || null,
-          dailyEnd: formDailyEnd || null,
-          totalRedemptionLimit: formTotalLimit ? Number(formTotalLimit) : null,
-          perCustomerLimit: formPerCustomerLimit ? Number(formPerCustomerLimit) : null,
-          budgetAmount: formBudgetAmount ? Number(formBudgetAmount) : null,
+          startDate: formSchedule.startDate || null,
+          endDate: formSchedule.endDate || null,
+          weekdays: formSchedule.weekdays.length > 0 ? formSchedule.weekdays : null,
+          dailyStart: formSchedule.dailyStart || null,
+          dailyEnd: formSchedule.dailyEnd || null,
+          totalRedemptionLimit: formLimits.totalLimit ? Number(formLimits.totalLimit) : null,
+          perCustomerLimit: formLimits.perCustomerLimit ? Number(formLimits.perCustomerLimit) : null,
+          budgetAmount: formLimits.budgetAmount ? Number(formLimits.budgetAmount) : null,
         });
 
         if (res.error) {
@@ -264,8 +264,8 @@ export const CouponsPage: React.FC = () => {
             toast.error("ليست لديك صلاحية لهذه العملية.");
             return;
           }
-          if (res.error.message?.includes("coupons_restaurant_id_code_key") || res.error.code === "23505") {
-            toast.error("الرمز مستخدم مسبقاً في هذا المطعم؛ يرجى اختيار رمز مختلف.");
+          if (res.error.code === "23505") {
+            toast.error("هذا الكود مستعمل في كوبون آخر");
             return;
           }
           toast.error(`فشل إنشاء الكوبون: ${res.error.message}`);
@@ -363,9 +363,13 @@ export const CouponsPage: React.FC = () => {
       if (visibilityFilter !== "all" && (cp.visibility || "PUBLIC") !== visibilityFilter) {
         return false;
       }
+      // Funder
+      if (funderFilter !== "all" && cp.funder !== funderFilter) {
+        return false;
+      }
       return true;
     });
-  }, [couponsWithStatus, searchQuery, statusFilter, restaurantFilter, typeFilter, visibilityFilter]);
+  }, [couponsWithStatus, searchQuery, statusFilter, restaurantFilter, typeFilter, visibilityFilter, funderFilter]);
 
   // Overall KPIs
   const kpis = useMemo(() => {
@@ -422,6 +426,12 @@ export const CouponsPage: React.FC = () => {
         );
       },
     },
+    // Column: الجهة الممولة
+    {
+      accessorKey: "funder",
+      header: "الجهة الممولة",
+      cell: ({ row }) => <FunderBadge funder={row.original.funder} />,
+    },
     // Column 2: قيمة الخصم
     {
       accessorKey: "discountValue",
@@ -462,12 +472,11 @@ export const CouponsPage: React.FC = () => {
       header: "المطعم / النطاق",
       cell: ({ row }) => {
         const cp = row.original;
-        const isPlatform = !cp.restaurantId || cp.restaurantId === "all" || cp.restaurantName === "كافة مطاعم المنصة";
         return (
           <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-            {isPlatform ? (
+            {cp.restaurantId === null ? (
               <Badge variant="default">
-                كافة مطاعم المنصة
+                كل المطاعم
               </Badge>
             ) : (
               <>
@@ -505,6 +514,8 @@ export const CouponsPage: React.FC = () => {
       header: "الإجراءات",
       cell: ({ row }) => {
         const cp = row.original;
+        const isRestaurantFunded = cp.funder === "restaurant";
+        const toggleTitle = cp.isActive ? "إيقاف الكوبون مؤقتاً" : "تفعيل الكوبون";
         return (
           <div className="flex items-center gap-1">
             <Button
@@ -516,36 +527,40 @@ export const CouponsPage: React.FC = () => {
             >
               <Eye className="w-4 h-4" />
             </Button>
-            <Button
-              variant="ghost"
-              size="iconSm"
-              onClick={() => handleOpenEdit(cp)}
-              title="تعديل الكوبون"
-              className="text-muted-foreground hover:text-foreground hover:bg-muted"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </Button>
+            {!isRestaurantFunded && (
+              <Button
+                variant="ghost"
+                size="iconSm"
+                onClick={() => handleOpenEdit(cp)}
+                title="تعديل الكوبون"
+                className="text-muted-foreground hover:text-foreground hover:bg-muted"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="iconSm"
               onClick={() => handleToggleActive(cp)}
-              title={cp.isActive ? "إيقاف الكوبون مؤقتاً" : "تفعيل الكوبون"}
+              title={isRestaurantFunded ? `${toggleTitle} (${RESTAURANT_FUNDED_HINT})` : toggleTitle}
               className={cp.isActive ? "text-warning hover:text-warning hover:bg-warning/10" : "text-success hover:bg-success/10"}
             >
               <Power className="w-3.5 h-3.5" />
             </Button>
-            <Button
-              variant="ghost"
-              size="iconSm"
-              onClick={() => {
-                setDeleteTarget(cp);
-                setIsDeleteDialogOpen(true);
-              }}
-              title="حذف الكوبون"
-              className="text-destructive hover:text-destructive hover:bg-destructive/10"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </Button>
+            {!isRestaurantFunded && (
+              <Button
+                variant="ghost"
+                size="iconSm"
+                onClick={() => {
+                  setDeleteTarget(cp);
+                  setIsDeleteDialogOpen(true);
+                }}
+                title="حذف الكوبون"
+                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </Button>
+            )}
           </div>
         );
       },
@@ -571,7 +586,7 @@ export const CouponsPage: React.FC = () => {
             </Button>
             <Button onClick={handleOpenCreate} size="sm" className="gap-2">
               <Plus className="w-4 h-4" />
-              <span>إنشاء كوبون لمطعم</span>
+              <span>إنشاء كوبون منصة</span>
             </Button>
           </div>
         }
@@ -709,6 +724,9 @@ export const CouponsPage: React.FC = () => {
             </SelectContent>
           </Select>
         </div>
+
+        {/* Funder Filter */}
+        <FunderFilter value={funderFilter} onChange={setFunderFilter} noun="كوبونات" />
       </div>
 
       {/* Main Coupons Table */}
@@ -726,12 +744,12 @@ export const CouponsPage: React.FC = () => {
         <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingCoupon ? `تعديل الكوبون: ${editingCoupon.code}` : "إنشاء كوبون خصم جديد لمطعم"}
+              {editingCoupon ? `تعديل الكوبون: ${editingCoupon.code}` : "إنشاء كوبون منصة"}
             </DialogTitle>
             <DialogDescription>
               {editingCoupon
-                ? "تعديل إعدادات وسقوف الكوبون في جدول public.coupons"
-                : "حدد المطعم المستفيد والشروط والجدولة لنشر الكوبون فوراً"}
+                ? "تعديل إعدادات وسقوف الكوبون"
+                : "حدد المطعم (أو كل المطاعم) والشروط والجدولة لنشر الكوبون فوراً"}
             </DialogDescription>
           </DialogHeader>
 
@@ -752,30 +770,28 @@ export const CouponsPage: React.FC = () => {
               {/* Restaurant */}
               <div className="space-y-1.5">
                 <Label htmlFor="coupon-restaurant" className="text-xs font-semibold">
-                  المطعم التابع له (إلزامي)
+                  المطعم (اختياري)
                 </Label>
-                {restaurants.length === 0 ? (
-                  <p className="text-xs text-warning bg-warning/10 p-2 rounded-lg">
-                    لا توجد مطاعم مسجلة حتى الآن.
-                  </p>
-                ) : (
-                  <Select
-                    value={formRestaurantId}
-                    onValueChange={setFormRestaurantId}
-                    disabled={Boolean(editingCoupon)}
-                  >
-                    <SelectTrigger id="coupon-restaurant" className="text-xs">
-                      <SelectValue placeholder="اختر المطعم" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {restaurants.map((rst) => (
-                        <SelectItem key={rst.id} value={rst.id}>
-                          {rst.restaurantName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
+                <Select
+                  value={formRestaurantId}
+                  onValueChange={setFormRestaurantId}
+                  disabled={Boolean(editingCoupon)}
+                >
+                  <SelectTrigger id="coupon-restaurant" className="text-xs">
+                    <SelectValue placeholder="اختر المطعم" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL_RESTAURANTS}>كل المطاعم</SelectItem>
+                    {restaurants.map((rst) => (
+                      <SelectItem key={rst.id} value={rst.id}>
+                        {rst.restaurantName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  كوبون المنصة يُطبَّق فقط على الأصناف التي ليس عليها عرض من المطعم
+                </p>
               </div>
 
               {/* Code */}
@@ -916,145 +932,9 @@ export const CouponsPage: React.FC = () => {
               )}
             </div>
 
-            {/* Schedule & Timing */}
-            <div className="p-3.5 bg-muted/20 rounded-lg border border-border/60 space-y-3">
-              <span className="text-xs font-bold text-foreground block">
-                نافذة الصلاحية والجدولة (توقيت دمشق Asia/Damascus)
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="start-date" className="text-xs">
-                    تاريخ البدء
-                  </Label>
-                  <Input
-                    id="start-date"
-                    type="date"
-                    value={formStartDate}
-                    onChange={(e) => setFormStartDate(e.target.value)}
-                    className="text-xs"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="end-date" className="text-xs">
-                    تاريخ الانتهاء (اتركه فارغاً إن كان دائماً)
-                  </Label>
-                  <Input
-                    id="end-date"
-                    type="date"
-                    value={formEndDate}
-                    onChange={(e) => setFormEndDate(e.target.value)}
-                    className="text-xs"
-                  />
-                </div>
-              </div>
+            <ScheduleFields value={formSchedule} onChange={setFormSchedule} />
 
-              {/* Days of week */}
-              <div className="space-y-1.5 pt-1">
-                <Label className="text-xs">أيام الأسبوع السارية (اتركها فارغة لكل الأيام):</Label>
-                <div className="flex flex-wrap gap-1.5">
-                  {ARABIC_WEEKDAYS.map((day) => {
-                    const isSelected = formWeekdays.includes(day.index);
-                    return (
-                      <button
-                        key={day.index}
-                        type="button"
-                        onClick={() => {
-                          setFormWeekdays((prev) =>
-                            isSelected ? prev.filter((d) => d !== day.index) : [...prev, day.index]
-                          );
-                        }}
-                        className={`px-2.5 py-1 text-xs rounded-lg border transition-all ${
-                          isSelected
-                            ? "bg-primary text-primary-foreground border-primary font-bold"
-                            : "bg-background text-muted-foreground border-border hover:bg-muted"
-                        }`}
-                      >
-                        {day.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Daily start & end */}
-              <div className="grid grid-cols-2 gap-3 pt-1 max-w-sm">
-                <div className="space-y-1.5">
-                  <Label htmlFor="daily-start" className="text-xs">
-                    ساعة البدء اليومية
-                  </Label>
-                  <Input
-                    id="daily-start"
-                    type="time"
-                    value={formDailyStart}
-                    onChange={(e) => setFormDailyStart(e.target.value)}
-                    className="text-xs font-mono"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="daily-end" className="text-xs">
-                    ساعة الانتهاء اليومية
-                  </Label>
-                  <Input
-                    id="daily-end"
-                    type="time"
-                    value={formDailyEnd}
-                    onChange={(e) => setFormDailyEnd(e.target.value)}
-                    className="text-xs font-mono"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Limits & Budget */}
-            <div className="p-3.5 bg-muted/20 rounded-lg border border-border/60 space-y-3">
-              <span className="text-xs font-bold text-foreground block">
-                سقف الاستخدام والميزانية المرصودة
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="total-limit" className="text-xs">
-                    إجمالي مرات الاستخدام
-                  </Label>
-                  <Input
-                    id="total-limit"
-                    type="number"
-                    min="1"
-                    placeholder="بدون حد"
-                    value={formTotalLimit}
-                    onChange={(e) => setFormTotalLimit(e.target.value)}
-                    className="font-mono text-xs"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="customer-limit" className="text-xs">
-                    مرات الاستخدام لكل عميل
-                  </Label>
-                  <Input
-                    id="customer-limit"
-                    type="number"
-                    min="1"
-                    placeholder="افتراضي: غير مقيد"
-                    value={formPerCustomerLimit}
-                    onChange={(e) => setFormPerCustomerLimit(e.target.value)}
-                    className="font-mono text-xs"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="budget-amt" className="text-xs">
-                    الميزانية الإجمالية (ل.س)
-                  </Label>
-                  <Input
-                    id="budget-amt"
-                    type="number"
-                    min="1000"
-                    placeholder="سقف الصرف بالليرة"
-                    value={formBudgetAmount}
-                    onChange={(e) => setFormBudgetAmount(e.target.value)}
-                    className="font-mono text-xs"
-                  />
-                </div>
-              </div>
-            </div>
+            <LimitsFields value={formLimits} onChange={setFormLimits} />
 
             <DialogFooter className="gap-2 sm:gap-0 pt-3">
               <Button
@@ -1066,7 +946,7 @@ export const CouponsPage: React.FC = () => {
               >
                 إلغاء
               </Button>
-              <Button type="submit" size="sm" disabled={isSubmitting || restaurants.length === 0}>
+              <Button type="submit" size="sm" disabled={isSubmitting}>
                 {isSubmitting
                   ? "جارٍ الحفظ..."
                   : editingCoupon
@@ -1186,6 +1066,10 @@ export const CouponsPage: React.FC = () => {
                     <span className="text-muted-foreground">نطاق المطعم:</span>
                     <span className="font-medium text-foreground">{viewModalCoupon.restaurantName}</span>
                   </div>
+                  <div className="flex justify-between items-center py-1 border-b border-border/50">
+                    <span className="text-muted-foreground">الجهة الممولة:</span>
+                    <FunderBadge funder={viewModalCoupon.funder} />
+                  </div>
                   <div className="flex justify-between py-1 border-b border-border/50">
                     <span className="text-muted-foreground">نوع الظهور:</span>
                     <span className="font-medium text-foreground">
@@ -1264,19 +1148,21 @@ export const CouponsPage: React.FC = () => {
                 >
                   إغلاق
                 </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    const cp = viewModalCoupon;
-                    setViewModalCoupon(null);
-                    handleOpenEdit(cp);
-                  }}
-                  className="text-xs gap-1.5"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  <span>تعديل الكوبون</span>
-                </Button>
+                {viewModalCoupon.funder === "platform" && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      const cp = viewModalCoupon;
+                      setViewModalCoupon(null);
+                      handleOpenEdit(cp);
+                    }}
+                    className="text-xs gap-1.5"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    <span>تعديل الكوبون</span>
+                  </Button>
+                )}
               </div>
             </DialogFooter>
           </DialogContent>

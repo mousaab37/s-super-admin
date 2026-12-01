@@ -110,6 +110,22 @@ export const orderMoneySchema = z.object({
   rounding_unit: z.number().nullable(),
 });
 
+// خصم مطبَّق على الطلب (order_discounts) مع جهته الممولة؛ funder null إن حُذف العرض الأصلي
+export const orderDiscountSourceSchema = z.enum(["COUPON", "OFFER", "PLATFORM_OFFER"]);
+export const orderDiscountTypeSchema = z.enum(["item", "coupon", "free_delivery"]);
+export const promoFunderSchema = z.enum(["restaurant", "platform"]);
+
+export const orderDiscountSchema = z.object({
+  id: z.string(),
+  source: orderDiscountSourceSchema,
+  discount_type: orderDiscountTypeSchema,
+  discount_amount: z.number(),
+  reversed_at: z.string().nullable(),
+  funder: promoFunderSchema.nullable(),
+  coupon_code: z.string().nullable(),
+  title: z.string().nullable(),
+});
+
 export const orderSchema = z.object({
   id: z.string(),
   order_number: z.string(),
@@ -151,6 +167,7 @@ export const orderSchema = z.object({
   items: z.array(orderItemSchema).optional(),
   history: z.array(orderStatusHistorySchema).optional(),
   offers: z.array(orderOfferSchema).optional(),
+  discounts: z.array(orderDiscountSchema).optional(),
 });
 
 export const updateOrderStatusSchema = z

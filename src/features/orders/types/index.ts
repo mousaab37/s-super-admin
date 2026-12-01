@@ -5,6 +5,7 @@ import {
   orderStatusHistorySchema,
   orderStatusSchema,
   orderOfferSchema,
+  orderDiscountSchema,
   orderOfferResponseSchema,
   paymentStatusSchema,
   paymentMethodSchema,
@@ -16,6 +17,7 @@ export type Order = z.infer<typeof orderSchema>;
 export type OrderItem = z.infer<typeof orderItemSchema>;
 export type OrderStatusHistory = z.infer<typeof orderStatusHistorySchema>;
 export type OrderOffer = z.infer<typeof orderOfferSchema>;
+export type OrderDiscount = z.infer<typeof orderDiscountSchema>;
 export type OrderOfferResponse = z.infer<typeof orderOfferResponseSchema>;
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
 export type PaymentStatus = z.infer<typeof paymentStatusSchema>;

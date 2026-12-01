@@ -23,6 +23,7 @@ const CommissionsPage = lazy(() => import("./pages/CommissionsPage").then((m) =>
 const CouponsPage = lazy(() => import("./pages/CouponsPage").then((m) => ({ default: m.CouponsPage })));
 const ItemDiscountsPage = lazy(() => import("./pages/ItemDiscountsPage").then((m) => ({ default: m.ItemDiscountsPage })));
 const DeliveryOffersPage = lazy(() => import("./pages/DeliveryOffersPage").then((m) => ({ default: m.DeliveryOffersPage })));
+const PlatformOffersPage = lazy(() => import("./pages/PlatformOffersPage").then((m) => ({ default: m.PlatformOffersPage })));
 const FinancePage = lazy(() => import("./pages/FinancePage").then((m) => ({ default: m.FinancePage })));
 const RestaurantSettlementsPage = lazy(() => import("./pages/RestaurantSettlementsPage").then((m) => ({ default: m.RestaurantSettlementsPage })));
 const DriverSettlementsPage = lazy(() => import("./pages/DriverSettlementsPage").then((m) => ({ default: m.DriverSettlementsPage })));
@@ -96,6 +97,7 @@ export default function App() {
           <Route path="coupons" element={<CouponsPage />} />
           <Route path="item-discounts" element={<ItemDiscountsPage />} />
           <Route path="restaurant-offers" element={<ItemDiscountsPage />} />
+          <Route path="platform-offers" element={<PlatformOffersPage />} />
           <Route
             path="delivery-offers"
             element={

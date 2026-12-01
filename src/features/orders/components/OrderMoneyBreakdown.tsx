@@ -1,8 +1,9 @@
 import React from "react";
 import { DollarSign, Percent } from "lucide-react";
-import type { Order } from "../types";
+import type { Order, OrderDiscount } from "../types";
 import { cn, formatCurrency, formatCurrencyExact } from "../../../lib/utils";
 import { Badge } from "../../../components/ui/badge";
+import { FunderBadge } from "../../promotions/components/FunderBadge";
 
 interface OrderMoneyBreakdownProps {
   order: Order;
@@ -48,8 +49,39 @@ const Group: React.FC<{ title: string; children: React.ReactNode }> = ({ title, 
   </div>
 );
 
+const DISCOUNT_TYPE_LABELS: Record<OrderDiscount["discount_type"], string> = {
+  item: "خصم صنف",
+  coupon: "كوبون",
+  free_delivery: "توصيل مجاني",
+};
+
+/** المصدر: كوبون + الكود، أو عرض صنف، أو عرض منصة + العنوان */
+const discountSourceLabel = (d: OrderDiscount): string => {
+  if (d.source === "COUPON") return `كوبون ${d.coupon_code ?? ""}`.trim();
+  if (d.source === "PLATFORM_OFFER") return `عرض منصة${d.title ? `: ${d.title}` : ""}`;
+  return `عرض صنف${d.title ? `: ${d.title}` : ""}`;
+};
+
+const DiscountLine: React.FC<{ discount: OrderDiscount }> = ({ discount }) => {
+  const reversed = discount.reversed_at !== null;
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+        <span className="text-foreground">{discountSourceLabel(discount)}</span>
+        {discount.funder && <FunderBadge funder={discount.funder} />}
+        <span className="text-muted-foreground">{DISCOUNT_TYPE_LABELS[discount.discount_type]}</span>
+        {reversed && <Badge variant="destructive">مُلغى</Badge>}
+      </div>
+      <span className={cn("font-mono font-medium shrink-0", reversed && "line-through text-muted-foreground")}>
+        {formatCurrency(discount.discount_amount)}
+      </span>
+    </div>
+  );
+};
+
 export const OrderMoneyBreakdown: React.FC<OrderMoneyBreakdownProps> = ({ order }) => {
   const { money } = order;
+  const discounts = order.discounts ?? [];
 
   return (
     <div className="p-4 rounded-lg border bg-card space-y-2.5 text-xs">
@@ -128,6 +160,14 @@ export const OrderMoneyBreakdown: React.FC<OrderMoneyBreakdownProps> = ({ order 
             />
             <Row emphasis label="دفعة الزبون" value={amount(money.customer_payment_amount)} />
           </Group>
+
+          {discounts.length > 0 && (
+            <Group title="الخصومات المطبَّقة">
+              {discounts.map((d) => (
+                <DiscountLine key={d.id} discount={d} />
+              ))}
+            </Group>
+          )}
 
           <Group title="النقد عند التوصيل">
             <Row

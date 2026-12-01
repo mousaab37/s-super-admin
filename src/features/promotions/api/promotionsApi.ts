@@ -3,7 +3,11 @@ import { dateInputToIso } from "../../../lib/utils";
 import type {
   Coupon,
   ItemDiscount,
+  ItemDiscountType,
   OrderDiscountRecord,
+  PlatformOffer,
+  PlatformOfferScope,
+  PromoFunder,
   PromoSettings,
 } from "../../../types";
 
@@ -13,6 +17,127 @@ export interface MenuItemOption {
   price: number;
   restaurantId: string;
   restaurantName?: string;
+}
+
+export interface CategoryOption {
+  id: string;
+  name: string;
+}
+
+export interface ApiError {
+  message?: string;
+  code?: string;
+}
+
+/** نطاق عرض المنصة: التصنيف أو المطعم يُرسَل فقط حسب النطاق */
+export type PlatformOfferTarget =
+  | { scope: "all" }
+  | { scope: "category"; categoryId: string }
+  | { scope: "restaurant"; restaurantId: string };
+
+export type PlatformOfferPayload = PlatformOfferTarget & {
+  title: string;
+  description?: string;
+  discountType: ItemDiscountType;
+  discountValue: number;
+  maxDiscountAmount?: number | null;
+  isFreeDelivery: boolean;
+  validFrom?: string | null;
+  validUntil?: string | null;
+  weekdays?: number[] | null;
+  dailyStart?: string | null;
+  dailyEnd?: string | null;
+  totalRedemptionLimit?: number | null;
+  budgetAmount?: number | null;
+};
+
+interface PlatformOfferRow {
+  id: string;
+  title: string | null;
+  description: string | null;
+  image_url: string | null;
+  scope: PlatformOfferScope;
+  category_id: string | null;
+  restaurant_id: string | null;
+  discount_type: string;
+  discount_value: number | string | null;
+  max_discount_amount: number | string | null;
+  is_free_delivery: boolean | null;
+  valid_from: string | null;
+  valid_until: string | null;
+  is_active: boolean | null;
+  weekdays: number[] | null;
+  daily_start: string | null;
+  daily_end: string | null;
+  total_redemption_limit: number | string | null;
+  budget_amount: number | string | null;
+  used_count: number | string | null;
+  spent_amount: number | string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string | null;
+  category: { category_name: string | null } | null;
+  restaurant: { restaurant_name: string | null } | null;
+}
+
+/** قيمة غير معروفة تُعامل كجهة المطعم (الأضيق صلاحيةً في اللوحة) */
+const toFunder = (value: unknown): PromoFunder => (value === "platform" ? "platform" : "restaurant");
+
+const toOptionalNumber = (value: number | string | null | undefined): number | undefined =>
+  value != null ? Number(value) : undefined;
+
+function mapPlatformOffer(row: PlatformOfferRow): PlatformOffer {
+  return {
+    id: String(row.id),
+    title: row.title || "عرض منصة",
+    description: row.description || "",
+    imageUrl: row.image_url || undefined,
+    scope: row.scope,
+    categoryId: row.category_id ? String(row.category_id) : null,
+    categoryName: row.category?.category_name || undefined,
+    restaurantId: row.restaurant_id ? String(row.restaurant_id) : null,
+    restaurantName: row.restaurant?.restaurant_name || undefined,
+    discountType: row.discount_type === "fixed_amount" ? "fixed_amount" : "percent",
+    discountValue: Number(row.discount_value || 0),
+    maxDiscountAmount: toOptionalNumber(row.max_discount_amount),
+    isFreeDelivery: Boolean(row.is_free_delivery),
+    validFrom: row.valid_from || undefined,
+    validUntil: row.valid_until || undefined,
+    isActive: Boolean(row.is_active ?? true),
+    weekdays: Array.isArray(row.weekdays) ? row.weekdays : undefined,
+    dailyStart: row.daily_start || undefined,
+    dailyEnd: row.daily_end || undefined,
+    totalRedemptionLimit: toOptionalNumber(row.total_redemption_limit),
+    budgetAmount: toOptionalNumber(row.budget_amount),
+    usedCount: Number(row.used_count || 0),
+    spentAmount: Number(row.spent_amount || 0),
+    createdBy: row.created_by || undefined,
+    createdAt: row.created_at || new Date().toISOString(),
+    updatedAt: row.updated_at || undefined,
+  };
+}
+
+/** أعمدة القابلة للكتابة من الحمولة، والنطاق يحدد أي معرّف يُرسل والآخر null */
+function platformOfferToRow(payload: PlatformOfferPayload): Record<string, unknown> {
+  return {
+    title: payload.title.trim(),
+    description: payload.description?.trim() || null,
+    scope: payload.scope,
+    category_id: payload.scope === "category" ? payload.categoryId : null,
+    restaurant_id: payload.scope === "restaurant" ? payload.restaurantId : null,
+    discount_type: payload.discountType,
+    discount_value: Number(payload.discountValue) || 0,
+    max_discount_amount: payload.maxDiscountAmount ? Number(payload.maxDiscountAmount) : null,
+    is_free_delivery: Boolean(payload.isFreeDelivery),
+    // بلا تاريخ بداية: الإنشاء يأخذ now() من الخادم، والتعديل يبقي القيمة المحفوظة
+    ...(payload.validFrom ? { valid_from: dateInputToIso(payload.validFrom, "start") } : {}),
+    valid_until: payload.validUntil ? dateInputToIso(payload.validUntil, "end") : null,
+    weekdays: payload.weekdays && payload.weekdays.length > 0 ? payload.weekdays : null,
+    daily_start: payload.dailyStart || null,
+    daily_end: payload.dailyEnd || null,
+    total_redemption_limit: payload.totalRedemptionLimit ? Number(payload.totalRedemptionLimit) : null,
+    budget_amount: payload.budgetAmount ? Number(payload.budgetAmount) : null,
+  };
 }
 
 export const promotionsApi = {
@@ -33,8 +158,11 @@ export const promotionsApi = {
 
       const mapped: Coupon[] = (data || []).map((c: any) => ({
         id: String(c.id),
-        restaurantId: String(c.restaurant_id),
-        restaurantName: c.restaurant?.restaurant_name || "مطعم مسجل",
+        restaurantId: c.restaurant_id ? String(c.restaurant_id) : null,
+        restaurantName: c.restaurant_id
+          ? c.restaurant?.restaurant_name || "مطعم مسجل"
+          : "كل المطاعم",
+        funder: toFunder(c.funder),
         code: String(c.code).toUpperCase().trim(),
         title: c.title || c.code,
         description: c.description || "",
@@ -67,7 +195,7 @@ export const promotionsApi = {
   },
 
   async createCoupon(payload: {
-    restaurantId: string;
+    restaurantId: string | null;
     code: string;
     title: string;
     description?: string;
@@ -89,6 +217,7 @@ export const promotionsApi = {
 
     const insertData: Record<string, any> = {
       restaurant_id: payload.restaurantId,
+      funder: "platform",
       code: cleanCode,
       title: payload.title?.trim() || cleanCode,
       description: payload.description?.trim() || null,
@@ -239,6 +368,7 @@ export const promotionsApi = {
           menuItemPrice: Number(item?.price || 0),
           restaurantId: String(item?.restaurant_id || rest?.id || ""),
           restaurantName: rest?.restaurant_name || "مطعم مسجل",
+          funder: toFunder(row.funder),
           title: row.title || `خصم على ${item?.name || "الصنف"}`,
           description: row.description || "",
           discountType: row.discount_type === "fixed_amount" ? "fixed_amount" : "percent",
@@ -283,6 +413,7 @@ export const promotionsApi = {
   }): Promise<{ data: any; error: any }> {
     const insertData: Record<string, any> = {
       menu_item_id: payload.menuItemId,
+      funder: "platform",
       title: payload.title.trim(),
       description: payload.description?.trim() || null,
       discount_type: payload.discountType,
@@ -370,6 +501,89 @@ export const promotionsApi = {
   },
 
   // ==========================================
+  // PLATFORM OFFERS (platform_offers)
+  // ==========================================
+  async getPlatformOffers(): Promise<{ data: PlatformOffer[]; error: ApiError | null }> {
+    try {
+      const { data, error } = await supabase
+        .from("platform_offers")
+        .select("*, category:categories(category_name), restaurant:restaurants(restaurant_name)")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.warn("Supabase fetch platform_offers error:", error);
+        return { data: [], error };
+      }
+
+      return { data: ((data || []) as unknown as PlatformOfferRow[]).map(mapPlatformOffer), error: null };
+    } catch (err) {
+      console.error("Exception fetching platform_offers:", err);
+      return { data: [], error: err as ApiError };
+    }
+  },
+
+  async createPlatformOffer(payload: PlatformOfferPayload): Promise<{ error: ApiError | null }> {
+    try {
+      // created_by وused_count وspent_amount لها قيم افتراضية على الخادم (auth.uid() و0)
+      const insertData = { ...platformOfferToRow(payload), is_active: true };
+      const { error } = await supabase.from("platform_offers").insert(insertData);
+      return { error };
+    } catch (err) {
+      return { error: err as ApiError };
+    }
+  },
+
+  async updatePlatformOffer(id: string, payload: PlatformOfferPayload): Promise<{ error: ApiError | null }> {
+    try {
+      const { error } = await supabase.from("platform_offers").update(platformOfferToRow(payload)).eq("id", id);
+      return { error };
+    } catch (err) {
+      return { error: err as ApiError };
+    }
+  },
+
+  async togglePlatformOfferActive(id: string, nextActive: boolean): Promise<{ error: ApiError | null }> {
+    try {
+      const { error } = await supabase.from("platform_offers").update({ is_active: nextActive }).eq("id", id);
+      return { error };
+    } catch (err) {
+      return { error: err as ApiError };
+    }
+  },
+
+  async deletePlatformOffer(id: string): Promise<{ error: ApiError | null }> {
+    try {
+      const { error } = await supabase.from("platform_offers").delete().eq("id", id);
+      return { error };
+    } catch (err) {
+      return { error: err as ApiError };
+    }
+  },
+
+  // ==========================================
+  // CATEGORIES (تصنيفات المطاعم)
+  // ==========================================
+  async getCategories(): Promise<{ data: CategoryOption[]; error: ApiError | null }> {
+    try {
+      const { data, error } = await supabase
+        .from("categories")
+        .select("id, category_name")
+        .order("category_name", { ascending: true });
+
+      if (error) {
+        return { data: [], error };
+      }
+      const rows = (data || []) as { id: string; category_name: string | null }[];
+      return {
+        data: rows.map((r) => ({ id: String(r.id), name: r.category_name || "تصنيف بدون اسم" })),
+        error: null,
+      };
+    } catch (err) {
+      return { data: [], error: err as ApiError };
+    }
+  },
+
+  // ==========================================
   // MENU ITEMS (For dependent dropdown)
   // ==========================================
   async getMenuItemsByRestaurant(restaurantId: string): Promise<{ data: MenuItemOption[]; error: any }> {
@@ -401,11 +615,16 @@ export const promotionsApi = {
   // USAGE LOGS (order_discounts)
   // ==========================================
   async getOrderDiscounts(filter: {
-    source: "COUPON" | "OFFER";
+    source: "COUPON" | "OFFER" | "PLATFORM_OFFER";
     id: string;
   }): Promise<{ data: OrderDiscountRecord[]; error: any }> {
     try {
-      const column = filter.source === "COUPON" ? "coupon_id" : "item_discount_id";
+      const column =
+        filter.source === "COUPON"
+          ? "coupon_id"
+          : filter.source === "PLATFORM_OFFER"
+          ? "platform_offer_id"
+          : "item_discount_id";
       const { data, error } = await supabase
         .from("order_discounts")
         .select(`
@@ -414,6 +633,7 @@ export const promotionsApi = {
           source,
           coupon_id,
           item_discount_id,
+          platform_offer_id,
           discount_type,
           discount_amount,
           reversed_at,
@@ -445,6 +665,7 @@ export const promotionsApi = {
           source: d.source,
           couponId: d.coupon_id ? String(d.coupon_id) : undefined,
           itemDiscountId: d.item_discount_id ? String(d.item_discount_id) : undefined,
+          platformOfferId: d.platform_offer_id ? String(d.platform_offer_id) : undefined,
           discountType: d.discount_type,
           discountAmount: Number(d.discount_amount || 0),
           reversedAt: d.reversed_at || null,

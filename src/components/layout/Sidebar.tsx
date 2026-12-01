@@ -36,6 +36,7 @@ import {
   FileText,
   Smartphone,
   Sliders,
+  Globe,
 } from "lucide-react";
 import { useUIStore } from "../../store/uiStore";
 import { useAuthStore } from "../../store/authStore";
@@ -137,6 +138,12 @@ const NAV_ITEMS: NavItemConfig[] = [
         titleKey: "nav.itemDiscounts",
         path: "/item-discounts",
         iconName: "Flame",
+      },
+      {
+        id: "platform-offers",
+        titleKey: "nav.platformOffers",
+        path: "/platform-offers",
+        iconName: "Globe",
       },
       {
         id: "delivery-offers",
@@ -314,6 +321,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   FileText,
   Smartphone,
   Sliders,
+  Globe,
 };
 
 interface SidebarContentProps {

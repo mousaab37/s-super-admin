@@ -48,7 +48,13 @@ import {
 } from "../features/promotions/api/promotionsApi";
 import { formatCurrency, formatDamascusDate, toDamascusDateInput } from "../lib/utils";
 import { ARABIC_WEEKDAYS, formatWeekdays } from "../features/promotions/utils/promoStatus";
-import type { ItemDiscount, PromoSettings, Restaurant } from "../types";
+import { describePlatformScope } from "../features/promotions/utils/platformOfferScope";
+import type { ItemDiscount, PlatformOffer, PromoSettings, Restaurant } from "../types";
+
+/** صف في جدول التوصيل المجاني: عرض صنف (قابل للتعديل هنا) أو عرض منصة (للقراءة فقط) */
+type DeliveryRow =
+  | { origin: "item"; offer: ItemDiscount }
+  | { origin: "platform"; offer: PlatformOffer };
 
 const RLS_MESSAGE = "ليست لديك صلاحية لهذه العملية.";
 
@@ -57,6 +63,7 @@ const isRlsError = (err: any): boolean =>
 
 export const DeliveryOffersPage: React.FC = () => {
   const [deliveryOffers, setDeliveryOffers] = useState<ItemDiscount[]>([]);
+  const [platformOffers, setPlatformOffers] = useState<PlatformOffer[]>([]);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [promoSettings, setPromoSettings] = useState<PromoSettings | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -94,8 +101,9 @@ export const DeliveryOffersPage: React.FC = () => {
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [offersRes, restRes, settings] = await Promise.all([
+      const [offersRes, platformRes, restRes, settings] = await Promise.all([
         promotionsApi.getItemDiscounts(),
+        promotionsApi.getPlatformOffers(),
         restaurantsSupabaseApi.getRestaurants(),
         promotionsApi.getPromoSettings(),
       ]);
@@ -104,6 +112,10 @@ export const DeliveryOffersPage: React.FC = () => {
         toast.error(`تعذر تحميل عروض التوصيل: ${offersRes.error.message || "خطأ غير متوقع"}`);
       }
       setDeliveryOffers((offersRes.data || []).filter((d) => d.isFreeDelivery));
+      if (platformRes.error) {
+        toast.error(`تعذر تحميل عروض المنصة: ${platformRes.error.message || "خطأ غير متوقع"}`);
+      }
+      setPlatformOffers(platformRes.data.filter((p) => p.isFreeDelivery));
       if (restRes.data) {
         setRestaurants(restRes.data);
       }
@@ -120,31 +132,43 @@ export const DeliveryOffersPage: React.FC = () => {
     loadData();
   }, [loadData]);
 
+  const rows = useMemo<DeliveryRow[]>(
+    () => [
+      ...deliveryOffers.map((offer): DeliveryRow => ({ origin: "item", offer })),
+      ...platformOffers.map((offer): DeliveryRow => ({ origin: "platform", offer })),
+    ],
+    [deliveryOffers, platformOffers]
+  );
+
   // KPIs (real data only)
   const kpis = useMemo(() => {
-    const activeCount = deliveryOffers.filter((o) => o.isActive).length;
-    const totalUsed = deliveryOffers.reduce((sum, o) => sum + (o.usedCount || 0), 0);
-    const totalSpent = deliveryOffers.reduce((sum, o) => sum + (o.spentAmount || 0), 0);
-    const totalBudget = deliveryOffers.reduce((sum, o) => sum + (o.budgetAmount || 0), 0);
+    const activeCount = rows.filter((r) => r.offer.isActive).length;
+    const totalUsed = rows.reduce((sum, r) => sum + (r.offer.usedCount || 0), 0);
+    const totalSpent = rows.reduce((sum, r) => sum + (r.offer.spentAmount || 0), 0);
+    const totalBudget = rows.reduce((sum, r) => sum + (r.offer.budgetAmount || 0), 0);
     return { activeCount, totalUsed, totalSpent, totalBudget };
-  }, [deliveryOffers]);
+  }, [rows]);
 
   // Filtered list
-  const filteredOffers = useMemo(() => {
-    return deliveryOffers.filter((offer) => {
+  const filteredRows = useMemo(() => {
+    return rows.filter((row) => {
+      const { offer } = row;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const matches =
-          offer.title.toLowerCase().includes(q) ||
-          offer.restaurantName?.toLowerCase().includes(q) ||
-          offer.menuItemName?.toLowerCase().includes(q);
+          row.origin === "item"
+            ? offer.title.toLowerCase().includes(q) ||
+              row.offer.restaurantName?.toLowerCase().includes(q) ||
+              row.offer.menuItemName?.toLowerCase().includes(q)
+            : offer.title.toLowerCase().includes(q) ||
+              describePlatformScope(row.offer).toLowerCase().includes(q);
         if (!matches) return false;
       }
       if (statusFilter === "active" && !offer.isActive) return false;
       if (statusFilter === "inactive" && offer.isActive) return false;
       return true;
     });
-  }, [deliveryOffers, searchQuery, statusFilter]);
+  }, [rows, searchQuery, statusFilter]);
 
   const loadMenuItemsFor = async (restaurantId: string, selectFirst: boolean) => {
     if (!restaurantId) {
@@ -334,16 +358,16 @@ export const DeliveryOffersPage: React.FC = () => {
     );
   };
 
-  const formatExtraDiscount = (o: ItemDiscount) =>
+  const formatExtraDiscount = (o: Pick<ItemDiscount, "discountType" | "discountValue">) =>
     o.discountType === "percent" ? `${o.discountValue}%` : formatCurrency(o.discountValue);
 
-  const columns: ColumnDef<ItemDiscount>[] = [
+  const columns: ColumnDef<DeliveryRow>[] = [
     // Column 1: حملة التوصيل
     {
       accessorKey: "title",
       header: "حملة التوصيل",
       cell: ({ row }) => {
-        const offer = row.original;
+        const { offer } = row.original;
         return (
           <div className="space-y-1 max-w-[220px]">
             <div className="flex items-center gap-1.5 font-bold text-xs text-foreground">
@@ -367,20 +391,37 @@ export const DeliveryOffersPage: React.FC = () => {
         );
       },
     },
-    // Column 2: المطعم والصنف
+    // Column: المصدر
+    {
+      id: "source",
+      header: "المصدر",
+      cell: ({ row }) => (
+        <Badge variant={row.original.origin === "platform" ? "info" : "secondary"}>
+          {row.original.origin === "platform" ? "عرض منصة" : "صنف"}
+        </Badge>
+      ),
+    },
+    // Column 2: المطعم والصنف (أو نطاق عرض المنصة)
     {
       id: "restaurant",
       header: "المطعم والصنف",
       cell: ({ row }) => {
-        const offer = row.original;
+        const item = row.original;
+        if (item.origin === "platform") {
+          return (
+            <p className="text-xs font-medium text-foreground truncate max-w-[180px]">
+              {describePlatformScope(item.offer)}
+            </p>
+          );
+        }
         return (
           <div className="space-y-0.5 text-xs">
             <div className="flex items-center gap-1.5 font-medium text-foreground">
               <Store className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-              <span className="truncate max-w-[140px]">{offer.restaurantName}</span>
+              <span className="truncate max-w-[140px]">{item.offer.restaurantName}</span>
             </div>
             <p className="text-xs text-muted-foreground truncate max-w-[160px]">
-              {offer.menuItemName}
+              {item.offer.menuItemName}
             </p>
           </div>
         );
@@ -391,7 +432,7 @@ export const DeliveryOffersPage: React.FC = () => {
       id: "usage",
       header: "الاستخدام",
       cell: ({ row }) => {
-        const offer = row.original;
+        const { offer } = row.original;
         return (
           <div className="text-xs text-muted-foreground space-y-0.5">
             <p>
@@ -412,7 +453,7 @@ export const DeliveryOffersPage: React.FC = () => {
       accessorKey: "isActive",
       header: "الحالة والصلاحية",
       cell: ({ row }) => {
-        const offer = row.original;
+        const { offer } = row.original;
         return (
           <div className="space-y-1 max-w-[130px]">
             <Badge variant={offer.isActive ? "success" : "secondary"}>
@@ -431,7 +472,15 @@ export const DeliveryOffersPage: React.FC = () => {
       id: "actions",
       header: "الإجراءات",
       cell: ({ row }) => {
-        const offer = row.original;
+        const item = row.original;
+        if (item.origin === "platform") {
+          return (
+            <span className="text-xs text-muted-foreground">
+              للقراءة فقط: التعديل من صفحة عروض المنصة
+            </span>
+          );
+        }
+        const offer = item.offer;
         return (
           <div className="flex items-center gap-1">
             <Button
@@ -519,7 +568,7 @@ export const DeliveryOffersPage: React.FC = () => {
         </div>
         <div className="space-y-1 text-xs">
           <span className="font-bold text-foreground">
-            عرض التوصيل المجاني يُربط بصنف محدد من مطعم محدد.
+            عرض التوصيل المجاني يُربط بصنف محدد من مطعم محدد. وتظهر هنا أيضاً عروض المنصة ذات التوصيل المجاني (للقراءة فقط).
           </span>
         </div>
       </div>
@@ -533,7 +582,7 @@ export const DeliveryOffersPage: React.FC = () => {
           </div>
           <div className="text-xl font-bold text-foreground font-mono">{kpis.activeCount}</div>
           <span className="text-xs text-muted-foreground">
-            من أصل {deliveryOffers.length} عرض
+            من أصل {rows.length} عرض
           </span>
         </Card>
 
@@ -599,7 +648,7 @@ export const DeliveryOffersPage: React.FC = () => {
       {/* Data Table */}
       <DataTable
         columns={columns}
-        data={filteredOffers}
+        data={filteredRows}
         isLoading={isLoading}
         searchColumnKey="title"
         searchPlaceholder="بحث في عروض التوصيل..."

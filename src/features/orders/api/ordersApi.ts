@@ -8,6 +8,7 @@ import type {
   UpdateOrderStatusPayload,
   AssignDriverPayload,
   OrderOfferResponse,
+  OrderDiscount,
 } from "../types";
 import { mapOrderRpcError } from "./errors";
 
@@ -43,7 +44,8 @@ export const ORDER_SELECT = `
   address:user_addresses(id, label, address, city, latitude, longitude),
   items:order_items(id, menu_item_id, item_name, item_image_url, quantity, unit_price, total_price, commission_base, tax_amount),
   history:order_status_history(id, status, changed_by, changed_at, actor:profiles!order_status_history_changed_by_fkey(full_name, role)),
-  offers:order_driver_offers(id, driver_id, offered_at, expires_at, response, responded_at, assigned_by, driver:profiles!order_driver_offers_driver_id_fkey(full_name))
+  offers:order_driver_offers(id, driver_id, offered_at, expires_at, response, responded_at, assigned_by, driver:profiles!order_driver_offers_driver_id_fkey(full_name)),
+  discounts:order_discounts(id, source, discount_type, discount_amount, reversed_at, coupon:coupons(code, funder), item_discount:item_discounts(title, funder), platform_offer:platform_offers(title))
 `;
 
 const toNumberOrNull = (v: any): number | null =>
@@ -68,6 +70,43 @@ function mapMoneySnapshot(row: any): Order["money"] {
     pickup_payment_amount: toNumberOrNull(row.pickup_payment_amount),
     customer_payment_amount: toNumberOrNull(row.customer_payment_amount),
     rounding_unit: toNumberOrNull(row.rounding_unit),
+  };
+}
+
+interface OrderDiscountRow {
+  id: string;
+  source: OrderDiscount["source"];
+  discount_type: string | null;
+  discount_amount: number | string | null;
+  reversed_at: string | null;
+  coupon: { code: string | null; funder: OrderDiscount["funder"] } | null;
+  item_discount: { title: string | null; funder: OrderDiscount["funder"] } | null;
+  platform_offer: { title: string | null } | null;
+}
+
+/** جهة التمويل من العلاقة المرتبطة؛ عرض المنصة دائماً «المنصة» */
+function mapOrderDiscount(row: OrderDiscountRow): OrderDiscount {
+  const discountType: OrderDiscount["discount_type"] =
+    row.discount_type === "free_delivery" || row.discount_type === "coupon" || row.discount_type === "item"
+      ? row.discount_type
+      : row.source === "COUPON"
+        ? "coupon"
+        : "item";
+
+  return {
+    id: String(row.id),
+    source: row.source,
+    discount_type: discountType,
+    discount_amount: Number(row.discount_amount || 0),
+    reversed_at: row.reversed_at ?? null,
+    funder:
+      row.source === "PLATFORM_OFFER"
+        ? "platform"
+        : row.source === "COUPON"
+          ? (row.coupon?.funder ?? null)
+          : (row.item_discount?.funder ?? null),
+    coupon_code: row.coupon?.code ?? null,
+    title: row.platform_offer?.title ?? row.item_discount?.title ?? null,
   };
 }
 
@@ -196,6 +235,10 @@ export function mapRowToOrder(row: any): Order {
             (x: { offered_at: string }, y: { offered_at: string }) =>
               new Date(x.offered_at).getTime() - new Date(y.offered_at).getTime()
           )
+      : [],
+
+    discounts: Array.isArray(row.discounts)
+      ? (row.discounts as OrderDiscountRow[]).map(mapOrderDiscount)
       : [],
   };
 }
