@@ -128,21 +128,21 @@ export const OrderMoneyBreakdown: React.FC<OrderMoneyBreakdownProps> = ({ order 
         <>
           <Group title="الزبون">
             {/* أساس العمولة = الأصناف بعد خصم المطعم فقط (المواصفة §2) */}
-            <Row label="الأصناف بعد خصم المطعم" value={amount(money.commission_base_amount)} />
+            <Row label="الأصناف بعد خصم المطعم" value={amount(money.commission_base_amount, true)} />
             {(money.tax_amount ?? 0) > 0 && (
               <Row
                 label={`ضريبة المطعم (${percent(money.tax_rate)})`}
-                value={amount(money.tax_amount)}
+                value={amount(money.tax_amount, true)}
               />
             )}
             {(money.restaurant_discount_amount ?? 0) > 0 && (
-              <Row label="خصم المطعم" value={`−${amount(money.restaurant_discount_amount)}`} />
+              <Row label="خصم المطعم" value={`−${amount(money.restaurant_discount_amount, true)}`} />
             )}
             {(money.platform_discount_amount ?? 0) > 0 && (
               <Row
                 tone="success"
                 label="خصم المنصة (كوبون)"
-                value={`−${amount(money.platform_discount_amount)}`}
+                value={`−${amount(money.platform_discount_amount, true)}`}
               />
             )}
             <Row

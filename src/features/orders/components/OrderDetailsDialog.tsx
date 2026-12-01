@@ -26,7 +26,7 @@ import {
   FileText,
 } from "lucide-react";
 import { isSuperAdmin as checkSuperAdmin } from "../../../lib/roles";
-import { formatCurrency, formatDate, formatTime } from "../../../lib/utils";
+import { formatCurrency, formatCurrencyExact, formatDate, formatTime } from "../../../lib/utils";
 import { Badge } from "../../../components/ui/badge";
 
 interface OrderDetailsDialogProps {
@@ -263,7 +263,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                       </td>
                       {showItemTax && (
                         <td className="py-2.5 px-3 text-end font-mono">
-                          {item.tax_amount == null ? "—" : formatCurrency(item.tax_amount)}
+                          {item.tax_amount == null ? "—" : formatCurrencyExact(item.tax_amount)}
                         </td>
                       )}
                       <td className="py-2.5 px-3 text-end font-mono font-semibold">
