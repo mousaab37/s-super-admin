@@ -25,6 +25,8 @@ export const orderItemSchema = z.object({
   quantity: z.number().int().positive(),
   unit_price: z.number().min(0),
   total_price: z.number().min(0),
+  commission_base: z.number().nullable().optional(),
+  tax_amount: z.number().nullable().optional(),
   created_at: z.string().optional(),
 });
 
@@ -88,6 +90,26 @@ export const orderOfferSchema = z.object({
   driver: z.object({ full_name: z.string() }).nullable(),
 });
 
+// لقطة النظام المالي المحفوظة على الطلب. null للطلبات القديمة.
+export const orderMoneySchema = z.object({
+  commission_base_amount: z.number(),
+  commission_rate: z.number(),
+  commission_amount: z.number(),
+  tax_rate: z.number(),
+  tax_amount: z.number(),
+  restaurant_discount_amount: z.number(),
+  platform_discount_amount: z.number(),
+  delivery_min_fee: z.number(),
+  delivery_distance_factor: z.number(),
+  is_free_delivery: z.boolean(),
+  driver_commission_rate: z.number(),
+  driver_commission_amount: z.number(),
+  driver_payout_amount: z.number(),
+  pickup_payment_amount: z.number(),
+  customer_payment_amount: z.number(),
+  rounding_unit: z.number(),
+});
+
 export const orderSchema = z.object({
   id: z.string(),
   order_number: z.string(),
@@ -105,6 +127,7 @@ export const orderSchema = z.object({
   delivery_fee_amount: z.number(),
   discount_amount: z.number().default(0),
   total_amount: z.number(),
+  money: orderMoneySchema.nullable().default(null),
 
   payment_method: paymentMethodSchema.default("cash_on_delivery"),
   payment_status: paymentStatusSchema.default("pending"),

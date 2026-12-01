@@ -9,6 +9,7 @@ import {
 } from "../../../components/ui/dialog";
 import { Button } from "../../../components/ui/button";
 import { OrderStatusBadge } from "./OrderStatusBadge";
+import { OrderMoneyBreakdown } from "./OrderMoneyBreakdown";
 import type { Order } from "../types";
 import { OFFER_RESPONSE_LABELS_AR, failureReasonLabel } from "../statusLabels";
 import { useAuthStore } from "../../../store/authStore";
@@ -19,12 +20,10 @@ import {
   UtensilsCrossed,
   Bike,
   Clock,
-  DollarSign,
   CheckCircle2,
   AlertCircle,
   Phone,
   FileText,
-  Percent,
 } from "lucide-react";
 import { isSuperAdmin as checkSuperAdmin } from "../../../lib/roles";
 import { formatCurrency, formatDate, formatTime } from "../../../lib/utils";
@@ -64,6 +63,8 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
   ]
     .filter(Boolean)
     .join(" — ");
+  const showItemTax =
+    order.money !== null && (order.items ?? []).some((it) => (it.tax_amount ?? 0) > 0);
   const hasCoords = order.address?.latitude != null && order.address?.longitude != null;
 
   return (
@@ -248,6 +249,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                     <th className="py-2.5 px-3 text-start">الصنف</th>
                     <th className="py-2.5 px-3 text-center">الكمية</th>
                     <th className="py-2.5 px-3 text-end">سعر الوحدة</th>
+                    {showItemTax && <th className="py-2.5 px-3 text-end">الضريبة</th>}
                     <th className="py-2.5 px-3 text-end">الإجمالي</th>
                   </tr>
                 </thead>
@@ -259,6 +261,11 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                       <td className="py-2.5 px-3 text-end font-mono">
                         {formatCurrency(item.unit_price)}
                       </td>
+                      {showItemTax && (
+                        <td className="py-2.5 px-3 text-end font-mono">
+                          {item.tax_amount == null ? "—" : formatCurrency(item.tax_amount)}
+                        </td>
+                      )}
                       <td className="py-2.5 px-3 text-end font-mono font-semibold">
                         {formatCurrency(item.total_price)}
                       </td>
@@ -269,53 +276,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
             </div>
           </div>
 
-          {/* Financial Breakdown */}
-          <div className="p-4 rounded-lg border bg-muted/10 space-y-2.5 text-xs">
-            <h4 className="font-semibold text-sm flex items-center gap-1.5 pb-1 border-b">
-              <DollarSign className="w-4 h-4 text-primary" />
-              <span>تفصيل الحسابات المالية (وفق تسعير المنصة)</span>
-            </h4>
-
-            <div className="flex justify-between items-center text-muted-foreground">
-              <span>مجموع الوجبات (Subtotal):</span>
-              <span className="font-mono font-medium">{formatCurrency(order.subtotal_amount)}</span>
-            </div>
-
-            <div className="flex justify-between items-center text-muted-foreground">
-              <span>
-                رسوم التوصيل ({order.delivery_distance_km || 0} كم ×{" "}
-                {formatCurrency(order.delivery_rate_per_km)} + الأساسي{" "}
-                {formatCurrency(order.delivery_base_fee)}):
-              </span>
-              <span className="font-mono font-medium">
-                +{formatCurrency(order.delivery_fee_amount)}
-              </span>
-            </div>
-
-            {order.discount_amount > 0 && (
-              <div className="flex justify-between items-center text-success font-medium">
-                <span className="flex items-center gap-1">
-                  <Percent className="w-3.5 h-3.5" />
-                  خصم الكوبون:
-                </span>
-                <span className="font-mono">-{formatCurrency(order.discount_amount)}</span>
-              </div>
-            )}
-
-            <div className="flex justify-between items-center pt-2 border-t text-sm font-bold text-foreground">
-              <span>المجموع النهائي المطلوب كاش (Total):</span>
-              <span className="font-mono text-base text-primary">
-                {formatCurrency(order.total_amount)}
-              </span>
-            </div>
-
-            <div className="flex justify-between items-center pt-1 text-xs text-muted-foreground/80">
-              <span>عمولة المنصة المقررة من المطعم:</span>
-              <span className="font-mono">
-                {formatCurrency(order.platform_commission_amount)}
-              </span>
-            </div>
-          </div>
+          <OrderMoneyBreakdown order={order} />
 
           {/* Driver Offers */}
           {offers.length > 0 && (

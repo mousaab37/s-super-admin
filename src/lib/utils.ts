@@ -17,6 +17,20 @@ export function formatCurrency(amount: number, currency: "SYP" | "USD" | "LYD" =
   }
 }
 
+// للمبالغ الدقيقة فقط (العمولات)، وقد تحمل كسوراً مثل 7.5
+export function formatCurrencyExact(amount: number, currency: "SYP" | "USD" | "LYD" = "SYP", locale = "ar-SY"): string {
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  } catch {
+    return `${amount.toLocaleString("ar-SY", { maximumFractionDigits: 2 })} ل.س`;
+  }
+}
+
 export function formatDate(date: string | Date, locale = "ar"): string {
   if (!date) return "—";
   const d = typeof date === "string" ? new Date(date) : date;

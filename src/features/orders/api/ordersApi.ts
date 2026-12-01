@@ -41,13 +41,35 @@ export const ORDER_SELECT = `
   restaurant:restaurants(id, restaurant_name, address, phone, logo_url),
   driver:profiles!orders_driver_id_fkey(id, full_name, phone, avatar_url),
   address:user_addresses(id, label, address, city, latitude, longitude),
-  items:order_items(id, menu_item_id, item_name, item_image_url, quantity, unit_price, total_price),
+  items:order_items(id, menu_item_id, item_name, item_image_url, quantity, unit_price, total_price, commission_base, tax_amount),
   history:order_status_history(id, status, changed_by, changed_at, actor:profiles!order_status_history_changed_by_fkey(full_name, role)),
   offers:order_driver_offers(id, driver_id, offered_at, expires_at, response, responded_at, assigned_by, driver:profiles!order_driver_offers_driver_id_fkey(full_name))
 `;
 
 const toNumberOrNull = (v: any): number | null =>
   v === null || v === undefined || v === "" ? null : Number(v);
+
+function mapMoneySnapshot(row: any): Order["money"] {
+  if (row.money_engine_version == null) return null;
+  return {
+    commission_base_amount: Number(row.commission_base_amount),
+    commission_rate: Number(row.commission_rate),
+    commission_amount: Number(row.commission_amount),
+    tax_rate: Number(row.tax_rate),
+    tax_amount: Number(row.tax_amount),
+    restaurant_discount_amount: Number(row.restaurant_discount_amount),
+    platform_discount_amount: Number(row.platform_discount_amount),
+    delivery_min_fee: Number(row.delivery_min_fee),
+    delivery_distance_factor: Number(row.delivery_distance_factor),
+    is_free_delivery: Boolean(row.is_free_delivery),
+    driver_commission_rate: Number(row.driver_commission_rate),
+    driver_commission_amount: Number(row.driver_commission_amount),
+    driver_payout_amount: Number(row.driver_payout_amount),
+    pickup_payment_amount: Number(row.pickup_payment_amount),
+    customer_payment_amount: Number(row.customer_payment_amount),
+    rounding_unit: Number(row.rounding_unit),
+  };
+}
 
 /**
  * Maps Supabase order record and relations to application Order type
@@ -70,6 +92,7 @@ export function mapRowToOrder(row: any): Order {
     delivery_fee_amount: Number(row.delivery_fee_amount || 0),
     discount_amount: Number(row.discount_amount || 0),
     total_amount: Number(row.total_amount || 0),
+    money: mapMoneySnapshot(row),
 
     payment_method: row.payment_method || "cash_on_delivery",
     payment_status: row.payment_status || "pending",
@@ -135,6 +158,8 @@ export function mapRowToOrder(row: any): Order {
           quantity: Number(it.quantity || 1),
           unit_price: Number(it.unit_price || 0),
           total_price: Number(it.total_price || 0),
+          commission_base: toNumberOrNull(it.commission_base),
+          tax_amount: toNumberOrNull(it.tax_amount),
           created_at: it.created_at,
         }))
       : [],
