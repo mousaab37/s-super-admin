@@ -1,3 +1,4 @@
+import { DEFAULT_RPC_ERROR } from "../../../lib/http/rpcErrorMap";
 import React, { useState } from "react";
 import {
   Dialog,
@@ -30,6 +31,9 @@ import {
 import { isSuperAdmin as checkSuperAdmin } from "../../../lib/roles";
 import { formatCurrency, formatCurrencyExact, formatDate, formatTime } from "../../../lib/utils";
 import { Badge } from "../../../components/ui/badge";
+
+/** Outline button for the two irreversible money exceptions. */
+const DESTRUCTIVE_OUTLINE = "border-destructive text-destructive hover:bg-destructive/10";
 
 interface OrderDetailsDialogProps {
   order: Order | null;
@@ -73,7 +77,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
       onClose();
       return null;
     } catch (err) {
-      return err instanceof Error ? err.message : "تعذّر تنفيذ العملية، حاول مرة أخرى";
+      return err instanceof Error ? err.message : DEFAULT_RPC_ERROR;
     }
   };
 
@@ -396,7 +400,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
               variant="outline"
               size="sm"
               onClick={() => setException("refusal")}
-              className="border-destructive text-destructive hover:bg-destructive/10"
+              className={DESTRUCTIVE_OUTLINE}
             >
               رفض الزبون الاستلام
             </Button>
@@ -407,7 +411,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
               variant="outline"
               size="sm"
               onClick={() => setException("cancel_charge")}
-              className="border-destructive text-destructive hover:bg-destructive/10"
+              className={DESTRUCTIVE_OUTLINE}
             >
               تحميل المطعم أجرة الكابتن
             </Button>

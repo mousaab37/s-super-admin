@@ -46,3 +46,8 @@ export function resolveProfitRange(selection: RangeSelection): ProfitRange {
       return {};
   }
 }
+
+/** «مخصّص» يحتاج التاريخين معاً؛ غيره جاهز دائماً. */
+export function isRangeComplete(selection: RangeSelection): boolean {
+  return selection.preset !== "custom" || (Boolean(selection.customFrom) && Boolean(selection.customTo));
+}

@@ -1,20 +1,8 @@
+import { COMMON_RPC_ERROR_MESSAGES, mapRpcError } from "../../../lib/http/rpcErrorMap";
 import { supabase } from "../../../lib/supabase/client";
 import type { RefusalCustomer } from "../types";
 
 const LOAD_ERROR = "تعذّر تحميل الزبائن، حاول مرة أخرى";
-const ACTION_ERROR = "تعذّر تنفيذ العملية، حاول مرة أخرى";
-
-/** رموز أخطاء الخادم (تظهر داخل رسالة الاستثناء) ورسالتها العربية. */
-const REFUSAL_ERROR_MESSAGES: ReadonlyArray<readonly [code: string, message: string]> = [
-  ["FORBIDDEN", "هذه العملية للإدارة فقط"],
-  ["REASON_REQUIRED", "يجب كتابة سبب (3 أحرف على الأقل)"],
-];
-
-function mapRefusalError(error: unknown, fallback: string): Error {
-  const message = String((error as { message?: unknown } | null)?.message ?? "");
-  const known = REFUSAL_ERROR_MESSAGES.find(([code]) => message.includes(code));
-  return new Error(known ? known[1] : fallback);
-}
 
 interface RefusalCustomerRow {
   user_id: string;
@@ -42,7 +30,7 @@ export const refusalsApi = {
   /** الزبائن الذين لهم رفضات أو منع، والممنوعون أولاً (ترتيب الخادم). */
   async listRefusalCustomers(): Promise<RefusalCustomer[]> {
     const { data, error } = await supabase.rpc("admin_refusal_customers");
-    if (error) throw mapRefusalError(error, LOAD_ERROR);
+    if (error) throw mapRpcError(error, COMMON_RPC_ERROR_MESSAGES, LOAD_ERROR);
     return ((data ?? []) as RefusalCustomerRow[]).map(mapRow);
   },
 
@@ -51,6 +39,6 @@ export const refusalsApi = {
       p_user_id: userId,
       p_reason: reason.trim(),
     });
-    if (error) throw mapRefusalError(error, ACTION_ERROR);
+    if (error) throw mapRpcError(error, COMMON_RPC_ERROR_MESSAGES);
   },
 };

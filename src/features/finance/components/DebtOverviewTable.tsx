@@ -1,3 +1,4 @@
+import { DebtBlockedBadge } from "./DebtBlockedBadge";
 import React, { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "../../../components/ui/badge";
@@ -108,7 +109,7 @@ export const DebtOverviewTable: React.FC = () => {
         cell: ({ row }) => (
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant={LEVEL_BADGE[row.original.level]}>{LEVEL_LABELS[row.original.level]}</Badge>
-            {row.original.dispatch_blocked && <Badge variant="destructive">موقوف عن الطلبات</Badge>}
+            {row.original.dispatch_blocked && <DebtBlockedBadge />}
           </div>
         ),
       },

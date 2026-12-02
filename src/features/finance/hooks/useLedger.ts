@@ -41,10 +41,11 @@ export function useSettlements(filter: SettlementFilter = {}, enabled = true, re
 }
 
 /** ربح المنصة للفترة من دفتر السيرفر (المفتاح يتضمن الفترة فيُعاد الجلب عند تغييرها). */
-export function usePlatformProfit(range: ProfitRange) {
+export function usePlatformProfit(range: ProfitRange, enabled = true) {
   return useQuery({
     queryKey: ledgerKeys.platformProfit(range),
     queryFn: () => ledgerApi.getPlatformProfit(range),
+    enabled,
   });
 }
 

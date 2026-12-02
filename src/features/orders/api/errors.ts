@@ -14,7 +14,8 @@ const RPC_ERROR_MESSAGES: Array<[string, string]> = [
   ["ORDER_NOT_CANCELLED", "هذا الإجراء للطلبات الملغاة أو المرفوضة فقط"],
 ];
 
-export const DEFAULT_RPC_ERROR = "تعذّر تنفيذ العملية، حاول مرة أخرى";
+import { DEFAULT_RPC_ERROR } from "../../../lib/http/rpcErrorMap";
+export { DEFAULT_RPC_ERROR };
 
 /** يحوّل خطأ دالة الخادم (رمز داخل `error.message`) إلى رسالة عربية. */
 export function mapOrderRpcError(error: any): string {

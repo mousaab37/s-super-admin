@@ -1,3 +1,4 @@
+import { DEFAULT_RPC_ERROR } from "../../../lib/http/rpcErrorMap";
 import React, { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { toast } from "sonner";
@@ -23,7 +24,7 @@ export const RefusalCustomersTable: React.FC = () => {
       setTarget(null);
       return null;
     } catch (err) {
-      return err instanceof Error ? err.message : "تعذّر تنفيذ العملية، حاول مرة أخرى";
+      return err instanceof Error ? err.message : DEFAULT_RPC_ERROR;
     }
   };
 

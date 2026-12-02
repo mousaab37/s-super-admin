@@ -10,6 +10,7 @@ import { SettlementsSummaryCard } from "../features/finance/components/Settlemen
 import { usePlatformProfit } from "../features/finance/hooks/useLedger";
 import {
   DEFAULT_RANGE_SELECTION,
+  isRangeComplete,
   resolveProfitRange,
   type RangeSelection,
 } from "../features/finance/profitRange";
@@ -17,18 +18,23 @@ import {
 export const FinancePage: React.FC = () => {
   const [selection, setSelection] = useState<RangeSelection>(DEFAULT_RANGE_SELECTION);
   const range = useMemo(() => resolveProfitRange(selection), [selection]);
-  const { data: report, isLoading, isError, error, refetch } = usePlatformProfit(range);
+  const rangeReady = isRangeComplete(selection);
+  const { data: report, isLoading, isError, error, refetch } = usePlatformProfit(range, rangeReady);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="المالية"
-        subtitle="كل الأرقام من دفتر السيرفر. الطلبات قبل النظام المالي لا تدخل في الحساب"
+        subtitle="كل الأرقام من سجل الحسابات. الطلبات قبل النظام المالي لا تدخل في الحساب"
       />
 
       <ProfitRangeFilter value={selection} onChange={setSelection} />
 
-      {isError ? (
+      {!rangeReady ? (
+        <div className="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+          اختر تاريخ البداية وتاريخ النهاية لعرض الفترة المخصّصة.
+        </div>
+      ) : isError ? (
         <ErrorState
           title="تعذّر تحميل ربح المنصة"
           description={error instanceof Error ? error.message : undefined}
@@ -54,7 +60,7 @@ export const FinancePage: React.FC = () => {
         </>
       )}
 
-      <CampaignCostsTable range={range} />
+      {rangeReady && <CampaignCostsTable range={range} />}
     </div>
   );
 };

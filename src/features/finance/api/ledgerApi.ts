@@ -1,3 +1,4 @@
+import { COMMON_RPC_ERROR_MESSAGES, mapRpcError, type RpcErrorMessages } from "../../../lib/http/rpcErrorMap";
 import { supabase } from "../../../lib/supabase/client";
 import type { PromoFunder } from "../../../types";
 import type {
@@ -30,22 +31,19 @@ const LEDGER_LOAD_ERROR = "تعذّر تحميل البيانات، حاول م�
 const LEDGER_ACTION_ERROR = "تعذّرت العملية، حاول مرة أخرى";
 
 /** رموز أخطاء الخادم (تظهر داخل رسالة الاستثناء) ورسالتها العربية. مكان واحد لكل الشاشات. */
-const LEDGER_ERROR_MESSAGES: ReadonlyArray<readonly [code: string, message: string]> = [
+const LEDGER_ERROR_MESSAGES: RpcErrorMessages = [
   ["FORBIDDEN", LEDGER_FORBIDDEN_MESSAGE],
   ["AMOUNT_NOT_ROUNDED", "المبلغ يجب أن يكون من مضاعفات 10 ل.س"],
   ["INVALID_AMOUNT", "المبلغ غير صالح"],
   ["DUPLICATE_REFERENCE", "رقم الحوالة هذا مسجَّل من قبل"],
   ["ACCOUNT_NOT_FOUND", "الحساب غير موجود"],
-  ["REASON_REQUIRED", "اكتب السبب (3 أحرف على الأقل)"],
   ["SETTLEMENT_NOT_FOUND", "طلب التسوية غير موجود"],
   ["SETTLEMENT_NOT_PENDING", "تمت مراجعة هذا الطلب من قبل"],
   ["INVALID_ACCOUNT_TYPE", "نوع الحساب غير صالح"],
 ];
 
 function mapLedgerRpcError(error: unknown, fallback: string = LEDGER_LOAD_ERROR): Error {
-  const message = String((error as { message?: unknown } | null)?.message ?? "");
-  const known = LEDGER_ERROR_MESSAGES.find(([code]) => message.includes(code));
-  return new Error(known ? known[1] : fallback);
+  return mapRpcError(error, [...LEDGER_ERROR_MESSAGES, ...COMMON_RPC_ERROR_MESSAGES], fallback);
 }
 
 const toNumber = (v: unknown): number => Number(v ?? 0);

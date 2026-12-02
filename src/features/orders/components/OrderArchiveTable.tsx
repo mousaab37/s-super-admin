@@ -1,3 +1,4 @@
+import { failureReasonLabel } from "../statusLabels";
 import React, { useState, useMemo, useEffect } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../../../components/shared/DataTable";
@@ -138,7 +139,15 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
       {
         accessorKey: "status",
         header: "الحالة",
-        cell: ({ row }) => <OrderStatusBadge status={row.original.status} />,
+        cell: ({ row }) => {
+          const reason = failureReasonLabel(row.original.failure_reason);
+          return (
+            <div className="flex flex-col items-start gap-1">
+              <OrderStatusBadge status={row.original.status} />
+              {reason && <span className="text-xs text-muted-foreground">{reason}</span>}
+            </div>
+          );
+        },
       },
       {
         accessorKey: "total_amount",
