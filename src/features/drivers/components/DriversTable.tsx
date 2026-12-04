@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { KeyRound } from "lucide-react";
+import { KeyRound, ScrollText } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "../../../components/ui/button";
 import { Switch } from "../../../components/ui/switch";
@@ -61,6 +62,8 @@ export const DriversTable: React.FC<DriversTableProps> = ({
 
   const canToggleActive = hasPermission(currentAdmin, "drivers.toggle_active");
   const canResetPassword = hasPermission(currentAdmin, "drivers.reset_password");
+  const canViewLog = hasPermission(currentAdmin, "audit.view");
+  const navigate = useNavigate();
   const blockedDriverIds = useBlockedDriverIds();
 
   const closeToggle = () => {
@@ -254,6 +257,17 @@ export const DriversTable: React.FC<DriversTableProps> = ({
                   >
                     <KeyRound className="size-3.5" />
                     إعادة تعيين كلمة السر
+                  </Button>
+                )}
+                {canViewLog && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={() => navigate(`/logs/drivers?driver=${encodeURIComponent(viewingDriver.id)}`)}
+                  >
+                    <ScrollText className="size-3.5" />
+                    السجل
                   </Button>
                 )}
                 <Button variant="outline" size="sm" onClick={() => setViewingDriver(null)}>

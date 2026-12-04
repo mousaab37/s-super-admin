@@ -177,7 +177,7 @@ const NAV_ITEMS: NavItemConfig[] = [
       },
     ],
   },
-  // 6. Logs Group (سجل الإدارة، قصة الطلب)
+  // 6. Logs Group (سجل الإدارة، قصة الطلب، سجل الكباتن، سجل المطاعم)
   {
     id: "logs-group",
     titleKey: "nav.logsGroup",
@@ -196,6 +196,20 @@ const NAV_ITEMS: NavItemConfig[] = [
         titleKey: "nav.orderTimeline",
         path: "/logs/order",
         iconName: "Workflow",
+      },
+      {
+        id: "driver-log",
+        permission: "audit.view",
+        titleKey: "nav.driverLog",
+        path: "/logs/drivers",
+        iconName: "Bike",
+      },
+      {
+        id: "restaurant-log",
+        permission: "audit.view",
+        titleKey: "nav.restaurantLog",
+        path: "/logs/restaurants",
+        iconName: "Store",
       },
     ],
   },

@@ -1,12 +1,9 @@
 import React, { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
 import { ErrorState } from "../components/shared/EmptyState";
-import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import {
   Dialog,
@@ -16,27 +13,20 @@ import {
   DialogTitle,
 } from "../components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
-import { damascusDayStartIso, formatDate, toDamascusDateInput } from "../lib/utils";
+import { formatDate } from "../lib/utils";
+import {
+  ALL,
+  DateRangeFilter,
+  LOG_PAGE_SIZE,
+  LogPager,
+  isDateOnly,
+  toIsoRange,
+} from "../features/audit/components/LogFilters";
 import { useAuditFilters, useAuditLog } from "../features/audit/hooks/useAudit";
 import { actionLabel, entityTypeLabel, roleLabel } from "../features/audit/actionLabels";
 import type { AuditEntry } from "../features/audit/types";
 
-const PAGE_SIZE = 50;
-const DAY_MS = 24 * 60 * 60 * 1000;
-const ALL = "all";
-
-const PRESETS: { id: string; label: string; days: number | null }[] = [
-  { id: "all", label: "الكل", days: null },
-  { id: "today", label: "اليوم", days: 0 },
-  { id: "7", label: "7 أيام", days: 7 },
-  { id: "30", label: "30 يوماً", days: 30 },
-];
-
-const shiftDate = (dateOnly: string, days: number) =>
-  toDamascusDateInput(new Date(new Date(damascusDayStartIso(dateOnly)).getTime() + days * DAY_MS));
-
-const isDateOnly = (v: string | null): v is string => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v));
-
+const PAGE_SIZE = LOG_PAGE_SIZE;
 function formatValue(value: unknown): React.ReactNode {
   if (value === null || value === undefined) return <span className="text-muted-foreground">—</span>;
   if (typeof value === "object") {
@@ -131,32 +121,22 @@ export const AuditLogsPage: React.FC = () => {
 
   const filtersQuery = useAuditFilters();
   const { data, isLoading, isError, error, refetch, isFetching } = useAuditLog({
-    from: from ? damascusDayStartIso(from) : "",
-    to: to ? damascusDayStartIso(shiftDate(to, 1)) : "",
+    ...toIsoRange(from, to),
     actor,
     action,
     page,
     pageSize: PAGE_SIZE,
   });
 
-  const total = data?.total ?? 0;
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-
-  const update = (patch: Record<string, string>) => {
+  const update = (patch: Record<string, string | undefined>) => {
     const next = new URLSearchParams(searchParams);
     for (const [k, v] of Object.entries(patch)) {
       if (v) next.set(k, v);
-      else next.delete(k);
+      else if (v !== undefined) next.delete(k);
     }
     setPage(0);
     setSearchParams(next, { replace: true });
   };
-
-  const today = toDamascusDateInput();
-  const activePreset = PRESETS.find((p) => {
-    if (p.days === null) return !from && !to;
-    return to === today && from === shiftDate(today, -p.days);
-  })?.id;
 
   const columns: ColumnDef<AuditEntry>[] = [
     {
@@ -212,33 +192,7 @@ export const AuditLogsPage: React.FC = () => {
         <PageHeader title="سجل الإدارة" subtitle="من فعل ماذا ومتى: إجراءات المدير والموظفين مع القيمة قبل وبعد" />
 
         <div className="flex flex-wrap items-end gap-3">
-          <div className="flex flex-wrap gap-1.5">
-            {PRESETS.map((p) => (
-              <Button
-                key={p.id}
-                type="button"
-                size="sm"
-                variant={activePreset === p.id ? "default" : "outline"}
-                onClick={() =>
-                  update(
-                    p.days === null
-                      ? { from: "", to: "" }
-                      : { from: shiftDate(today, -p.days), to: today },
-                  )
-                }
-              >
-                {p.label}
-              </Button>
-            ))}
-          </div>
-          <div className="space-y-1">
-            <Label className="text-xs">من</Label>
-            <Input type="date" className="w-40" value={from} max={to || undefined} onChange={(e) => update({ from: e.target.value })} />
-          </div>
-          <div className="space-y-1">
-            <Label className="text-xs">إلى</Label>
-            <Input type="date" className="w-40" value={to} min={from || undefined} onChange={(e) => update({ to: e.target.value })} />
-          </div>
+          <DateRangeFilter from={from} to={to} onChange={update} />
           <div className="space-y-1">
             <Label className="text-xs">المنفّذ</Label>
             <Select value={actor || ALL} onValueChange={(v) => update({ actor: v === ALL ? "" : v })}>
@@ -295,33 +249,7 @@ export const AuditLogsPage: React.FC = () => {
               emptyTitle="لا توجد سجلات"
               emptyDescription="لا نتائج مطابقة للفلاتر الحالية."
             />
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>
-                {total} سجل · صفحة {page + 1} من {pageCount}
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={page === 0 || isFetching}
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                >
-                  <ChevronRight className="h-4 w-4" />
-                  السابق
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={page + 1 >= pageCount || isFetching}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  التالي
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
+            <LogPager total={data?.total ?? 0} page={page} isFetching={isFetching} onPage={setPage} />
           </>
         )}
       </div>

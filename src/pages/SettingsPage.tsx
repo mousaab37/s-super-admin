@@ -15,6 +15,7 @@ import {
   Tag,
   Contact,
   Smartphone,
+  Database,
   type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
@@ -64,6 +65,7 @@ const FIELD_LABELS: Record<PlatformSettingField, string> = {
   customerRefusalsBeforeBlock: "عدد رفضات الاستلام قبل منع الزبون",
   promoMaxDiscountPercent: "سقف الخصم النسبي (%)",
   promoMaxDiscountAmount: "سقف مبلغ الخصم الثابت (ل.س)",
+  logRetentionDays: "مدة حفظ السجلات (أيام)",
 };
 
 interface FieldRule {
@@ -92,6 +94,7 @@ const FIELD_RULES: Record<PlatformSettingField, FieldRule> = {
   customerRefusalsBeforeBlock: { min: 1, max: 10, integer: true, step: 1 },
   promoMaxDiscountPercent: { min: 1, max: 100, integer: true, step: 1 },
   promoMaxDiscountAmount: { min: 0, integer: true, step: 1, optional: true },
+  logRetentionDays: { min: 30, max: 3650, integer: true, step: 1 },
 };
 
 interface FieldHint {
@@ -240,6 +243,24 @@ const TABS: TabConfig[] = [
       },
     ],
   },
+  {
+    id: "system",
+    label: "النظام",
+    title: "النظام",
+    description: "إعدادات عامة للمنصة",
+    icon: Database,
+    groups: [
+      {
+        fields: [
+          {
+            field: "logRetentionDays",
+            hint: "تُحذف السجلات الأقدم من هذه المدة يومياً الساعة 3 فجراً بتوقيت دمشق. لا تُحذف الطلبات نفسها.",
+            icon: Clock,
+          },
+        ],
+      },
+    ],
+  },
 ];
 
 /** تبويبات بمكوّنات مستقلة (تحمّل بياناتها وتحفظها بنفسها) وتأتي بعد التبويبات الرقمية */
@@ -247,6 +268,11 @@ const CUSTOM_TABS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: "contact", label: "التواصل والروابط", icon: Contact },
   { id: "versions", label: "إصدارات التطبيقات", icon: Smartphone },
 ];
+
+/** تبويب يظهر في آخر الشريط، بعد التبويبات المستقلة */
+const TRAILING_TAB_IDS = ["system"];
+const LEADING_TABS = TABS.filter((t) => !TRAILING_TAB_IDS.includes(t.id));
+const TRAILING_TABS = TABS.filter((t) => TRAILING_TAB_IDS.includes(t.id));
 
 const DEFAULT_TAB = TABS[0].id;
 
@@ -535,7 +561,7 @@ export const SettingsPage: React.FC = () => {
       <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-2">
         <div className="overflow-x-auto">
           <TabsList className="h-auto flex-wrap justify-start">
-            {TABS.map((tab) => {
+            {LEADING_TABS.map((tab) => {
               const TabIcon = tab.icon;
               return (
                 <TabsTrigger key={tab.id} value={tab.id} className="gap-1.5">
@@ -558,6 +584,22 @@ export const SettingsPage: React.FC = () => {
                   <TabIcon className="w-3.5 h-3.5" />
                   <span>{tab.label}</span>
                   {customDirty[tab.id] && (
+                    <span
+                      className="w-2 h-2 rounded-full bg-warning"
+                      title="تغييرات غير محفوظة"
+                      aria-label="تغييرات غير محفوظة"
+                    />
+                  )}
+                </TabsTrigger>
+              );
+            })}
+            {TRAILING_TABS.map((tab) => {
+              const TabIcon = tab.icon;
+              return (
+                <TabsTrigger key={tab.id} value={tab.id} className="gap-1.5">
+                  <TabIcon className="w-3.5 h-3.5" />
+                  <span>{tab.label}</span>
+                  {isTabDirty(tab) && (
                     <span
                       className="w-2 h-2 rounded-full bg-warning"
                       title="تغييرات غير محفوظة"

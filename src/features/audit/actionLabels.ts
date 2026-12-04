@@ -127,3 +127,81 @@ export function timelineReason(e: TimelineEvent): string | null {
   ].filter((x): x is string => Boolean(x));
   return parts.length ? [...new Set(parts)].join(" · ") : null;
 }
+
+const DRIVER_EVENT_LABELS_AR: Record<string, string> = {
+  offered: "عُرض عليه طلب",
+  accepted: "قبل الطلب",
+  declined: "رفض الطلب",
+  expired: "انتهت مهلة العرض",
+  withdrawn: "سُحب العرض",
+  arrived_at_restaurant: "وصل إلى المطعم",
+  picked_up: "استلم الطلب",
+  delivered: "سلّم الطلب",
+  released: "تحرّر من الطلب",
+  refusal_reported: "أبلغ عن رفض الزبون الاستلام",
+};
+
+/** Arabic label of a driver-log event. */
+export function driverEventLabel(event: string, details: Record<string, unknown> = {}): string {
+  if (event === "offered" && details.manual === true) return "عيّنته الإدارة على الطلب";
+  const known = DRIVER_EVENT_LABELS_AR[event];
+  if (known) return known;
+  if (event.startsWith("status_")) {
+    const status = event.slice("status_".length) as OrderStatus;
+    const label = ORDER_STATUS_LABELS_AR[status];
+    return label ? `غيّر حالة الطلب إلى «${label}»` : `غيّر حالة الطلب إلى ${status}`;
+  }
+  return event;
+}
+
+/** Short reason text of a driver-log event, if any. */
+export function driverEventReason(details: Record<string, unknown>): string | null {
+  return text(details.reason) ?? text(details.cancel_reason);
+}
+
+const RESTAURANT_EVENT_LABELS_AR: Record<string, string> = {
+  order_accepted: "قبل الطلب وبدأ التحضير",
+  order_rejected: "رفض الطلب",
+  order_timeout: "لم يرد في المهلة فرُفض الطلب تلقائياً",
+  order_ready: "جهّز الطلب",
+  order_cancelled: "ألغى الطلب",
+  "menu_items.insert": "أضاف صنفاً",
+  "menu_items.update": "عدّل صنفاً",
+  "menu_items.delete": "حذف صنفاً",
+  "menu_items.price_changed": "غيّر سعر صنف",
+  "menu_categories.insert": "أضاف تصنيفاً",
+  "menu_categories.update": "عدّل تصنيفاً",
+  "menu_categories.delete": "حذف تصنيفاً",
+  "restaurant_opening_hours.insert": "أضاف ساعات عمل",
+  "restaurant_opening_hours.update": "عدّل ساعات العمل",
+  "restaurant_opening_hours.delete": "حذف ساعات عمل",
+  "restaurants.insert": "أُنشئ المطعم",
+  "restaurants.update": "عدّل بيانات المطعم",
+};
+
+export function restaurantEventLabel(event: string): string {
+  return RESTAURANT_EVENT_LABELS_AR[event] ?? event;
+}
+
+/** Short reason text of a restaurant-log event, if any. */
+export function restaurantEventReason(event: string, details: Record<string, unknown>): string | null {
+  if (event === "order_rejected") return text(details.reject_reason);
+  if (event === "order_cancelled") return text(details.cancel_reason);
+  if (event === "menu_items.price_changed") {
+    const price = details.price as { old?: unknown; new?: unknown } | undefined;
+    if (price && typeof price === "object") return `${price.old ?? "—"} ← ${price.new ?? "—"}`;
+  }
+  return null;
+}
+
+const DAY_NAMES_AR = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+
+/** entity_label of opening hours comes as `day N`; turn it into the day name. */
+export function restaurantEntityLabel(event: string, label: string | null): string | null {
+  if (!label) return null;
+  if (event.startsWith("restaurant_opening_hours")) {
+    const m = /^day\s+(\d)$/.exec(label.trim());
+    if (m && DAY_NAMES_AR[Number(m[1])]) return DAY_NAMES_AR[Number(m[1])];
+  }
+  return label;
+}

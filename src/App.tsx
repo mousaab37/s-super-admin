@@ -30,6 +30,8 @@ const SettlementRequestsPage = lazy(() => import("./pages/SettlementRequestsPage
 const DebtOverviewPage = lazy(() => import("./pages/DebtOverviewPage").then((m) => ({ default: m.DebtOverviewPage })));
 const DriverSettlementsPage = lazy(() => import("./pages/DriverSettlementsPage").then((m) => ({ default: m.DriverSettlementsPage })));
 const OrderTimelinePage = lazy(() => import("./pages/OrderTimelinePage").then((m) => ({ default: m.OrderTimelinePage })));
+const DriverLogPage = lazy(() => import("./pages/DriverLogPage").then((m) => ({ default: m.DriverLogPage })));
+const RestaurantLogPage = lazy(() => import("./pages/RestaurantLogPage").then((m) => ({ default: m.RestaurantLogPage })));
 const AuditLogsPage = lazy(() => import("./pages/AuditLogsPage").then((m) => ({ default: m.AuditLogsPage })));
 const RatingsPage = lazy(() => import("./pages/RatingsPage").then((m) => ({ default: m.RatingsPage })));
 const ClientFaqPage = lazy(() => import("./pages/ClientFaqPage").then((m) => ({ default: m.ClientFaqPage })));
@@ -111,6 +113,8 @@ export default function App() {
           <Route path="debt-overview" element={<RoleGuard permission="finance.view"><DebtOverviewPage /></RoleGuard>} />
           <Route path="audit-log" element={<RoleGuard permission="audit.view"><AuditLogsPage /></RoleGuard>} />
           <Route path="logs/order" element={<RoleGuard permission="audit.view"><OrderTimelinePage /></RoleGuard>} />
+          <Route path="logs/drivers" element={<RoleGuard permission="audit.view"><DriverLogPage /></RoleGuard>} />
+          <Route path="logs/restaurants" element={<RoleGuard permission="audit.view"><RestaurantLogPage /></RoleGuard>} />
           <Route path="activities/*" element={<Navigate to="/audit-log" replace />} />
           <Route path="restaurant-activities" element={<Navigate to="/audit-log" replace />} />
           <Route path="driver-activities" element={<Navigate to="/audit-log" replace />} />

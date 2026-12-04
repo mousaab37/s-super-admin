@@ -5,6 +5,11 @@ import type {
   AuditFilterOptions,
   AuditFiltersQuery,
   AuditPage,
+  DriverLogEntry,
+  DriverLogQuery,
+  LogPage,
+  RestaurantLogEntry,
+  RestaurantLogQuery,
   TimelineEvent,
 } from "../types";
 
@@ -68,6 +73,64 @@ export const auditApi = {
         action: String(a.action),
         count: Number(a.count ?? 0),
       })),
+    };
+  },
+
+  async listDriverLog({ driver, from, to, page, pageSize }: DriverLogQuery): Promise<LogPage<DriverLogEntry>> {
+    const { data, error } = await supabase.rpc("admin_driver_log", {
+      p_driver: driver || null,
+      p_from: from || null,
+      p_to: to || null,
+      p_limit: pageSize,
+      p_offset: page * pageSize,
+    });
+    if (error) throw mapRpcError(error, AUDIT_RPC_ERRORS, LOAD_ERROR);
+    const raws = (data ?? []) as Raw[];
+    return {
+      rows: raws.map((r) => ({
+        at: String(r.at),
+        driver_id: String(r.driver_id),
+        driver_name: str(r.driver_name),
+        event: String(r.event),
+        order_id: str(r.order_id),
+        order_number: str(r.order_number),
+        details: obj(r.details) ?? {},
+      })),
+      total: raws.length ? Number(raws[0].total_count ?? 0) : 0,
+    };
+  },
+
+  async listRestaurantLog({
+    restaurant,
+    from,
+    to,
+    page,
+    pageSize,
+  }: RestaurantLogQuery): Promise<LogPage<RestaurantLogEntry>> {
+    const { data, error } = await supabase.rpc("admin_restaurant_log", {
+      p_restaurant: restaurant || null,
+      p_from: from || null,
+      p_to: to || null,
+      p_limit: pageSize,
+      p_offset: page * pageSize,
+    });
+    if (error) throw mapRpcError(error, AUDIT_RPC_ERRORS, LOAD_ERROR);
+    const raws = (data ?? []) as Raw[];
+    return {
+      rows: raws.map((r) => ({
+        at: String(r.at),
+        restaurant_id: String(r.restaurant_id),
+        restaurant_name: str(r.restaurant_name),
+        event: String(r.event),
+        actor_id: str(r.actor_id),
+        actor_name: str(r.actor_name),
+        actor_role: str(r.actor_role),
+        order_id: str(r.order_id),
+        order_number: str(r.order_number),
+        entity_label: str(r.entity_label),
+        details: obj(r.details) ?? {},
+      })),
+      total: raws.length ? Number(raws[0].total_count ?? 0) : 0,
     };
   },
 

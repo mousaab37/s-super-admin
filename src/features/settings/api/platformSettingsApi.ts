@@ -16,6 +16,7 @@ export const PLATFORM_SETTING_KEYS = {
   customerRefusalsBeforeBlock: "customer_refusals_before_block",
   promoMaxDiscountPercent: "promo_max_discount_percent",
   promoMaxDiscountAmount: "promo_max_discount_amount",
+  logRetentionDays: "log_retention_days",
 } as const;
 
 export type PlatformSettingField = keyof typeof PLATFORM_SETTING_KEYS;
@@ -43,6 +44,7 @@ export interface PlatformSettings {
   promoMaxDiscountPercent: number;
   /** null = بلا سقف */
   promoMaxDiscountAmount: number | null;
+  logRetentionDays: number;
   updatedAt: string | null;
   updatedBy: string | null;
 }
@@ -63,6 +65,7 @@ const DEFAULTS: PlatformSettings = {
   customerRefusalsBeforeBlock: 0,
   promoMaxDiscountPercent: 0,
   promoMaxDiscountAmount: null,
+  logRetentionDays: 0,
   updatedAt: null,
   updatedBy: null,
 };

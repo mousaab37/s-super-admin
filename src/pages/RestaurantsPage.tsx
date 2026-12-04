@@ -23,7 +23,9 @@ import {
   HelpCircle,
   Radio,
   Power,
+  ScrollText,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { PageHeader } from "../components/shared/PageHeader";
 import { FilterBar } from "../components/shared/FilterBar";
 import { StatusBadge } from "../components/shared/StatusBadge";
@@ -87,6 +89,8 @@ export const RestaurantsPage: React.FC = () => {
   const canEdit = hasPermission(user, "restaurants.edit");
   const canEditCommission = hasPermission(user, "commissions.edit");
   const canDelete = hasPermission(user, "restaurants.delete");
+  const canViewLog = hasPermission(user, "audit.view");
+  const navigate = useNavigate();
 
   // Fetch real restaurants from Supabase with smooth fallback
   const loadRestaurants = useCallback(async (showLoadingSpinner = true) => {
@@ -464,7 +468,7 @@ export const RestaurantsPage: React.FC = () => {
                   </div>
 
                   {/* Dropdown Menu */}
-                  {(canEdit || canEditCommission) && (
+                  {(canEdit || canEditCommission || canViewLog) && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
@@ -513,6 +517,15 @@ export const RestaurantsPage: React.FC = () => {
                         >
                           <Power className="w-3.5 h-3.5 text-muted-foreground" />
                           <span>{rst.isActive ? "إيقاف المطعم" : "تفعيل المطعم"}</span>
+                        </DropdownMenuItem>
+                      )}
+                      {canViewLog && (
+                        <DropdownMenuItem
+                          onClick={() => navigate(`/logs/restaurants?restaurant=${encodeURIComponent(rst.id)}`)}
+                          className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg hover:bg-muted transition-colors"
+                        >
+                          <ScrollText className="w-3.5 h-3.5 text-muted-foreground" />
+                          <span>السجل</span>
                         </DropdownMenuItem>
                       )}
                       {canDelete && (
