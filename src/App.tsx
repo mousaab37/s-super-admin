@@ -35,6 +35,7 @@ const RestaurantLogPage = lazy(() => import("./pages/RestaurantLogPage").then((m
 const AuditLogsPage = lazy(() => import("./pages/AuditLogsPage").then((m) => ({ default: m.AuditLogsPage })));
 const RatingsPage = lazy(() => import("./pages/RatingsPage").then((m) => ({ default: m.RatingsPage })));
 const ClientFaqPage = lazy(() => import("./pages/ClientFaqPage").then((m) => ({ default: m.ClientFaqPage })));
+const ZonesPage = lazy(() => import("./pages/ZonesPage").then((m) => ({ default: m.ZonesPage })));
 const ClientPolicyPage = lazy(() => import("./pages/ClientPolicyPage").then((m) => ({ default: m.ClientPolicyPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const PlaceholderPage = lazy(() => import("./pages/PlaceholderPage").then((m) => ({ default: m.PlaceholderPage })));
@@ -121,7 +122,7 @@ export default function App() {
           <Route path="client-activities" element={<Navigate to="/audit-log" replace />} />
           <Route path="audit" element={<RoleGuard permission="audit.view"><AuditLogsPage /></RoleGuard>} />
           <Route path="settings" element={<RoleGuard permission="settings.view"><SettingsPage /></RoleGuard>} />
-          <Route path="zones" element={<RoleGuard permission="settings.view"><PlaceholderPage title="نطاقات التوصيل والرسوم الجغرافية" /></RoleGuard>} />
+          <Route path="zones" element={<RoleGuard permission="settings.view"><ZonesPage /></RoleGuard>} />
           <Route path="client-app/faq" element={<RoleGuard permission="settings.edit"><ClientFaqPage /></RoleGuard>} />
           <Route path="faq" element={<RoleGuard permission="settings.edit"><ClientFaqPage /></RoleGuard>} />
           <Route path="client-app/policy" element={<RoleGuard permission="settings.edit"><ClientPolicyPage /></RoleGuard>} />
