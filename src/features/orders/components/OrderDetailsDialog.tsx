@@ -1,5 +1,6 @@
 import { DEFAULT_RPC_ERROR } from "../../../lib/http/rpcErrorMap";
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Dialog,
   DialogContent,
@@ -118,6 +119,14 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
               </DialogDescription>
             </div>
             <div className="flex items-center gap-2">
+              {hasPermission(user, "audit.view") && order.order_number && (
+                <Link
+                  to={`/logs/order?order=${encodeURIComponent(order.order_number)}`}
+                  className="text-xs text-primary underline underline-offset-2"
+                >
+                  قصة الطلب
+                </Link>
+              )}
               <OrderStatusBadge status={order.status} />
               {order.payment_status === "collected" ? (
                 <Badge variant="success">

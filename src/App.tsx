@@ -29,10 +29,8 @@ const RestaurantSettlementsPage = lazy(() => import("./pages/RestaurantSettlemen
 const SettlementRequestsPage = lazy(() => import("./pages/SettlementRequestsPage").then((m) => ({ default: m.SettlementRequestsPage })));
 const DebtOverviewPage = lazy(() => import("./pages/DebtOverviewPage").then((m) => ({ default: m.DebtOverviewPage })));
 const DriverSettlementsPage = lazy(() => import("./pages/DriverSettlementsPage").then((m) => ({ default: m.DriverSettlementsPage })));
+const OrderTimelinePage = lazy(() => import("./pages/OrderTimelinePage").then((m) => ({ default: m.OrderTimelinePage })));
 const AuditLogsPage = lazy(() => import("./pages/AuditLogsPage").then((m) => ({ default: m.AuditLogsPage })));
-const RestaurantActivitiesPage = lazy(() => import("./pages/RestaurantActivitiesPage").then((m) => ({ default: m.RestaurantActivitiesPage })));
-const DriverActivitiesPage = lazy(() => import("./pages/DriverActivitiesPage").then((m) => ({ default: m.DriverActivitiesPage })));
-const ClientActivitiesPage = lazy(() => import("./pages/ClientActivitiesPage").then((m) => ({ default: m.ClientActivitiesPage })));
 const RatingsPage = lazy(() => import("./pages/RatingsPage").then((m) => ({ default: m.RatingsPage })));
 const ClientFaqPage = lazy(() => import("./pages/ClientFaqPage").then((m) => ({ default: m.ClientFaqPage })));
 const ClientPolicyPage = lazy(() => import("./pages/ClientPolicyPage").then((m) => ({ default: m.ClientPolicyPage })));
@@ -112,13 +110,12 @@ export default function App() {
           <Route path="settlement-requests" element={<RoleGuard permission="finance.view"><SettlementRequestsPage /></RoleGuard>} />
           <Route path="debt-overview" element={<RoleGuard permission="finance.view"><DebtOverviewPage /></RoleGuard>} />
           <Route path="audit-log" element={<RoleGuard permission="audit.view"><AuditLogsPage /></RoleGuard>} />
+          <Route path="logs/order" element={<RoleGuard permission="audit.view"><OrderTimelinePage /></RoleGuard>} />
+          <Route path="activities/*" element={<Navigate to="/audit-log" replace />} />
+          <Route path="restaurant-activities" element={<Navigate to="/audit-log" replace />} />
+          <Route path="driver-activities" element={<Navigate to="/audit-log" replace />} />
+          <Route path="client-activities" element={<Navigate to="/audit-log" replace />} />
           <Route path="audit" element={<RoleGuard permission="audit.view"><AuditLogsPage /></RoleGuard>} />
-          <Route path="activities/restaurants" element={<RoleGuard permission="audit.view"><RestaurantActivitiesPage /></RoleGuard>} />
-          <Route path="restaurant-activities" element={<RoleGuard permission="audit.view"><RestaurantActivitiesPage /></RoleGuard>} />
-          <Route path="activities/drivers" element={<RoleGuard permission="audit.view"><DriverActivitiesPage /></RoleGuard>} />
-          <Route path="driver-activities" element={<RoleGuard permission="audit.view"><DriverActivitiesPage /></RoleGuard>} />
-          <Route path="activities/clients" element={<RoleGuard permission="audit.view"><ClientActivitiesPage /></RoleGuard>} />
-          <Route path="client-activities" element={<RoleGuard permission="audit.view"><ClientActivitiesPage /></RoleGuard>} />
           <Route path="settings" element={<RoleGuard permission="settings.view"><SettingsPage /></RoleGuard>} />
           <Route path="zones" element={<RoleGuard permission="settings.view"><PlaceholderPage title="نطاقات التوصيل والرسوم الجغرافية" /></RoleGuard>} />
           <Route path="client-app/faq" element={<RoleGuard permission="settings.edit"><ClientFaqPage /></RoleGuard>} />

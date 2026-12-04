@@ -1,0 +1,129 @@
+import { ROLE_LABELS } from "../../lib/roles";
+import { FAILURE_REASON_LABELS_AR, ORDER_STATUS_LABELS_AR, OFFER_RESPONSE_LABELS_AR } from "../orders/statusLabels";
+import type { OrderOfferResponse, OrderStatus } from "../orders/types";
+import type { TimelineEvent } from "./types";
+
+export const ACTION_LABELS_AR: Record<string, string> = {
+  settlement_recorded: "تسجيل تسوية",
+  settlement_confirmed: "قبول طلب تسوية",
+  settlement_rejected: "رفض طلب تسوية",
+  ledger_adjustment: "قيد يدوي",
+  "profile.status_changed": "تغيير حالة حساب",
+  "profile.role_changed": "تغيير دور موظف",
+  "user.created": "إنشاء حساب",
+  "restaurant.commission_updated": "تعديل عمولة مطعم",
+  restaurant_cancel_charge: "رسوم إلغاء على مطعم",
+  customer_blocked: "منع زبون من الطلب",
+  customer_unblocked: "رفع منع زبون",
+  customer_refusal: "تسجيل رفض استلام",
+  "order.status_changed": "تغيير حالة طلب",
+  "order.driver_assigned": "تعيين كابتن",
+  "order.payment_collected": "تأكيد تحصيل الدفع",
+};
+
+const TABLE_LABELS_AR: Record<string, string> = {
+  app_settings: "إعداد",
+  app_versions: "إصدار تطبيق",
+  coupons: "كوبون",
+  item_discounts: "عرض صنف",
+  platform_offers: "عرض منصة",
+  offers: "بانر إعلاني",
+  categories: "تصنيف مطاعم",
+  restaurants: "مطعم",
+  menu_items: "صنف",
+  menu_categories: "تصنيف منيو",
+  restaurant_opening_hours: "ساعات عمل",
+  admin_notification_campaigns: "حملة إشعارات",
+  service_areas: "منطقة خدمة",
+  customer_coupons: "كوبون زبون",
+};
+
+const VERB_LABELS_AR: Record<string, string> = {
+  insert: "إضافة",
+  update: "تعديل",
+  delete: "حذف",
+};
+
+const DB_ACTION_RE = /^db\.([a-z_]+)\.(insert|update|delete)$/;
+
+export function actionLabel(code: string): string {
+  const known = ACTION_LABELS_AR[code];
+  if (known) return known;
+  const m = DB_ACTION_RE.exec(code);
+  if (m) {
+    const table = TABLE_LABELS_AR[m[1]] ?? m[1];
+    return `${VERB_LABELS_AR[m[2]]} ${table}`;
+  }
+  return `إجراء: ${code}`;
+}
+
+export function roleLabel(role: string | null | undefined): string | null {
+  if (!role) return null;
+  if (role in ROLE_LABELS) return ROLE_LABELS[role as keyof typeof ROLE_LABELS];
+  if (role === "customer") return "زبون";
+  if (role === "vendor") return "مطعم";
+  if (role === "driver") return "كابتن";
+  return role;
+}
+
+export function entityTypeLabel(type: string | null): string | null {
+  if (!type) return null;
+  const labels: Record<string, string> = {
+    order: "طلب",
+    orders: "طلب",
+    profile: "حساب",
+    profiles: "حساب",
+    restaurant: "مطعم",
+    driver: "كابتن",
+    customer: "زبون",
+    settlement: "تسوية",
+    ledger: "حساب مالي",
+    ...TABLE_LABELS_AR,
+  };
+  return labels[type] ?? type;
+}
+
+const text = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
+
+/** Arabic sentence for one timeline event. */
+export function timelineSentence(e: TimelineEvent): string {
+  const d = e.details;
+  if (e.kind === "order") return "أنشأ الزبون الطلب";
+  if (e.kind === "status") {
+    if (e.event === "preparing" && e.actor_role === "vendor") return "قبل المطعم الطلب وبدأ التحضير";
+    if (e.event === "rejected" && !e.actor_name && d.failure_reason === "restaurant_timeout") {
+      return "رُفض تلقائياً: المطعم لم يرد";
+    }
+    if (e.event === "out_for_delivery" && e.actor_role === "driver") return "استلم الكابتن الطلب";
+    if (e.event === "delivered") return "تم التسليم";
+    return ORDER_STATUS_LABELS_AR[e.event as OrderStatus] ?? `تغيّرت الحالة إلى ${e.event}`;
+  }
+  if (e.kind === "driver_offer") {
+    const name = text(d.driver_name) ?? "كابتن";
+    if (e.event === "offered") {
+      return d.manual === true ? `عيّنت الإدارة الكابتن ${name}` : `عُرض الطلب على الكابتن ${name}`;
+    }
+    const resp = OFFER_RESPONSE_LABELS_AR[e.event as OrderOfferResponse];
+    return resp ? `الكابتن ${name}: ${resp}` : `الكابتن ${name}: ${e.event}`;
+  }
+  if (e.kind === "driver") {
+    if (e.event === "released") return "تحرّر الكابتن من الطلب";
+    if (e.event === "arrived_at_restaurant") return "وصل الكابتن إلى المطعم";
+    return e.event;
+  }
+  if (e.kind === "admin") return `تدخل الإدارة: ${actionLabel(e.event)}`;
+  return e.event;
+}
+
+/** Secondary reason text of a timeline event, if any. */
+export function timelineReason(e: TimelineEvent): string | null {
+  const d = e.details;
+  const failure = text(d.failure_reason);
+  const parts = [
+    text(d.reject_reason),
+    text(d.cancel_reason),
+    failure ? (FAILURE_REASON_LABELS_AR[failure] ?? failure) : null,
+    text(d.reason),
+  ].filter((x): x is string => Boolean(x));
+  return parts.length ? [...new Set(parts)].join(" · ") : null;
+}
