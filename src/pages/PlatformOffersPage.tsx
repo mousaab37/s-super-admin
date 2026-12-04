@@ -62,6 +62,7 @@ import type {
   PromoDerivedStatus,
   Restaurant,
 } from "../types";
+import { useCan } from "../lib/roles";
 
 
 interface OfferFormState {
@@ -160,6 +161,9 @@ function buildPayload(form: OfferFormState): { payload: PlatformOfferPayload } |
 }
 
 export const PlatformOffersPage: React.FC = () => {
+  const canCreate = useCan("platform_offers.create");
+  const canEdit = useCan("platform_offers.edit");
+  const canDelete = useCan("platform_offers.delete");
   const [offers, setOffers] = useState<PlatformOffer[]>([]);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
@@ -420,7 +424,7 @@ export const PlatformOffersPage: React.FC = () => {
         const offer = row.original;
         return (
           <div className="flex items-center gap-1">
-            <Button
+            {canEdit && (<Button
               variant="ghost"
               size="iconSm"
               onClick={() => handleOpenEdit(offer)}
@@ -428,8 +432,8 @@ export const PlatformOffersPage: React.FC = () => {
               className="text-muted-foreground hover:text-foreground hover:bg-muted"
             >
               <Pencil className="w-3.5 h-3.5" />
-            </Button>
-            <Button
+            </Button>)}
+            {canEdit && (<Button
               variant="ghost"
               size="iconSm"
               onClick={() => handleToggleActive(offer)}
@@ -441,8 +445,8 @@ export const PlatformOffersPage: React.FC = () => {
               }
             >
               <Power className="w-3.5 h-3.5" />
-            </Button>
-            <Button
+            </Button>)}
+            {canDelete && (<Button
               variant="ghost"
               size="iconSm"
               onClick={() => setDeleteTarget(offer)}
@@ -450,7 +454,7 @@ export const PlatformOffersPage: React.FC = () => {
               className="text-destructive hover:text-destructive hover:bg-destructive/10"
             >
               <Trash2 className="w-3.5 h-3.5" />
-            </Button>
+            </Button>)}
           </div>
         );
       },
@@ -473,10 +477,10 @@ export const PlatformOffersPage: React.FC = () => {
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
               <span>تحديث</span>
             </Button>
-            <Button onClick={handleOpenCreate} size="sm" className="gap-2">
+            {canCreate && (<Button onClick={handleOpenCreate} size="sm" className="gap-2">
               <Plus className="w-4 h-4" />
               <span>إنشاء عرض منصة</span>
-            </Button>
+            </Button>)}
           </div>
         }
       />

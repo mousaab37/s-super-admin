@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { useAuthStore } from "../../../store/authStore";
 import { supabase } from "../../../lib/supabase/client";
 import type { Restaurant } from "../../../types";
-import { isSuperAdmin as checkSuperAdmin } from "../../../lib/roles";
+import { hasPermission } from "../../../lib/roles";
 
 interface CommissionRateModalProps {
   isOpen: boolean;
@@ -42,12 +42,12 @@ export const CommissionRateModal: React.FC<CommissionRateModalProps> = ({
     }
   }, [restaurant, isOpen]);
 
-  // Strict Role Permissions Gate: Support role cannot edit commission rates
-  const isSuperAdmin = checkSuperAdmin(user);
+  // Permission gate: editing commission rates needs commissions.edit
+  const canEditCommission = hasPermission(user, "commissions.edit");
 
   const commissionErrorMessage = (error: any): string => {
     const message = String(error?.message ?? "");
-    if (message.includes("FORBIDDEN")) return "تعديل العمولة للمشرف العام فقط";
+    if (message.includes("FORBIDDEN")) return "لا تملك صلاحية تعديل العمولة";
     if (message.includes("INVALID_RATE")) return "نسبة العمولة بين 0% و 50%";
     if (message.includes("RESTAURANT_NOT_FOUND")) return "المطعم غير موجود";
     return "تعذّر تعديل العمولة";
@@ -56,8 +56,8 @@ export const CommissionRateModal: React.FC<CommissionRateModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!isSuperAdmin) {
-      toast.error("تعديل العمولة للمشرف العام فقط");
+    if (!canEditCommission) {
+      toast.error("لا تملك صلاحية تعديل العمولة");
       return;
     }
 
@@ -109,14 +109,14 @@ export const CommissionRateModal: React.FC<CommissionRateModalProps> = ({
           </div>
         </DialogHeader>
 
-        {!isSuperAdmin ? (
+        {!canEditCommission ? (
           <div className="p-4 rounded-lg border border-destructive/30 bg-destructive/5 text-xs text-destructive space-y-2">
             <div className="flex items-center gap-2 font-semibold">
               <ShieldAlert className="w-4 h-4 text-destructive" />
               <span>إجراء مقيد بالصلاحيات</span>
             </div>
             <p>
-              حسابك الحالي برتبة دعم فني ولا يملك صلاحية تعديل الشروط المالية أو نسب العمولات المفروضة على المطاعم. يرجى مراجعة الإدارة العليا.
+              لا يملك دورك الحالي صلاحية تعديل نسب العمولات المفروضة على المطاعم.
             </p>
           </div>
         ) : (

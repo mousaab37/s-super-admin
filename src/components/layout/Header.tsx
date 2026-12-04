@@ -39,6 +39,7 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { Badge } from "../../components/ui/badge";
+import { ROLE_LABELS } from "../../lib/roles";
 
 interface HeaderProps {
   onMobileMenuToggle: () => void;
@@ -386,7 +387,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                     {user.fullName}
                   </span>
                   <span className="text-xs text-muted-foreground truncate">
-                    {user.role === "super_admin" ? "إدارة عليا" : "دعم فني"}
+                    {ROLE_LABELS[user.role]}
                   </span>
                 </div>
               </button>
@@ -399,7 +400,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                     {user.email}
                   </p>
                   <div className="pt-1">
-                    <StatusBadge status={user.role} showIcon={false} />
+                    <StatusBadge status={user.role} customLabel={ROLE_LABELS[user.role]} showIcon={false} />
                   </div>
                 </div>
               </DropdownMenuLabel>

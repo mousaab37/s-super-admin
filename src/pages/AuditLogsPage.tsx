@@ -100,6 +100,7 @@ export const AuditLogsPage: React.FC = () => {
 
   return (
     <RoleGuard
+      permission="audit.view"
       fallbackTitle="سجل التدقيق والرقابة مقيد بالصلاحيات"
       fallbackMessage="سجل التدقيق الإداري غير القابل للتعديل مخصص لمدراء النظام لمراقبة العمليات الحساسة، التراخيص، وتعديلات العمولات. لا تملك صلاحية الوصول."
     >

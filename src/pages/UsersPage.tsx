@@ -1,34 +1,24 @@
 import React, { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import {
   Headphones,
-  Search,
-  UserCheck,
-  UserX,
-  UserCog,
-  Shield,
-  ShieldAlert,
-  MoreVertical,
   ShieldCheck,
+  Wallet,
+  UserX,
+  MoreVertical,
   Plus,
-  Trash2,
-  Mail,
-  Phone,
-  Clock,
-  Sparkles,
+  KeyRound,
+  UserCog,
+  Power,
+  RefreshCw,
 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
 import { StatusBadge } from "../components/shared/StatusBadge";
-import { ConfirmDialog } from "../components/shared/ConfirmDialog";
 import { FilterBar } from "../components/shared/FilterBar";
+import { MetricCard } from "../components/shared/MetricCard";
+import { ResetPasswordModal } from "../components/shared/ResetPasswordModal";
 import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
-import { Card } from "../components/ui/card";
-import { Label } from "../components/ui/label";
-import { SyrianPhoneInput } from "../components/shared/SyrianPhoneInput";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,489 +27,279 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../components/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "../components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../components/ui/select";
-import { ChangeRoleModal } from "../features/users/components/ChangeRoleModal";
-import { ToggleUserStatusModal } from "../features/users/components/ToggleUserStatusModal";
-import { useMockStore } from "../services/mock/mockStore";
+import { AddStaffModal } from "../features/staff/components/AddStaffModal";
+import { StaffActionDialog, type StaffAction } from "../features/staff/components/StaffActionDialog";
+import { useStaffList } from "../features/staff/hooks/useStaff";
+import type { StaffMember, StaffRole } from "../features/staff/types";
 import { useAuthStore } from "../store/authStore";
 import { formatDate } from "../lib/utils";
-import type { UserProfile } from "../types";
-import { isSuperAdmin as checkSuperAdmin } from "../lib/roles";
+import { ROLE_LABELS, useCan } from "../lib/roles";
 
-const ROLE_LABELS: Record<string, { label: string; status: string }> = {
-  admin: { label: "مشرف", status: "admin" },
-  support: { label: "دعم فني", status: "support_staff" },
+const ROLE_BADGE_STATUS: Record<StaffRole, string> = {
+  admin: "admin",
+  support: "support_staff",
+  accountant: "accountant",
 };
 
+type RoleFilter = "all" | StaffRole;
+type StatusFilter = "all" | "active" | "suspended";
+
 export const UsersPage: React.FC = () => {
-  const { t } = useTranslation();
-  const { user: currentAdmin } = useAuthStore();
-  const { users, addSupportStaff, deleteSupportStaff } = useMockStore();
+  const canManage = useCan("staff.manage");
+  const currentUserId = useAuthStore((s) => s.user?.id);
+  const { data, isLoading, isError, refetch, isFetching } = useStaffList(canManage);
+  const staff = useMemo(() => data ?? [], [data]);
 
-  const [roleFilter, setRoleFilter] = useState<"all" | "support" | "admin">("all");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "suspended">("all");
-  const [detailsUser, setDetailsUser] = useState<UserProfile | null>(null);
-  const [staffToDelete, setStaffToDelete] = useState<UserProfile | null>(null);
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [actionTarget, setActionTarget] = useState<{ action: StaffAction; member: StaffMember } | null>(
+    null,
+  );
+  const [resetTarget, setResetTarget] = useState<StaffMember | null>(null);
 
-  // Modals state
-  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
-  const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
-  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
-  const [isAddStaffOpen, setIsAddStaffOpen] = useState(false);
+  const countByRole = (role: StaffRole) => staff.filter((s) => s.role === role).length;
+  const suspendedCount = staff.filter((s) => !s.is_active).length;
 
-  // Add staff form
-  const [staffForm, setStaffForm] = useState({
-    fullName: "",
-    username: "",
-    email: "",
-    phone: "",
-    whatsappNumber: "",
-    role: "support" as "support" | "admin",
-    entityName: "فريق الدعم الفني - وردية الصباح",
-    city: "دير الزور",
-  });
-
-  // Strict Role permissions gate
-  const isSuperAdmin =
-    checkSuperAdmin(currentAdmin);
-
-  // Filter ONLY support people and platform admins (No restaurants, no drivers, no clients)
-  const supportUsers = users.filter((u) => u.role === "support" || u.role === "admin");
-
-  const filteredUsers = useMemo(
+  const filteredStaff = useMemo(
     () =>
-      supportUsers.filter((u) => {
-        if (roleFilter !== "all" && u.role !== roleFilter) return false;
-        if (statusFilter === "active" && !u.isActive) return false;
-        if (statusFilter === "suspended" && u.isActive) return false;
+      staff.filter((s) => {
+        if (roleFilter !== "all" && s.role !== roleFilter) return false;
+        if (statusFilter === "active" && !s.is_active) return false;
+        if (statusFilter === "suspended" && s.is_active) return false;
         return true;
       }),
-    [supportUsers, roleFilter, statusFilter],
+    [staff, roleFilter, statusFilter],
   );
 
-  const supportCount = supportUsers.filter((u) => u.role === "support").length;
-  const adminCount = supportUsers.filter((u) => u.role === "admin").length;
-  const activeCount = supportUsers.filter((u) => u.isActive).length;
-
-  const handleOpenChangeRole = (target: UserProfile) => {
-    if (!isSuperAdmin) {
-      toast.error("صلاحية غير كافية: تعديل رتب الموظفين مقتصر على مسؤول النظام.");
-      return;
-    }
-    setSelectedUser(target);
-    setIsRoleModalOpen(true);
-  };
-
-  const handleOpenToggleStatus = (target: UserProfile) => {
-    if (!isSuperAdmin) {
-      toast.error("صلاحية غير كافية: تجميد أو تنشيط الحسابات مقتصر على مسؤول النظام.");
-      return;
-    }
-    setSelectedUser(target);
-    setIsStatusModalOpen(true);
-  };
-
-  const handleDeleteStaff = (target: UserProfile) => {
-    if (target.id === currentAdmin?.id) {
-      toast.error("لا يمكنك حذف حسابك الشخصي الحالي.");
-      return;
-    }
-    setStaffToDelete(target);
-  };
-
-  const handleSaveAddStaff = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!staffForm.fullName.trim()) {
-      toast.error("يرجى إدخال اسم الموظف.");
-      return;
-    }
-    if (!staffForm.email.trim() || !staffForm.email.includes("@")) {
-      toast.error("يرجى إدخال بريد إلكتروني صحيح.");
-      return;
-    }
-
-    addSupportStaff(
+  const columns = useMemo<ColumnDef<StaffMember>[]>(
+    () => [
       {
-        fullName: staffForm.fullName.trim(),
-        username: staffForm.username.trim() || `staff_${Date.now().toString().slice(-4)}`,
-        email: staffForm.email.trim(),
-        phone: staffForm.phone.trim(),
-        whatsappNumber: staffForm.whatsappNumber.trim() || staffForm.phone.trim(),
-        role: staffForm.role,
-        entityName: staffForm.entityName.trim() || "فريق الدعم الفني",
-        city: staffForm.city.trim() || "دير الزور",
-        isActive: true,
-        avatarUrl: `https://images.unsplash.com/photo-${1500000000000 + (supportUsers.length % 6) * 1234}?w=150&auto=format&fit=crop&q=80`,
+        id: "name",
+        header: "الاسم",
+        accessorFn: (s) => [s.full_name, s.username, s.phone].filter(Boolean).join(" "),
+        cell: ({ row }) => (
+          <p className="font-medium text-foreground">{row.original.full_name || "—"}</p>
+        ),
       },
-      currentAdmin?.fullName || "مسؤول النظام"
-    );
-
-    toast.success(`تمت إضافة الموظف "${staffForm.fullName}" إلى فريق الدعم بنجاح.`);
-    setIsAddStaffOpen(false);
-  };
-
-  const columns: ColumnDef<UserProfile>[] = [
-    {
-      id: "staff",
-      header: "الموظف",
-      enableSorting: false,
-      accessorFn: (u) => [u.fullName, u.email, u.phone, u.username, u.entityName].filter(Boolean).join(" "),
-      cell: ({ row }) => (
-        <div>
-          <p className="font-medium text-foreground">{row.original.fullName}</p>
-          <p className="text-xs text-muted-foreground" dir="ltr">
-            @{row.original.username}
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: "role",
-      header: "الدور",
-      enableSorting: false,
-      enableGlobalFilter: false,
-      accessorFn: (u) => ROLE_LABELS[u.role]?.label ?? "",
-      cell: ({ row }) => {
-        const meta = ROLE_LABELS[row.original.role] || ROLE_LABELS.support;
-        return <StatusBadge status={meta.status} customLabel={meta.label} showIcon={false} />;
+      {
+        id: "username",
+        header: "اسم المستخدم",
+        enableSorting: false,
+        enableGlobalFilter: false,
+        accessorFn: (s) => s.username ?? "",
+        cell: ({ row }) => (
+          <span className="font-mono text-xs" dir="ltr">
+            {row.original.username ?? "—"}
+          </span>
+        ),
       },
-    },
-    {
-      id: "phone",
-      header: "الهاتف",
-      enableSorting: false,
-      enableGlobalFilter: false,
-      meta: { hideOnMobile: true },
-      accessorFn: (u) => u.phone,
-      cell: ({ row }) => <span dir="ltr">{row.original.phone}</span>,
-    },
-    {
-      id: "status",
-      header: "الحالة",
-      enableSorting: false,
-      enableGlobalFilter: false,
-      accessorFn: (u) => (u.isActive ? "نشط" : "مجمد"),
-      cell: ({ row }) => (
-        <StatusBadge
-          status={row.original.isActive ? "active" : "suspended"}
-          customLabel={row.original.isActive ? "نشط" : "مجمد"}
-          showIcon={false}
-        />
-      ),
-    },
-    {
-      id: "actions",
-      header: "",
-      enableSorting: false,
-      enableGlobalFilter: false,
-      meta: { align: "end" },
-      cell: ({ row }) => {
-        const u = row.original;
-        return (
-          <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 cursor-pointer" aria-label="خيارات الموظف">
-                  <MoreVertical className="w-4 h-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="text-xs w-44">
-                <DropdownMenuLabel>خيارات الموظف</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={() => handleOpenChangeRole(u)}
-                  disabled={!isSuperAdmin}
-                  className="gap-2 cursor-pointer"
-                >
-                  <UserCog className="w-3.5 h-3.5" />
-                  <span>تغيير الرتبة والصلاحيات</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => handleOpenToggleStatus(u)}
-                  disabled={!isSuperAdmin}
-                  className="gap-2 cursor-pointer"
-                >
-                  {u.isActive ? (
-                    <>
-                      <UserX className="w-3.5 h-3.5" />
-                      <span>تجميد حساب الموظف</span>
-                    </>
-                  ) : (
-                    <>
-                      <UserCheck className="w-3.5 h-3.5" />
-                      <span>إعادة تنشيط الحساب</span>
-                    </>
+      {
+        id: "phone",
+        header: "الهاتف",
+        enableSorting: false,
+        enableGlobalFilter: false,
+        meta: { hideOnMobile: true },
+        accessorFn: (s) => s.phone ?? "",
+        cell: ({ row }) => (
+          <span className="text-xs" dir="ltr">
+            {row.original.phone || "—"}
+          </span>
+        ),
+      },
+      {
+        id: "role",
+        header: "الدور",
+        enableSorting: false,
+        enableGlobalFilter: false,
+        accessorFn: (s) => ROLE_LABELS[s.role],
+        cell: ({ row }) => (
+          <StatusBadge
+            status={ROLE_BADGE_STATUS[row.original.role]}
+            customLabel={ROLE_LABELS[row.original.role]}
+          />
+        ),
+      },
+      {
+        id: "status",
+        header: "الحالة",
+        enableSorting: false,
+        enableGlobalFilter: false,
+        accessorFn: (s) => (s.is_active ? "نشط" : "موقوف"),
+        cell: ({ row }) => (
+          <StatusBadge
+            status={row.original.is_active ? "active" : "suspended"}
+            customLabel={row.original.is_active ? "نشط" : "موقوف"}
+            showIcon={false}
+          />
+        ),
+      },
+      {
+        id: "last_sign_in",
+        header: "آخر دخول",
+        enableGlobalFilter: false,
+        meta: { hideOnMobile: true },
+        accessorFn: (s) => s.last_sign_in_at ?? "",
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">
+            {row.original.last_sign_in_at ? formatDate(row.original.last_sign_in_at) : "لم يدخل بعد"}
+          </span>
+        ),
+      },
+      {
+        id: "created_at",
+        header: "تاريخ الإضافة",
+        enableGlobalFilter: false,
+        meta: { hideOnMobile: true },
+        accessorFn: (s) => s.created_at,
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground">{formatDate(row.original.created_at)}</span>
+        ),
+      },
+      {
+        id: "actions",
+        header: "",
+        enableSorting: false,
+        enableGlobalFilter: false,
+        meta: { align: "end" },
+        cell: ({ row }) => {
+          const member = row.original;
+          // The server rejects changes on your own account, so no actions on your own row.
+          if (member.id === currentUserId) return null;
+          return (
+            <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label="إجراءات الموظف">
+                    <MoreVertical className="w-4 h-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52 text-xs">
+                  <DropdownMenuLabel>إجراءات الموظف</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => setActionTarget({ action: "role", member })}
+                    className="gap-2 cursor-pointer"
+                  >
+                    <UserCog className="w-3.5 h-3.5" />
+                    <span>تغيير الدور</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => setActionTarget({ action: "active", member })}
+                    className="gap-2 cursor-pointer"
+                  >
+                    <Power className="w-3.5 h-3.5" />
+                    <span>{member.is_active ? "إيقاف الحساب" : "تنشيط الحساب"}</span>
+                  </DropdownMenuItem>
+                  {member.role !== "admin" && (
+                    <DropdownMenuItem
+                      onClick={() => setResetTarget(member)}
+                      className="gap-2 cursor-pointer"
+                    >
+                      <KeyRound className="w-3.5 h-3.5" />
+                      <span>إعادة تعيين كلمة السر</span>
+                    </DropdownMenuItem>
                   )}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={() => handleDeleteStaff(u)}
-                  disabled={!isSuperAdmin}
-                  className="gap-2 cursor-pointer text-destructive focus:text-destructive"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>إزالة من فريق الدعم</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        );
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          );
+        },
       },
-    },
-  ];
+    ],
+    [currentUserId],
+  );
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
       <PageHeader
-        title="فريق الدعم والموظفين"
+        title="الموظفون"
+        subtitle="حسابات الدخول إلى لوحة الإدارة وأدوارها: مدير النظام، دعم فني، محاسب."
         actions={
-          <Button
-            onClick={() => {
-              setStaffForm({
-                fullName: "",
-                username: "",
-                email: "",
-                phone: "+963 ",
-                whatsappNumber: "+963 ",
-                role: "support",
-                entityName: "فريق الدعم الفني - وردية الصباح",
-                city: "دير الزور",
-              });
-              setIsAddStaffOpen(true);
-            }}
-            size="sm"
-            className="gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            <span>إضافة موظف دعم جديد</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void refetch()}
+              disabled={isFetching}
+              className="gap-1.5 text-xs"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
+              <span>تحديث</span>
+            </Button>
+            <Button size="sm" onClick={() => setIsAddOpen(true)} className="gap-2">
+              <Plus className="w-4 h-4" />
+              <span>إضافة موظف</span>
+            </Button>
+          </div>
         }
       />
 
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <MetricCard title="المدراء" value={countByRole("admin")} icon={ShieldCheck} />
+        <MetricCard title="الدعم الفني" value={countByRole("support")} icon={Headphones} />
+        <MetricCard title="المحاسبون" value={countByRole("accountant")} icon={Wallet} />
+        <MetricCard title="الموقوفون" value={suspendedCount} icon={UserX} />
+      </div>
 
       <DataTable
         columns={columns}
-        data={filteredUsers}
-        searchPlaceholder="بحث بالاسم أو الهاتف أو اسم المستخدم..."
-        emptyTitle="لا يوجد موظفو دعم مطابقون"
-        emptyDescription="لم يتم العثور على أي موظف دعم يطابق معايير البحث أو التصفية الحالية."
-        onRowClick={setDetailsUser}
-        getRowLabel={(u) => `عرض تفاصيل الموظف ${u.fullName}`}
+        data={filteredStaff}
+        isLoading={isLoading}
+        isError={isError}
+        errorMessage="تعذّر تحميل الموظفين."
+        searchPlaceholder="بحث بالاسم أو اسم المستخدم أو الهاتف..."
+        emptyTitle={
+          staff.length === 0
+            ? "لا يوجد موظفون بعد."
+            : "لا يوجد موظفون مطابقون لشروط التصفية الحالية."
+        }
         toolbarExtra={
-          <>
+          <div className="flex flex-wrap items-center gap-2">
             <FilterBar
               value={roleFilter}
-              onChange={(val) => setRoleFilter(val as "all" | "support" | "admin")}
+              onChange={setRoleFilter}
+              ariaLabel="تصفية حسب الدور"
               options={[
-                { id: "all", label: "الكل", count: supportUsers.length },
-                { id: "support", label: "فريق الدعم", count: supportCount },
-                { id: "admin", label: "مشرفو النظام", count: adminCount },
+                { id: "all", label: "الكل", count: staff.length },
+                { id: "admin", label: "مدير", count: countByRole("admin") },
+                { id: "support", label: "دعم", count: countByRole("support") },
+                { id: "accountant", label: "محاسب", count: countByRole("accountant") },
               ]}
             />
             <FilterBar
               value={statusFilter}
-              onChange={(val) => setStatusFilter(val as "all" | "active" | "suspended")}
+              onChange={setStatusFilter}
+              ariaLabel="تصفية حسب الحالة"
               options={[
-                { id: "all", label: "الكل", count: supportUsers.length },
-                { id: "active", label: "نشط", count: activeCount },
-                { id: "suspended", label: "مجمد", count: supportUsers.length - activeCount },
+                { id: "all", label: "كل الحالات" },
+                { id: "active", label: "نشط", count: staff.length - suspendedCount },
+                { id: "suspended", label: "موقوف", count: suspendedCount },
               ]}
             />
-          </>
+          </div>
         }
       />
 
-      {/* Staff details */}
-      <Dialog open={detailsUser !== null} onOpenChange={(open) => !open && setDetailsUser(null)}>
-        <DialogContent className="sm:max-w-md text-start">
-          {detailsUser && (
-            <>
-              <DialogHeader>
-                <DialogTitle>{detailsUser.fullName}</DialogTitle>
-                <DialogDescription dir="ltr" className="text-start">
-                  @{detailsUser.username}
-                </DialogDescription>
-              </DialogHeader>
-              <div className="text-sm">
-                {[
-                  ["الدور", ROLE_LABELS[detailsUser.role]?.label ?? "—"],
-                  ["القسم والوردية", detailsUser.entityName || "فريق الدعم الفني العام"],
-                  ["الهاتف", <span dir="ltr" key="p">{detailsUser.phone}</span>],
-                  ["البريد الإلكتروني", <span dir="ltr" key="e">{detailsUser.email}</span>],
-                  ["المدينة", detailsUser.city || "دير الزور"],
-                  ["الحالة", detailsUser.isActive ? "نشط" : "مجمد"],
-                  ["تاريخ التعيين", formatDate(detailsUser.createdAt)],
-                ].map(([label, value]) => (
-                  <div
-                    key={String(label)}
-                    className="flex items-center justify-between gap-4 py-2 border-b border-border/60 last:border-0"
-                  >
-                    <span className="text-muted-foreground">{label}</span>
-                    <span className="font-medium text-foreground text-end">{value}</span>
-                  </div>
-                ))}
-              </div>
-              <DialogFooter>
-                <Button variant="outline" size="sm" onClick={() => setDetailsUser(null)}>
-                  إغلاق
-                </Button>
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      <AddStaffModal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} />
 
-      <ConfirmDialog
-        open={staffToDelete !== null}
-        onOpenChange={(open) => {
-          if (!open) setStaffToDelete(null);
-        }}
-        title="إزالة الموظف"
-        description={`ستتم إزالة الموظف "${staffToDelete?.fullName ?? ""}" من فريق الدعم.`}
-        confirmLabel="إزالة"
-        onConfirm={() => {
-          if (staffToDelete) {
-            deleteSupportStaff(staffToDelete.id, currentAdmin?.fullName || "مسؤول النظام");
-            toast.success(`تمت إزالة الموظف "${staffToDelete.fullName}" بنجاح.`);
-          }
-          setStaffToDelete(null);
-        }}
-      />
+      {actionTarget && (
+        <StaffActionDialog
+          action={actionTarget.action}
+          target={actionTarget.member}
+          onClose={() => setActionTarget(null)}
+        />
+      )}
 
-      {/* Add Support Staff Dialog */}
-      <Dialog open={isAddStaffOpen} onOpenChange={setIsAddStaffOpen}>
-        <DialogContent className="sm:max-w-md text-start">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <Headphones className="w-5 h-5 text-primary" />
-              <span>إضافة موظف دعم جديد</span>
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              أدخل بيانات موظف الدعم أو المشرف الجديد لإنشاء حسابه ومنحه صلاحيات الوصول.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleSaveAddStaff} className="space-y-3.5 py-2 text-xs">
-            <div className="space-y-1">
-              <Label className="text-xs">اسم الموظف بالكامل *</Label>
-              <Input
-                placeholder="مثال: أحمد عبد الله الكاديكي"
-                value={staffForm.fullName}
-                onChange={(e) => setStaffForm({ ...staffForm, fullName: e.target.value })}
-                required
-                className="text-xs h-9 border-border"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="space-y-1">
-                <Label className="text-xs">اسم المستخدم (Username) *</Label>
-                <Input
-                  placeholder="ahmed_support"
-                  value={staffForm.username}
-                  onChange={(e) => setStaffForm({ ...staffForm, username: e.target.value })}
-                  dir="ltr"
-                  required
-                  className="text-xs h-9 font-mono border-border"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <Label className="text-xs">البريد الإلكتروني المهني *</Label>
-                <Input
-                  type="email"
-                  placeholder="ahmed.k@nanbites.ly"
-                  value={staffForm.email}
-                  onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })}
-                  dir="ltr"
-                  required
-                  className="text-xs h-9 border-border"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <SyrianPhoneInput
-                  label="رقم الهاتف (سوريا)"
-                  value={staffForm.phone}
-                  onChange={(fullPhone) => setStaffForm({ ...staffForm, phone: fullPhone })}
-                  placeholder="9X XXX XXXX"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1">
-                <Label className="text-xs">الرتبة والصلاحيات *</Label>
-                <Select
-                  value={staffForm.role}
-                  onValueChange={(val) => setStaffForm({ ...staffForm, role: val as "support" | "admin" })}
-                >
-                  <SelectTrigger className="text-xs h-9 border-border">
-                    <SelectValue placeholder="اختر الرتبة" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="support" className="text-xs">
-                      فريق الدعم (Support Specialist)
-                    </SelectItem>
-                    <SelectItem value="admin" className="text-xs">
-                      مدير النظام (System Admin)
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <Label className="text-xs">القسم / الوردية والمسؤولية *</Label>
-              <Input
-                placeholder="مثال: فريق الدعم الفني - وردية الصباح / متابعة الشكاوى"
-                value={staffForm.entityName}
-                onChange={(e) => setStaffForm({ ...staffForm, entityName: e.target.value })}
-                required
-                className="text-xs h-9 border-border"
-              />
-            </div>
-
-            <DialogFooter className="gap-2 pt-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setIsAddStaffOpen(false)}>
-                إلغاء
-              </Button>
-              <Button type="submit" size="sm">
-                حفظ وإضافة الموظف
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Modals Container */}
-      <ChangeRoleModal
-        isOpen={isRoleModalOpen}
-        onClose={() => setIsRoleModalOpen(false)}
-        userToChange={selectedUser}
-      />
-
-      <ToggleUserStatusModal
-        isOpen={isStatusModalOpen}
-        onClose={() => setIsStatusModalOpen(false)}
-        userToToggle={selectedUser}
-      />
+      {resetTarget && (
+        <ResetPasswordModal
+          isOpen
+          onClose={() => setResetTarget(null)}
+          userId={resetTarget.id}
+          displayName={resetTarget.full_name || resetTarget.username || "الموظف"}
+          username={resetTarget.username}
+        />
+      )}
     </div>
   );
 };

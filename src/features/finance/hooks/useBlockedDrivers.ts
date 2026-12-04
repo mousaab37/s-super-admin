@@ -1,11 +1,12 @@
 import { useMemo } from "react";
 import { useAuthStore } from "../../../store/authStore";
+import { hasPermission } from "../../../lib/roles";
 import { useDebtOverview } from "./useLedger";
 
-/** معرّفات الكباتن الموقوفين عن التوزيع الآلي بسبب الدين (للأدمن فقط، من نفس استعلام المتأخرين). */
+/** معرّفات الكباتن الموقوفين عن التوزيع الآلي بسبب الدين (لمن يملك finance.view، من نفس استعلام المتأخرين). */
 export function useBlockedDriverIds(): ReadonlySet<string> {
-  const role = useAuthStore((s) => s.user?.role);
-  const { data } = useDebtOverview(role === "admin" || role === "super_admin");
+  const canViewFinance = useAuthStore((s) => hasPermission(s.user, "finance.view"));
+  const { data } = useDebtOverview(canViewFinance);
   return useMemo(
     () =>
       new Set(

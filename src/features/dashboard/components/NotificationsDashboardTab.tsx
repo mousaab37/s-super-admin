@@ -28,7 +28,7 @@ import { Input } from "../../../components/ui/input";
 import { Textarea } from "../../../components/ui/textarea";
 import { useNotificationsStore } from "../../../store/notificationsStore";
 import { useAuthStore } from "../../../store/authStore";
-import { isSuperAdmin } from "../../../lib/roles";
+import { hasPermission } from "../../../lib/roles";
 import { formatDate, formatTime } from "../../../lib/utils";
 import {
   getCampaigns,
@@ -68,7 +68,7 @@ type AudienceFilter = "all_filter" | "all" | "customer" | "vendor" | "driver";
 export const NotificationsDashboardTab: React.FC = () => {
   const { playOrderAlertChime, isSoundMuted, toggleSoundMute } = useNotificationsStore();
   const { user } = useAuthStore();
-  const canSend = isSuperAdmin(user);
+  const canSend = hasPermission(user, "notifications.send");
 
   const [campaigns, setCampaigns] = useState<NotificationCampaign[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);

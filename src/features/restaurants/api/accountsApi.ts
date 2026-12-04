@@ -5,12 +5,26 @@ const ERROR_MESSAGES: Record<string, string> = {
   USERNAME_TAKEN: "اسم المستخدم مستخدم مسبقاً",
   WEAK_PASSWORD: "كلمة المرور 8 أحرف على الأقل",
   INVALID_USERNAME: "اسم المستخدم: حروف إنجليزية صغيرة وأرقام و _ و . فقط (3–30)",
-  FORBIDDEN: "إنشاء الحسابات للمشرف العام فقط",
+  FORBIDDEN: "لا تملك صلاحية إنشاء هذا النوع من الحسابات",
+  INVALID_ROLE: "الدور غير صالح",
   UNAUTHORIZED: "انتهت الجلسة، سجّل الدخول من جديد",
   CREATE_FAILED: "تعذّر إنشاء الحساب",
 };
 
 const DEFAULT_ERROR = "تعذّر إنشاء الحساب";
+
+/** Reads the `{ error: "CODE" }` payload of a failed Edge Function call. */
+export async function readFunctionErrorCode(error: unknown): Promise<string> {
+  if (!(error instanceof FunctionsHttpError)) return "";
+  try {
+    const payload = await error.context.json();
+    return String(payload?.error ?? "");
+  } catch {
+    return "";
+  }
+}
+
+export { ERROR_MESSAGES as ACCOUNT_ERROR_MESSAGES };
 
 export async function createVendorAccount(params: {
   username: string;
@@ -23,15 +37,7 @@ export async function createVendorAccount(params: {
   });
 
   if (error) {
-    let code = "";
-    if (error instanceof FunctionsHttpError) {
-      try {
-        const payload = await error.context.json();
-        code = String(payload?.error ?? "");
-      } catch {
-        code = "";
-      }
-    }
+    const code = await readFunctionErrorCode(error);
     throw new Error(ERROR_MESSAGES[code] || DEFAULT_ERROR);
   }
 
@@ -55,15 +61,7 @@ export async function createDriverAccount(params: {
   });
 
   if (error) {
-    let code = "";
-    if (error instanceof FunctionsHttpError) {
-      try {
-        const payload = await error.context.json();
-        code = String(payload?.error ?? "");
-      } catch {
-        code = "";
-      }
-    }
+    const code = await readFunctionErrorCode(error);
     throw new Error(ERROR_MESSAGES[code] || DEFAULT_ERROR);
   }
 
@@ -76,7 +74,7 @@ export async function createDriverAccount(params: {
 
 const RESET_ERROR_MESSAGES: Record<string, string> = {
   UNAUTHORIZED: "انتهت الجلسة، سجّل الدخول من جديد",
-  FORBIDDEN: "إعادة تعيين كلمات السر للمشرف العام فقط",
+  FORBIDDEN: "لا تملك صلاحية تغيير كلمة سر هذا الحساب",
   INVALID_INPUT: "بيانات غير صالحة",
   CANNOT_RESET_SELF: "لا يمكنك تغيير كلمة سرك من هنا",
   WEAK_PASSWORD: "كلمة المرور 8 أحرف على الأقل",
@@ -97,15 +95,7 @@ export async function resetAccountPassword(params: {
   });
 
   if (error) {
-    let code = "";
-    if (error instanceof FunctionsHttpError) {
-      try {
-        const payload = await error.context.json();
-        code = String(payload?.error ?? "");
-      } catch {
-        code = "";
-      }
-    }
+    const code = await readFunctionErrorCode(error);
     throw new Error(RESET_ERROR_MESSAGES[code] || RESET_DEFAULT_ERROR);
   }
 

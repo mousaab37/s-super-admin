@@ -35,7 +35,7 @@ import { formatDate, cn } from "../lib/utils";
 import { ImageUploadField } from "../components/shared/ImageUploadField";
 import { uploadCategoryImage } from "../lib/storage/imageUpload";
 import type { Category, Restaurant } from "../types";
-import { isSuperAdmin as checkSuperAdmin } from "../lib/roles";
+import { hasPermission } from "../lib/roles";
 
 export const CategoriesPage: React.FC = () => {
   const { t } = useTranslation();
@@ -54,7 +54,9 @@ export const CategoriesPage: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
-  const isSuperAdmin = checkSuperAdmin(user);
+  const canCreate = hasPermission(user, "categories.create");
+  const canEdit = hasPermission(user, "categories.edit");
+  const canDelete = hasPermission(user, "categories.delete");
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -277,6 +279,7 @@ export const CategoriesPage: React.FC = () => {
         const cat = row.original;
         return (
           <div className="flex items-center justify-end gap-1">
+            {canEdit && (
             <Button
               variant="ghost"
               size="sm"
@@ -286,6 +289,8 @@ export const CategoriesPage: React.FC = () => {
             >
               <Pencil className="h-3.5 w-3.5" />
             </Button>
+            )}
+            {canDelete && (
             <Button
               variant="ghost"
               size="sm"
@@ -298,6 +303,7 @@ export const CategoriesPage: React.FC = () => {
             >
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
+            )}
           </div>
         );
       },
@@ -316,10 +322,12 @@ export const CategoriesPage: React.FC = () => {
           </Badge>
         }
         actions={
-          <Button onClick={handleOpenCreate} size="sm" className="gap-2 bg-primary hover:bg-primary/90 text-white">
-            <Plus className="h-4 w-4" />
-            <span>إضافة تصنيف جديد</span>
-          </Button>
+          canCreate ? (
+            <Button onClick={handleOpenCreate} size="sm" className="gap-2 bg-primary hover:bg-primary/90 text-white">
+              <Plus className="h-4 w-4" />
+              <span>إضافة تصنيف جديد</span>
+            </Button>
+          ) : null
         }
       />
 

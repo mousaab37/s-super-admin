@@ -22,7 +22,7 @@ import { DebtBlockedBadge } from "../../finance/components/DebtBlockedBadge";
 import { useBlockedDriverIds } from "../../finance/hooks/useBlockedDrivers";
 import { useAuthStore } from "../../../store/authStore";
 import { formatDate } from "../../../lib/utils";
-import { isSuperAdmin as checkSuperAdmin } from "../../../lib/roles";
+import { hasPermission } from "../../../lib/roles";
 import { driversApi, type DriverRow } from "../api/driversApi";
 
 interface DriversTableProps {
@@ -59,7 +59,8 @@ export const DriversTable: React.FC<DriversTableProps> = ({
   const [reason, setReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const isSuperAdmin = checkSuperAdmin(currentAdmin);
+  const canToggleActive = hasPermission(currentAdmin, "drivers.toggle_active");
+  const canResetPassword = hasPermission(currentAdmin, "drivers.reset_password");
   const blockedDriverIds = useBlockedDriverIds();
 
   const closeToggle = () => {
@@ -222,7 +223,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({
                   <DetailRow label="متصل منذ">{formatDate(viewingDriver.onlineSince)}</DetailRow>
                 )}
                 <DetailRow label="حالة الحساب">
-                  {isSuperAdmin ? (
+                  {canToggleActive ? (
                     <span className="inline-flex items-center gap-2">
                       <Switch
                         checked={viewingDriver.isActive}
@@ -241,7 +242,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({
               </div>
 
               <DialogFooter className="gap-2 sm:gap-2">
-                {isSuperAdmin && (
+                {canResetPassword && (
                   <Button
                     variant="outline"
                     size="sm"

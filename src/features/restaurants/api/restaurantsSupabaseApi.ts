@@ -172,13 +172,18 @@ export const restaurantsSupabaseApi = {
    */
   async deleteRestaurant(id: string): Promise<{ success: boolean; error: any }> {
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("restaurants")
         .delete()
-        .eq("id", id);
+        .eq("id", id)
+        .select("id");
 
       if (error) {
         return { success: false, error };
+      }
+      // RLS hides rows the caller may not delete: 0 rows means it was refused, not deleted.
+      if (!data || data.length === 0) {
+        return { success: false, error: new Error("لا تملك صلاحية حذف هذا المطعم") };
       }
 
       return { success: true, error: null };

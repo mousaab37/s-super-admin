@@ -28,7 +28,7 @@ import {
   Phone,
   FileText,
 } from "lucide-react";
-import { isSuperAdmin as checkSuperAdmin } from "../../../lib/roles";
+import { hasPermission } from "../../../lib/roles";
 import { formatCurrency, formatCurrencyExact, formatDate, formatTime } from "../../../lib/utils";
 import { Badge } from "../../../components/ui/badge";
 
@@ -55,16 +55,18 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
   isConfirmingPayment = false,
 }) => {
   const { user } = useAuthStore();
-  const isSuperAdmin = checkSuperAdmin(user);
+  const canChangeStatus = hasPermission(user, "orders.change_status");
+  const canManageFinance = hasPermission(user, "finance.manage");
+  const canAssignDriver = hasPermission(user, "orders.assign_driver");
   const [exception, setException] = useState<"refusal" | "cancel_charge" | null>(null);
   const refusal = useMarkCustomerRefusal();
   const cancelCharge = useApplyRestaurantCancelCharge();
 
   if (!order) return null;
 
-  const canMarkRefusal = isSuperAdmin && order.status === "out_for_delivery";
+  const canMarkRefusal = canChangeStatus && order.status === "out_for_delivery";
   const canChargeRestaurant =
-    isSuperAdmin && (order.status === "cancelled" || order.status === "rejected") && !!order.driver;
+    canManageFinance && (order.status === "cancelled" || order.status === "rejected") && !!order.driver;
 
   const submitException = async (reason: string): Promise<string | null> => {
     try {
@@ -200,14 +202,16 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                   <Bike className="w-4 h-4 text-primary" />
                   <span>كابتن التوصيل</span>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 text-xs px-2 text-primary"
-                  onClick={() => onOpenAssignDriver(order)}
-                >
-                  {order.driver ? "تغيير الكابتن" : "تعيين كابتن"}
-                </Button>
+                {canAssignDriver && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 text-xs px-2 text-primary"
+                    onClick={() => onOpenAssignDriver(order)}
+                  >
+                    {order.driver ? "تغيير الكابتن" : "تعيين كابتن"}
+                  </Button>
+                )}
               </div>
 
               {order.driver ? (
@@ -382,7 +386,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
 
         <DialogFooter className="gap-2 border-t pt-3 flex-wrap">
           {/* Admin Payment Collection Action */}
-          {isSuperAdmin && order.payment_status === "pending" && order.status === "delivered" && (
+          {canManageFinance && order.payment_status === "pending" && order.status === "delivered" && (
             <Button
               variant="outline"
               size="sm"
@@ -417,21 +421,25 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
             </Button>
           )}
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onOpenAssignDriver(order)}
-          >
-            <Bike className="w-4 h-4 me-1.5" />
-            تعيين كابتن
-          </Button>
+          {canAssignDriver && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onOpenAssignDriver(order)}
+            >
+              <Bike className="w-4 h-4 me-1.5" />
+              تعيين كابتن
+            </Button>
+          )}
 
-          <Button
-            size="sm"
-            onClick={() => onOpenTransition(order)}
-          >
-            تغيير حالة الطلب
-          </Button>
+          {canChangeStatus && (
+            <Button
+              size="sm"
+              onClick={() => onOpenTransition(order)}
+            >
+              تغيير حالة الطلب
+            </Button>
+          )}
 
           <Button variant="secondary" size="sm" onClick={onClose}>
             إغلاق

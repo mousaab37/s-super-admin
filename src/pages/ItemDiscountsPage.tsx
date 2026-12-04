@@ -60,8 +60,12 @@ import { LimitsFields, limitsToPayload, type LimitsValue } from "../features/pro
 import { computePromoStatus, formatWeekdays } from "../features/promotions/utils/promoStatus";
 import { formatCurrency, formatDamascusDate, toDamascusDateInput } from "../lib/utils";
 import type { ItemDiscount, Restaurant, PromoDerivedStatus, PromoSettings } from "../types";
+import { useCan } from "../lib/roles";
 
 export const ItemDiscountsPage: React.FC = () => {
+  const canCreate = useCan("restaurant_offers.create");
+  const canEdit = useCan("restaurant_offers.edit");
+  const canDelete = useCan("restaurant_offers.delete");
   const [offers, setOffers] = useState<ItemDiscount[]>([]);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [promoSettings, setPromoSettings] = useState<PromoSettings | null>(null);
@@ -512,8 +516,7 @@ export const ItemDiscountsPage: React.FC = () => {
             >
               <Eye className="w-4 h-4" />
             </Button>
-            {!isRestaurantFunded && (
-              <Button
+            {canEdit && !isRestaurantFunded && (<Button
                 variant="ghost"
                 size="iconSm"
                 onClick={() => handleOpenEdit(offer)}
@@ -521,9 +524,8 @@ export const ItemDiscountsPage: React.FC = () => {
                 className="text-muted-foreground hover:text-foreground hover:bg-muted"
               >
                 <Pencil className="w-3.5 h-3.5" />
-              </Button>
-            )}
-            <Button
+              </Button>)}
+            {canEdit && (<Button
               variant="ghost"
               size="iconSm"
               onClick={() => handleToggleActive(offer)}
@@ -531,9 +533,8 @@ export const ItemDiscountsPage: React.FC = () => {
               className={offer.isActive ? "text-warning hover:text-warning hover:bg-warning/10" : "text-success hover:bg-success/10"}
             >
               <Power className="w-3.5 h-3.5" />
-            </Button>
-            {!isRestaurantFunded && (
-              <Button
+            </Button>)}
+            {canDelete && !isRestaurantFunded && (<Button
                 variant="ghost"
                 size="iconSm"
                 onClick={() => {
@@ -544,8 +545,7 @@ export const ItemDiscountsPage: React.FC = () => {
                 className="text-destructive hover:text-destructive hover:bg-destructive/10"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-              </Button>
-            )}
+              </Button>)}
           </div>
         );
       },
@@ -569,10 +569,10 @@ export const ItemDiscountsPage: React.FC = () => {
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
               <span>تحديث</span>
             </Button>
-            <Button onClick={handleOpenCreate} size="sm" className="gap-2">
+            {canCreate && (<Button onClick={handleOpenCreate} size="sm" className="gap-2">
               <Plus className="w-4 h-4" />
               <span>إضافة عرض لصنف</span>
-            </Button>
+            </Button>)}
           </div>
         }
       />
@@ -1102,8 +1102,7 @@ export const ItemDiscountsPage: React.FC = () => {
                 >
                   إغلاق
                 </Button>
-                {viewModalOffer.funder === "platform" && (
-                  <Button
+                {canEdit && viewModalOffer.funder === "platform" && (<Button
                     type="button"
                     size="sm"
                     onClick={() => {
@@ -1115,8 +1114,7 @@ export const ItemDiscountsPage: React.FC = () => {
                   >
                     <Pencil className="w-3.5 h-3.5" />
                     <span>تعديل العرض</span>
-                  </Button>
-                )}
+                  </Button>)}
               </div>
             </DialogFooter>
           </DialogContent>

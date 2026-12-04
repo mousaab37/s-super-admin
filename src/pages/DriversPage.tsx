@@ -11,8 +11,10 @@ import { Button } from "../components/ui/button";
 import { DriversTable } from "../features/drivers/components/DriversTable";
 import { AddDriverModal } from "../features/drivers/components/AddDriverModal";
 import { driversApi, type DriverRow } from "../features/drivers/api/driversApi";
+import { useCan } from "../lib/roles";
 
 export const DriversPage: React.FC = () => {
+  const canCreate = useCan("drivers.create");
   const [isAddDriverOpen, setIsAddDriverOpen] = useState(false);
   const [drivers, setDrivers] = useState<DriverRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -48,14 +50,14 @@ export const DriversPage: React.FC = () => {
       <PageHeader
         title="إدارة كباتن التوصيل"
         actions={
-          <Button
+          canCreate ? (<Button
             onClick={() => setIsAddDriverOpen(true)}
             size="sm"
             className="gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>إضافة كابتن توصيل جديد</span>
-          </Button>
+          </Button>) : null
         }
       />
 

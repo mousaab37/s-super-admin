@@ -47,6 +47,7 @@ import { uploadOfferImage } from "../../../lib/storage/imageUpload";
 import { supabase } from "../../../lib/supabase/client";
 import { restaurantsSupabaseApi } from "../../restaurants/api/restaurantsSupabaseApi";
 import type { ClientOffer, Restaurant } from "../../../types";
+import { useCan } from "../../../lib/roles";
 
 const LOCAL_STORAGE_OFFERS_KEY = "sombs_client_offers";
 
@@ -91,6 +92,9 @@ const INITIAL_SAMPLE_OFFERS: ClientOffer[] = [
 ];
 
 export const OffersDashboardTab: React.FC = () => {
+  const canCreate = useCan("banners.create");
+  const canEdit = useCan("banners.edit");
+  const canDelete = useCan("banners.delete");
   const [offers, setOffers] = useState<ClientOffer[]>([]);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -376,14 +380,14 @@ export const OffersDashboardTab: React.FC = () => {
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
             <span>تحديث</span>
           </Button>
-          <Button
+          {canCreate && (<Button
             onClick={handleOpenCreate}
             size="sm"
             className="text-xs gap-1.5 bg-primary hover:bg-primary/90 text-white font-medium"
           >
             <Plus className="w-4 h-4" />
             <span>إضافة عرض جديد للزبون</span>
-          </Button>
+          </Button>)}
         </div>
       </div>
 
@@ -418,10 +422,10 @@ export const OffersDashboardTab: React.FC = () => {
             <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
               قم بإضافة العرض الأول بصورة عالية الجودة ليظهر للزبائن أعلى واجهة التطبيق.
             </p>
-            <Button onClick={handleOpenCreate} size="sm" className="mt-4 gap-1.5 text-xs bg-primary text-white">
+            {canCreate && (<Button onClick={handleOpenCreate} size="sm" className="mt-4 gap-1.5 text-xs bg-primary text-white">
               <Plus className="w-3.5 h-3.5" />
               <span>إضافة عرض جديد الآن</span>
-            </Button>
+            </Button>)}
           </Card>
         ) : filteredOffers.length === 0 ? (
           <Card className="p-8 text-center border-dashed">
@@ -499,6 +503,7 @@ export const OffersDashboardTab: React.FC = () => {
                         <Switch
                           checked={offer.isActive}
                           onCheckedChange={() => handleToggleActive(offer)}
+                          disabled={!canEdit}
                           id={`switch-${offer.id}`}
                         />
                         <Label
@@ -511,7 +516,7 @@ export const OffersDashboardTab: React.FC = () => {
 
                       {/* Action buttons */}
                       <div className="flex items-center gap-1">
-                        <Button
+                        {canEdit && (<Button
                           variant="ghost"
                           size="iconSm"
                           onClick={() => handleOpenEdit(offer)}
@@ -519,8 +524,8 @@ export const OffersDashboardTab: React.FC = () => {
                           className="text-muted-foreground hover:text-foreground"
                         >
                           <Pencil className="w-3.5 h-3.5" />
-                        </Button>
-                        <Button
+                        </Button>)}
+                        {canDelete && (<Button
                           variant="ghost"
                           size="iconSm"
                           onClick={() => {
@@ -531,7 +536,7 @@ export const OffersDashboardTab: React.FC = () => {
                           className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
+                        </Button>)}
                       </div>
                     </div>
                   </CardContent>

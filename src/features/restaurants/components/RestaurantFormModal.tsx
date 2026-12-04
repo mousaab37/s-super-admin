@@ -53,7 +53,7 @@ import { useAuthStore } from "../../../store/authStore";
 import { supabase } from "../../../lib/supabase/client";
 import { cn } from "../../../lib/utils";
 import type { Restaurant, Category } from "../../../types";
-import { isSuperAdmin as checkSuperAdmin } from "../../../lib/roles";
+import { hasPermission } from "../../../lib/roles";
 
 interface RestaurantFormModalProps {
   isOpen: boolean;
@@ -112,7 +112,8 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
   // Restaurant contact phone state
   const [restaurantPhone, setRestaurantPhone] = useState<string>("");
 
-  const isSuperAdmin = checkSuperAdmin(user);
+  const canEditRestaurant = hasPermission(user, "restaurants.edit");
+  const canEditCommission = hasPermission(user, "commissions.edit");
 
   const {
     register,
@@ -380,7 +381,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
           isOpen: data.isOpen,
           isActive: data.isActive,
         };
-        if (isSuperAdmin) {
+        if (canEditRestaurant) {
           payloadUpdates.isFeatured = data.isFeatured;
         }
 
@@ -838,16 +839,16 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                         <span className="text-xs text-muted-foreground font-medium">
                           (للقراءة — تُعدَّل من زر العمولة)
                         </span>
-                      ) : !isSuperAdmin ? (
+                      ) : !canEditCommission ? (
                         <span className="text-xs text-warning font-medium">
-                          (مقتصرة على المشرف)
+                          (لا تملك صلاحية تعديل العمولة)
                         </span>
                       ) : null}
                     </div>
                     <Input
                       type="number"
                       step="0.5"
-                      readOnly={!!restaurantToEdit || !isSuperAdmin}
+                      readOnly={!!restaurantToEdit || !canEditCommission}
                       {...register("commissionRate", { valueAsNumber: true })}
                       className="text-xs font-mono h-9 w-full"
                     />

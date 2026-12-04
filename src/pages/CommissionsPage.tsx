@@ -29,7 +29,7 @@ import { supabase } from "../lib/supabase/client";
 import { useAuthStore } from "../store/authStore";
 import { formatCurrency, formatDate } from "../lib/utils";
 import type { Restaurant } from "../types";
-import { isSuperAdmin as checkSuperAdmin } from "../lib/roles";
+import { hasPermission } from "../lib/roles";
 
 interface CommissionLogRow {
   id: string;
@@ -55,11 +55,12 @@ export const CommissionsPage: React.FC = () => {
   const [isCommissionModalOpen, setIsCommissionModalOpen] = useState(false);
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
 
-  const isSuperAdmin = checkSuperAdmin(user);
+  const canEditCommission = hasPermission(user, "commissions.edit");
+  const canViewAudit = hasPermission(user, "audit.view");
 
   const loadLogs = useCallback(async () => {
     // الدعم لا يقرأ audit_log
-    if (!isSuperAdmin) {
+    if (!canViewAudit) {
       setCommissionLogs([]);
       return;
     }
@@ -100,7 +101,7 @@ export const CommissionsPage: React.FC = () => {
         actorName: r.actor_id ? names.get(String(r.actor_id)) || null : null,
       }))
     );
-  }, [isSuperAdmin]);
+  }, [canViewAudit]);
 
   // Load restaurants from Supabase only
   const loadData = useCallback(async () => {
@@ -210,9 +211,11 @@ export const CommissionsPage: React.FC = () => {
       meta: { align: "end" },
       cell: ({ row }) => (
         <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-          <Button size="sm" variant="outline" onClick={() => handleOpenCommission(row.original)}>
-            تعديل العمولة
-          </Button>
+          {canEditCommission && (
+            <Button size="sm" variant="outline" onClick={() => handleOpenCommission(row.original)}>
+              تعديل العمولة
+            </Button>
+          )}
         </div>
       ),
     },
@@ -295,9 +298,9 @@ export const CommissionsPage: React.FC = () => {
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          {!isSuperAdmin ? (
+          {!canViewAudit ? (
             <div className="py-8 text-center text-xs text-muted-foreground">
-              السجل متاح للمشرف العام فقط
+              السجل متاح لمن يملك صلاحية سجل التدقيق فقط
             </div>
           ) : logsError ? (
             <div className="py-8 flex flex-col items-center gap-3 text-xs text-muted-foreground">

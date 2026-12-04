@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   CircleDot,
   PauseCircle,
+  Wallet,
 } from "lucide-react";
 import type { OrderStatus, AccountStatus, UserRole, BadgeVariantType } from "../../types";
 
@@ -106,15 +107,20 @@ const statusMap: Record<string, StatusConfig> = {
   },
 
   // User Roles
-  super_admin: {
-    variant: "default",
-    icon: ShieldCheck,
-    translationKey: "statuses.super_admin",
-  },
   admin: {
     variant: "info",
     icon: ShieldCheck,
     translationKey: "statuses.admin",
+  },
+  accountant: {
+    variant: "success",
+    icon: Wallet,
+    translationKey: "statuses.accountant",
+  },
+  support: {
+    variant: "secondary",
+    icon: Headphones,
+    translationKey: "statuses.support_staff",
   },
   support_staff: {
     variant: "secondary",

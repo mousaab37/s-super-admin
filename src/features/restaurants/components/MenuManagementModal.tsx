@@ -34,6 +34,7 @@ import { supabase } from "../../../lib/supabase/client";
 import { ImageUploadField } from "../../../components/shared/ImageUploadField";
 import { uploadMenuItemImage } from "../../../lib/storage/imageUpload";
 import { formatCurrency } from "../../../lib/utils";
+import { useCan } from "../../../lib/roles";
 import type { Restaurant, MenuItem, MenuCategory } from "../../../types";
 
 interface MenuManagementModalProps {
@@ -50,6 +51,9 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
   onClose,
   restaurant,
 }) => {
+  const canCreate = useCan("menu.create");
+  const canEdit = useCan("menu.edit");
+  const canDelete = useCan("menu.delete");
   const [menuCategories, setMenuCategories] = useState<MenuCategory[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -399,19 +403,19 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                 </Select>
               </div>
 
-              <Button size="sm" onClick={handleOpenAddItem} className="gap-1.5 h-8 text-xs">
+              {canCreate && (<Button size="sm" onClick={handleOpenAddItem} className="gap-1.5 h-8 text-xs">
                 <Plus className="w-3.5 h-3.5" />
                 <span>إضافة صنف جديد</span>
-              </Button>
+              </Button>)}
             </div>
 
             {filteredItems.length === 0 ? (
               <div className="py-12 text-center text-xs text-muted-foreground border border-dashed rounded-lg space-y-2">
                 <UtensilsCrossed className="w-8 h-8 text-muted-foreground/40 mx-auto" />
                 <p>لا توجد أصناف مسجلة في هذا القسم حتى الآن.</p>
-                <Button size="sm" variant="outline" onClick={handleOpenAddItem} className="text-xs">
+                {canCreate && (<Button size="sm" variant="outline" onClick={handleOpenAddItem} className="text-xs">
                   + إضافة أول صنف
-                </Button>
+                </Button>)}
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -447,7 +451,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                       </div>
 
                       <div className="flex items-center gap-1 shrink-0">
-                        <Button
+                        {canEdit && (<Button
                           variant="ghost"
                           size="iconSm"
                           onClick={() => handleToggleAvailable(item)}
@@ -455,16 +459,16 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                           className={item.isAvailable ? "text-success" : "text-muted-foreground"}
                         >
                           <Power className="w-3.5 h-3.5" />
-                        </Button>
-                        <Button
+                        </Button>)}
+                        {canEdit && (<Button
                           variant="ghost"
                           size="iconSm"
                           onClick={() => handleOpenEditItem(item)}
                           title="تعديل"
                         >
                           <Pencil className="w-3.5 h-3.5" />
-                        </Button>
-                        <Button
+                        </Button>)}
+                        {canDelete && (<Button
                           variant="ghost"
                           size="iconSm"
                           onClick={() => handleDeleteItem(item)}
@@ -472,7 +476,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                           className="text-destructive hover:bg-destructive/10"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
+                        </Button>)}
                       </div>
                     </div>
                   );
@@ -483,7 +487,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
 
           {/* TAB 2: MENU CATEGORIES */}
           <TabsContent value="categories" className="space-y-4 pt-3">
-            <form onSubmit={handleAddCategory} className="flex items-center gap-2">
+            {canCreate && (<form onSubmit={handleAddCategory} className="flex items-center gap-2">
               <Input
                 placeholder="اسم القسم الجديد (مثال: وجبات سريعة، مشروبات، مقبلات)..."
                 value={newCategoryName}
@@ -494,7 +498,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                 <Plus className="w-4 h-4" />
                 <span>إضافة قسم</span>
               </Button>
-            </form>
+            </form>)}
 
             <div className="divide-y border rounded-lg overflow-hidden">
               {menuCategories.length === 0 ? (
@@ -517,14 +521,14 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                         </Badge>
                       </div>
 
-                      <Button
+                      {canDelete && (<Button
                         variant="ghost"
                         size="iconSm"
                         onClick={() => handleDeleteCategory(c.id, c.name)}
                         className="text-destructive hover:bg-destructive/10"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
+                      </Button>)}
                     </div>
                   );
                 })

@@ -3,24 +3,24 @@ import { Link } from "react-router-dom";
 import { ShieldAlert, ArrowRight, LayoutDashboard } from "lucide-react";
 import { useAuthStore } from "../store/authStore";
 import { Button } from "../components/ui/button";
+import { hasPermission, type Permission } from "../lib/roles";
 
 interface RoleGuardProps {
   children: React.ReactNode;
-  allowedRoles?: Array<"super_admin" | "admin" | "support" | "support_staff">;
+  permission: Permission;
   fallbackTitle?: string;
   fallbackMessage?: string;
 }
 
 export const RoleGuard: React.FC<RoleGuardProps> = ({
   children,
-  allowedRoles = ["super_admin", "admin"],
+  permission,
   fallbackTitle = "صلاحيات الوصول مقيدة",
-  fallbackMessage = "هذا القسم مخصص حصرياً للمدراء ومسؤولي النظام. لا تملك رتبتك الحالية الصلاحية الكافية لعرض هذه البيانات أو إجراء التسويات المالية.",
+  fallbackMessage = "لا يملك دورك صلاحية عرض هذا القسم.",
 }) => {
   const { user } = useAuthStore();
 
-  const userRole = user?.role || "support";
-  const hasAccess = allowedRoles.includes(userRole);
+  const hasAccess = hasPermission(user, permission);
 
   if (!hasAccess) {
     return (

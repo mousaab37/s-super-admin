@@ -18,6 +18,7 @@ import {
   useConfirmPayment,
 } from "../hooks/useOrders";
 import { OrderDetailsDialog } from "./OrderDetailsDialog";
+import { useCan } from "../../../lib/roles";
 import { OrderStatusTransitionModal } from "./OrderStatusTransitionModal";
 import { AssignDriverModal } from "./AssignDriverModal";
 import type { Order, OrderStatus } from "../types";
@@ -59,6 +60,8 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
   const { data: liveOrders = [], isLoading, isError, refetch, isFetching } = useLiveOrders();
   const updateStatusMutation = useUpdateOrderStatus();
   const assignDriverMutation = useAssignDriver();
+  const canChangeStatus = useCan("orders.change_status");
+  const canAssignDriver = useCan("orders.assign_driver");
   const confirmPaymentMutation = useConfirmPayment();
 
   // Local UI filters & dialog states
@@ -305,18 +308,20 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                       )}
                     </div>
 
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-6 text-xs px-2 text-primary font-medium hover:bg-primary/10 shrink-0"
-                      onClick={() => setSelectedOrderForDriver(order)}
-                    >
-                      {order.driver ? "تغيير الكابتن" : "تعيين كابتن"}
-                    </Button>
+                    {canAssignDriver && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 text-xs px-2 text-primary font-medium hover:bg-primary/10 shrink-0"
+                        onClick={() => setSelectedOrderForDriver(order)}
+                      >
+                        {order.driver ? "تغيير الكابتن" : "تعيين كابتن"}
+                      </Button>
+                    )}
                   </div>
 
                   {/* Card Action Buttons */}
-                  <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-border/60">
+                  <div className={`grid gap-2 pt-2.5 border-t border-border/60 ${canChangeStatus ? "grid-cols-2" : "grid-cols-1"}`}>
                     <Button
                       variant="outline"
                       size="sm"
@@ -326,14 +331,16 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                       <Eye className="w-3.5 h-3.5 me-1.5" />
                       التفاصيل
                     </Button>
-                    <Button
-                      size="sm"
-                      className="w-full text-xs h-8 font-medium"
-                      onClick={() => setSelectedOrderForTransition(order)}
-                    >
-                      <ArrowRightLeft className="w-3.5 h-3.5 me-1.5" />
-                      تحديث الحالة
-                    </Button>
+                    {canChangeStatus && (
+                      <Button
+                        size="sm"
+                        className="w-full text-xs h-8 font-medium"
+                        onClick={() => setSelectedOrderForTransition(order)}
+                      >
+                        <ArrowRightLeft className="w-3.5 h-3.5 me-1.5" />
+                        تحديث الحالة
+                      </Button>
+                    )}
                   </div>
                 </CardContent>
               </Card>

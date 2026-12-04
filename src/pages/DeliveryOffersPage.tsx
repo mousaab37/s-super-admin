@@ -50,6 +50,7 @@ import { formatCurrency, formatDamascusDate, toDamascusDateInput } from "../lib/
 import { ARABIC_WEEKDAYS, formatWeekdays } from "../features/promotions/utils/promoStatus";
 import { describePlatformScope } from "../features/promotions/utils/platformOfferScope";
 import type { ItemDiscount, PlatformOffer, PromoSettings, Restaurant } from "../types";
+import { useCan } from "../lib/roles";
 
 /** صف في جدول التوصيل المجاني: عرض صنف (قابل للتعديل هنا) أو عرض منصة (للقراءة فقط) */
 type DeliveryRow =
@@ -62,6 +63,9 @@ const isRlsError = (err: any): boolean =>
   err?.code === "42501" || Boolean(err?.message?.includes("row-level security"));
 
 export const DeliveryOffersPage: React.FC = () => {
+  const canCreate = useCan("platform_offers.create");
+  const canEdit = useCan("platform_offers.edit");
+  const canDelete = useCan("platform_offers.delete");
   const [deliveryOffers, setDeliveryOffers] = useState<ItemDiscount[]>([]);
   const [platformOffers, setPlatformOffers] = useState<PlatformOffer[]>([]);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
@@ -494,7 +498,7 @@ export const DeliveryOffersPage: React.FC = () => {
             >
               <Eye className="w-4 h-4" />
             </Button>
-            <Button
+            {canEdit && (<Button
               variant="ghost"
               size="iconSm"
               onClick={() => handleOpenEdit(offer)}
@@ -502,8 +506,8 @@ export const DeliveryOffersPage: React.FC = () => {
               className="text-muted-foreground hover:text-foreground hover:bg-muted"
             >
               <Pencil className="w-3.5 h-3.5" />
-            </Button>
-            <Button
+            </Button>)}
+            {canEdit && (<Button
               variant="ghost"
               size="iconSm"
               onClick={() => handleToggleActive(offer)}
@@ -515,8 +519,8 @@ export const DeliveryOffersPage: React.FC = () => {
               }
             >
               <Power className="w-3.5 h-3.5" />
-            </Button>
-            <Button
+            </Button>)}
+            {canDelete && (<Button
               variant="ghost"
               size="iconSm"
               onClick={() => {
@@ -527,7 +531,7 @@ export const DeliveryOffersPage: React.FC = () => {
               className="text-destructive hover:text-destructive hover:bg-destructive/10"
             >
               <Trash2 className="w-3.5 h-3.5" />
-            </Button>
+            </Button>)}
           </div>
         );
       },
@@ -551,14 +555,14 @@ export const DeliveryOffersPage: React.FC = () => {
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
               <span>تحديث</span>
             </Button>
-            <Button
+            {canCreate && (<Button
               onClick={handleOpenCreate}
               size="sm"
               className="text-xs gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
             >
               <Plus className="w-4 h-4" />
               <span>إنشاء عرض توصيل مجاني</span>
-            </Button>
+            </Button>)}
           </div>
         }
       />
@@ -787,7 +791,7 @@ export const DeliveryOffersPage: React.FC = () => {
               >
                 إغلاق
               </Button>
-              <Button
+              {canEdit && (<Button
                 type="button"
                 size="sm"
                 onClick={() => {
@@ -799,7 +803,7 @@ export const DeliveryOffersPage: React.FC = () => {
               >
                 <Pencil className="w-3.5 h-3.5" />
                 <span>تعديل الحملة</span>
-              </Button>
+              </Button>)}
             </DialogFooter>
           </DialogContent>
         </Dialog>

@@ -28,7 +28,7 @@ import { useAuthStore } from "../store/authStore";
 import { formatDate, formatCurrency } from "../lib/utils";
 import { toast } from "sonner";
 import { PromoSettingsModal } from "../features/promotions/components/PromoSettingsModal";
-import { isSuperAdmin as checkSuperAdmin } from "../lib/roles";
+import { hasPermission } from "../lib/roles";
 import { promotionsApi } from "../features/promotions/api/promotionsApi";
 import {
   getPlatformSettings,
@@ -240,7 +240,7 @@ const NumberField: React.FC<NumberFieldProps> = ({
 
 export const SettingsPage: React.FC = () => {
   const { user: currentAdmin } = useAuthStore();
-  const isSuperAdmin = checkSuperAdmin(currentAdmin);
+  const isSuperAdmin = hasPermission(currentAdmin, "settings.edit");
 
   const [saved, setSaved] = useState<PlatformSettings | null>(null);
   const [updatedByName, setUpdatedByName] = useState<string | null>(null);

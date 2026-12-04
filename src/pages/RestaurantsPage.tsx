@@ -50,7 +50,7 @@ import { EmptyState } from "../components/shared/EmptyState";
 import { useAuthStore } from "../store/authStore";
 import { formatCurrency } from "../lib/utils";
 import type { Restaurant } from "../types";
-import { isSuperAdmin as checkSuperAdmin } from "../lib/roles";
+import { hasPermission } from "../lib/roles";
 
 export const RestaurantsPage: React.FC = () => {
   const { t } = useTranslation();
@@ -82,8 +82,11 @@ export const RestaurantsPage: React.FC = () => {
   const [isMenuModalOpen, setIsMenuModalOpen] = useState(false);
   const [menuRestaurant, setMenuRestaurant] = useState<Restaurant | null>(null);
 
-  // Strict Role permissions gate
-  const isSuperAdmin = checkSuperAdmin(user);
+  // Permission gates (the server enforces the same rules)
+  const canCreate = hasPermission(user, "restaurants.create");
+  const canEdit = hasPermission(user, "restaurants.edit");
+  const canEditCommission = hasPermission(user, "commissions.edit");
+  const canDelete = hasPermission(user, "restaurants.delete");
 
   // Fetch real restaurants from Supabase with smooth fallback
   const loadRestaurants = useCallback(async (showLoadingSpinner = true) => {
@@ -205,9 +208,9 @@ export const RestaurantsPage: React.FC = () => {
   };
 
   const handleOpenCommission = (restaurant: Restaurant) => {
-    if (!isSuperAdmin) {
+    if (!canEditCommission) {
       toast.error(
-        "صلاحية غير كافية: تعديل نسب العمولات مقتصر على مسؤول النظام فقط."
+        "لا تملك صلاحية تعديل نسب العمولات."
       );
       return;
     }
@@ -267,17 +270,19 @@ export const RestaurantsPage: React.FC = () => {
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-primary" : ""}`} />
               <span>تحديث</span>
             </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                setRestaurantToEdit(null);
-                setIsFormModalOpen(true);
-              }}
-              className="gap-1.5 h-9 bg-primary hover:bg-primary/90 text-white font-medium"
-            >
-              <Plus className="w-4 h-4" />
-              <span>إضافة مطعم جديد</span>
-            </Button>
+            {canCreate && (
+              <Button
+                size="sm"
+                onClick={() => {
+                  setRestaurantToEdit(null);
+                  setIsFormModalOpen(true);
+                }}
+                className="gap-1.5 h-9 bg-primary hover:bg-primary/90 text-white font-medium"
+              >
+                <Plus className="w-4 h-4" />
+                <span>إضافة مطعم جديد</span>
+              </Button>
+            )}
           </div>
         }
       />
@@ -378,6 +383,7 @@ export const RestaurantsPage: React.FC = () => {
               </p>
             </div>
             <div className="pt-2 flex items-center justify-center gap-2">
+              {canCreate && (
               <Button
                 size="sm"
                 onClick={() => {
@@ -389,6 +395,7 @@ export const RestaurantsPage: React.FC = () => {
                 <Plus className="w-4 h-4" />
                 <span>إضافة أول مطعم حقيقي</span>
               </Button>
+              )}
             </div>
           </div>
         </Card>
@@ -457,6 +464,7 @@ export const RestaurantsPage: React.FC = () => {
                   </div>
 
                   {/* Dropdown Menu */}
+                  {(canEdit || canEditCommission) && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
@@ -477,25 +485,28 @@ export const RestaurantsPage: React.FC = () => {
                         إجراءات المطعم
                       </DropdownMenuLabel>
                       <DropdownMenuSeparator className="my-1 bg-border/60" />
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setRestaurantToEdit(rst);
-                          setIsFormModalOpen(true);
-                        }}
-                        className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg hover:bg-muted transition-colors"
-                      >
-                        <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
-                        <span>تعديل البيانات العامة</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => handleOpenCommission(rst)}
-                        disabled={!isSuperAdmin}
-                        className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg text-primary hover:bg-primary/10 transition-colors"
-                      >
-                        <Percent className="w-3.5 h-3.5" />
-                        <span>تعديل نسبة العمولة (إداري)</span>
-                      </DropdownMenuItem>
-                      {isSuperAdmin && (
+                      {canEdit && (
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setRestaurantToEdit(rst);
+                            setIsFormModalOpen(true);
+                          }}
+                          className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg hover:bg-muted transition-colors"
+                        >
+                          <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
+                          <span>تعديل البيانات العامة</span>
+                        </DropdownMenuItem>
+                      )}
+                      {canEditCommission && (
+                        <DropdownMenuItem
+                          onClick={() => handleOpenCommission(rst)}
+                          className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg text-primary hover:bg-primary/10 transition-colors"
+                        >
+                          <Percent className="w-3.5 h-3.5" />
+                          <span>تعديل نسبة العمولة (إداري)</span>
+                        </DropdownMenuItem>
+                      )}
+                      {canEdit && (
                         <DropdownMenuItem
                           onClick={() => handleToggleActive(rst)}
                           className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg hover:bg-muted transition-colors"
@@ -504,16 +515,21 @@ export const RestaurantsPage: React.FC = () => {
                           <span>{rst.isActive ? "إيقاف المطعم" : "تفعيل المطعم"}</span>
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuSeparator className="my-1 bg-border/60" />
-                      <DropdownMenuItem
-                        onClick={() => setDeleteTarget(rst)}
-                        className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg text-destructive hover:bg-destructive/10 focus:text-destructive transition-colors"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>حذف المطعم</span>
-                      </DropdownMenuItem>
+                      {canDelete && (
+                        <>
+                          <DropdownMenuSeparator className="my-1 bg-border/60" />
+                          <DropdownMenuItem
+                            onClick={() => setDeleteTarget(rst)}
+                            className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg text-destructive hover:bg-destructive/10 focus:text-destructive transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>حذف المطعم</span>
+                          </DropdownMenuItem>
+                        </>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
+                  )}
                 </div>
 
                 {/* Address and Phone */}
@@ -538,7 +554,7 @@ export const RestaurantsPage: React.FC = () => {
                       type="button"
                       onClick={() => handleOpenCommission(rst)}
                       className="font-mono font-bold text-primary hover:underline"
-                      title={isSuperAdmin ? "انقر لتعديل النسبة" : "مقتصرة على المشرف"}
+                      title={canEditCommission ? "انقر لتعديل النسبة" : "لا تملك صلاحية تعديل النسبة"}
                     >
                       {rst.commissionRate}%
                     </button>

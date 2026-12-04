@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { useUIStore } from "../../store/uiStore";
 import { useAuthStore } from "../../store/authStore";
+import { hasPermission } from "../../lib/roles";
 import { useDebtOverview, useSettlements } from "../../features/finance/hooks/useLedger";
 import { useRefusalCustomers } from "../../features/users/hooks/useRefusals";
 import { Button } from "../ui/button";
@@ -61,6 +62,7 @@ const NAV_ITEMS: NavItemConfig[] = [
   // 1. Dashboard (Unique Standalone)
   {
     id: "dashboard",
+    permission: "dashboard.view",
     titleKey: "nav.dashboard",
     path: "/",
     iconName: "LayoutDashboard",
@@ -68,6 +70,7 @@ const NAV_ITEMS: NavItemConfig[] = [
   // 2. Live Orders (Unique Standalone)
   {
     id: "live-orders",
+    permission: "orders.view",
     titleKey: "nav.liveOrders",
     path: "/orders",
     iconName: "ShoppingBag",
@@ -80,18 +83,21 @@ const NAV_ITEMS: NavItemConfig[] = [
     children: [
       {
         id: "restaurants",
+        permission: "restaurants.view",
         titleKey: "nav.restaurants",
         path: "/restaurants",
         iconName: "UtensilsCrossed",
       },
       {
         id: "categories",
+        permission: "categories.view",
         titleKey: "nav.categories",
         path: "/categories",
         iconName: "Layers",
       },
       {
         id: "commissions",
+        permission: "commissions.view",
         titleKey: "nav.commissions",
         path: "/commissions",
         iconName: "Percent",
@@ -106,22 +112,24 @@ const NAV_ITEMS: NavItemConfig[] = [
     children: [
       {
         id: "drivers",
+        permission: "drivers.view",
         titleKey: "nav.drivers",
         path: "/drivers",
         iconName: "Bike",
       },
       {
         id: "live-map",
+        permission: "drivers.track",
         titleKey: "nav.liveMap",
         path: "/live-map",
         iconName: "Navigation",
       },
       {
         id: "delivery-zones",
+        permission: "settings.view",
         titleKey: "nav.deliveryZones",
         path: "/zones",
         iconName: "MapPin",
-        roles: ["super_admin", "admin"],
       },
     ],
   },
@@ -133,31 +141,35 @@ const NAV_ITEMS: NavItemConfig[] = [
     children: [
       {
         id: "coupons",
+        permission: "coupons.view",
         titleKey: "nav.coupons",
         path: "/coupons",
         iconName: "Tag",
       },
       {
         id: "item-discounts",
+        permission: "restaurant_offers.view",
         titleKey: "nav.itemDiscounts",
         path: "/item-discounts",
         iconName: "Flame",
       },
       {
         id: "platform-offers",
+        permission: "platform_offers.view",
         titleKey: "nav.platformOffers",
         path: "/platform-offers",
         iconName: "Globe",
       },
       {
         id: "delivery-offers",
+        permission: "platform_offers.view",
         titleKey: "nav.deliveryOffers",
         path: "/delivery-offers",
         iconName: "Truck",
-        roles: ["super_admin", "admin"],
       },
       {
         id: "offers",
+        permission: "banners.view",
         titleKey: "nav.adBanners",
         path: "/offers",
         iconName: "Megaphone",
@@ -172,18 +184,21 @@ const NAV_ITEMS: NavItemConfig[] = [
     children: [
       {
         id: "restaurant-activities",
+        permission: "audit.view",
         titleKey: "nav.restaurantActivities",
         path: "/activities/restaurants",
         iconName: "Store",
       },
       {
         id: "driver-activities",
+        permission: "audit.view",
         titleKey: "nav.driverActivities",
         path: "/activities/drivers",
         iconName: "Bike",
       },
       {
         id: "client-activities",
+        permission: "audit.view",
         titleKey: "nav.clientActivities",
         path: "/activities/clients",
         iconName: "Users",
@@ -193,6 +208,7 @@ const NAV_ITEMS: NavItemConfig[] = [
   // 7. Push Notifications (Standalone Tab)
   {
     id: "notifications",
+    permission: "notifications.view",
     titleKey: "nav.notifications",
     path: "/notifications",
     iconName: "Bell",
@@ -200,20 +216,22 @@ const NAV_ITEMS: NavItemConfig[] = [
   // 8. Customers / Clients (Unique Standalone)
   {
     id: "clients",
+    permission: "customers.view",
     titleKey: "nav.customers",
     path: "/clients",
     iconName: "Users",
   },
   {
     id: "refusal-customers",
+    permission: "customers.view",
     titleKey: "nav.refusalCustomers",
     path: "/refusal-customers",
     iconName: "UserX",
-    roles: ["super_admin", "admin"],
   },
   // 9. Ratings Management (Unique Standalone - 5 stars only)
   {
     id: "ratings",
+    permission: "ratings.view",
     titleKey: "nav.ratings",
     path: "/ratings",
     iconName: "Star",
@@ -226,12 +244,14 @@ const NAV_ITEMS: NavItemConfig[] = [
     children: [
       {
         id: "client-faq",
+        permission: "settings.edit",
         titleKey: "nav.clientFaq",
         path: "/client-app/faq",
         iconName: "HelpCircle",
       },
       {
         id: "client-policy",
+        permission: "settings.edit",
         titleKey: "nav.clientPolicy",
         path: "/client-app/policy",
         iconName: "FileText",
@@ -241,6 +261,7 @@ const NAV_ITEMS: NavItemConfig[] = [
   // 8. Support Team & Staff (Unique Standalone)
   {
     id: "users",
+    permission: "staff.manage",
     titleKey: "nav.users",
     path: "/users",
     iconName: "Headphones",
@@ -250,64 +271,64 @@ const NAV_ITEMS: NavItemConfig[] = [
     id: "finance-group",
     titleKey: "nav.financeGroup",
     iconName: "Wallet",
-    roles: ["super_admin", "admin"],
     children: [
       {
         id: "finance-overview",
+        permission: "finance.view",
         titleKey: "nav.financeOverview",
         path: "/finance",
         iconName: "TrendingUp",
-        roles: ["super_admin", "admin"],
       },
       {
         id: "restaurant-settlements",
+        permission: "finance.view",
         titleKey: "nav.restaurantSettlements",
         path: "/restaurant-settlements",
         iconName: "Store",
-        roles: ["super_admin", "admin"],
       },
       {
         id: "driver-settlements",
+        permission: "finance.view",
         titleKey: "nav.driverSettlements",
         path: "/driver-settlements",
         iconName: "Coins",
-        roles: ["super_admin", "admin"],
       },
       {
         id: "settlement-requests",
+        permission: "finance.view",
         titleKey: "nav.settlementRequests",
         path: "/settlement-requests",
         iconName: "FileCheck",
-        roles: ["super_admin", "admin"],
       },
       {
         id: "debt-overview",
+        permission: "finance.view",
         titleKey: "nav.debtOverview",
         path: "/debt-overview",
         iconName: "AlertTriangle",
-        roles: ["super_admin", "admin"],
       },
     ],
   },
   // 10. Audit Logs & Security (Unique Standalone)
   {
     id: "audit-logs",
+    permission: "audit.view",
     titleKey: "nav.auditLogs",
     path: "/audit-log",
     iconName: "ShieldCheck",
-    roles: ["super_admin", "admin"],
   },
   // 11. System Guardrails (Standalone Sidebar Button)
   {
     id: "system-guardrails",
+    permission: "settings.edit",
     titleKey: "nav.systemGuardrails",
     path: "/system-guardrails",
     iconName: "Sliders",
-    roles: ["super_admin", "admin"],
   },
   // 12. System Settings (Unique Standalone)
   {
     id: "settings",
+    permission: "settings.view",
     titleKey: "nav.settings",
     path: "/settings",
     iconName: "Settings",
@@ -366,12 +387,13 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
   const { user } = useAuthStore();
   const location = useLocation();
   const navigate = useNavigate();
-  const isFinanceAdmin = user?.role === "admin" || user?.role === "super_admin";
-  const pendingSettlements = useSettlements({ status: "pending" }, isFinanceAdmin, 60_000).data?.length ?? 0;
+  const canViewFinance = hasPermission(user, "finance.view");
+  const canViewCustomers = hasPermission(user, "customers.view");
+  const pendingSettlements = useSettlements({ status: "pending" }, canViewFinance, 60_000).data?.length ?? 0;
   const overLimitCount =
-    useDebtOverview(isFinanceAdmin).data?.filter((row) => row.level === "over").length ?? 0;
+    useDebtOverview(canViewFinance).data?.filter((row) => row.level === "over").length ?? 0;
   const blockedCustomers =
-    useRefusalCustomers(isFinanceAdmin, 60_000).data?.filter((c) => c.ordering_blocked_at).length ?? 0;
+    useRefusalCustomers(canViewCustomers, 60_000).data?.filter((c) => c.ordering_blocked_at).length ?? 0;
   const itemBadge = (item: NavItemConfig) =>
     item.id === "refusal-customers" ? blockedCustomers || undefined : item.badge;
   const childBadge = (child: NavChildItemConfig) => {
@@ -428,9 +450,13 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
     ? ChevronRight
     : ChevronLeft;
 
+  const canSee = (permission?: NavItemConfig["permission"]) =>
+    !permission || hasPermission(user, permission);
+
+  // A group shows only when at least one of its children is visible.
   const filteredNavItems = NAV_ITEMS.filter((item) => {
-    if (!item.roles || !user) return true;
-    return item.roles.includes(user.role);
+    if (item.children) return item.children.some((child) => canSee(child.permission));
+    return canSee(item.permission);
   });
 
   return (
@@ -510,8 +536,8 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
             // Case A: Dropdown Group (Restaurants, Delivery, Marketing)
             if (hasChildren && item.children) {
-              const visibleChildren = item.children.filter(
-                (child) => !child.roles || !user || child.roles.includes(user.role)
+              const visibleChildren = item.children.filter((child) =>
+                canSee(child.permission)
               );
 
               // Sub-case A1: Collapsed Mode (Popout Floating DropdownMenu)

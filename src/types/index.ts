@@ -1,8 +1,9 @@
+import type { Permission } from "../lib/roles";
+
 export type UserRole =
-  | "super_admin"
   | "admin"
   | "support"
-  | "support_staff"
+  | "accountant"
   | "vendor"
   | "driver"
   | "restaurant_owner"
@@ -13,7 +14,8 @@ export interface AdminUser {
   username: string;
   email: string;
   fullName: string;
-  role: "super_admin" | "support_staff" | "admin" | "support";
+  role: "admin" | "support" | "accountant";
+  permissions: string[];
   avatarUrl?: string;
   lastLoginAt: string;
   phone?: string;
@@ -58,7 +60,7 @@ export interface NavChildItemConfig {
   path: string;
   iconName?: string;
   badge?: string | number;
-  roles?: Array<"super_admin" | "support_staff" | "admin" | "support">;
+  permission?: Permission;
 }
 
 export interface NavItemConfig {
@@ -67,7 +69,7 @@ export interface NavItemConfig {
   path?: string;
   iconName: string;
   badge?: string | number;
-  roles?: Array<"super_admin" | "support_staff" | "admin" | "support">;
+  permission?: Permission;
   children?: NavChildItemConfig[];
 }
 

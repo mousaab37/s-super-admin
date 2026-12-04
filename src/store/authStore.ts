@@ -23,6 +23,54 @@ export interface AuthState {
   resetPassword: (email: string) => Promise<{ success: boolean; message: string }>;
 }
 
+interface MyPermissions {
+  role: AdminUser["role"];
+  is_staff: boolean;
+  is_super_admin: boolean;
+  is_active: boolean;
+  permissions: string[];
+}
+
+type StaffLookup =
+  | { ok: true; user: AdminUser }
+  | { ok: false; reason: "not_staff" | "inactive" };
+
+const NOT_STAFF_ERROR = "غير مصرح لك بالدخول، لوحة الإدارة مخصصة لموظفي الإدارة فقط.";
+const INACTIVE_ERROR = "تم إيقاف حسابك، تواصل مع المشرف العام.";
+
+/** Reads profile + server-side permissions and decides whether this auth user may enter the panel. */
+async function lookupStaff(authUser: {
+  id: string;
+  email?: string | null;
+  last_sign_in_at?: string | null;
+}, fallbackEmail: string): Promise<StaffLookup> {
+  const { data: perms, error: permsError } = await supabase.rpc("my_permissions");
+  const my = perms as MyPermissions | null;
+  if (permsError || !my || !my.is_staff) return { ok: false, reason: "not_staff" };
+  if (!my.is_active) return { ok: false, reason: "inactive" };
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name, username, phone, avatar_url")
+    .eq("id", authUser.id)
+    .single();
+
+  return {
+    ok: true,
+    user: {
+      id: authUser.id,
+      username: profile?.username || authUser.email?.split("@")[0] || "admin",
+      email: authUser.email || fallbackEmail,
+      fullName: profile?.full_name || "موظف الإدارة",
+      role: my.role,
+      permissions: my.permissions ?? [],
+      avatarUrl: profile?.avatar_url,
+      lastLoginAt: authUser.last_sign_in_at || new Date().toISOString(),
+      phone: profile?.phone || "",
+    },
+  };
+}
+
 export const useAuthStore = create<AuthState>()((set, get) => ({
   user: null,
   token: null,
@@ -78,59 +126,15 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         return { success: false, error: err };
       }
 
-      // 2. Verify staff role from profiles before allowing access (as required by ADMIN-ACCESS.md)
-      console.log("[Supabase Auth] Verifying admin/support role for user:", data.user.id);
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("role, full_name, username, phone, avatar_url, is_active")
-        .eq("id", data.user.id)
-        .single();
-
-      if (profileError || !profile || !["admin", "support"].includes(profile.role)) {
-        console.warn("[Supabase Auth] User rejected: not an admin or support staff:", profile?.role);
+      // 2. Verify staff status and permissions on the server
+      const lookup = await lookupStaff(data.user, cleanEmail);
+      if (!lookup.ok) {
         await supabase.auth.signOut();
-        const forbiddenErr = "غير مصرح لك بالدخول، لوحة الإدارة مخصصة للأدمن والدعم الفني فقط.";
-        set({
-          user: null,
-          token: null,
-          isAuthenticated: false,
-          lastAuthError: forbiddenErr,
-        });
-        return {
-          success: false,
-          error: forbiddenErr,
-        };
+        const err = lookup.reason === "inactive" ? INACTIVE_ERROR : NOT_STAFF_ERROR;
+        set({ user: null, token: null, isAuthenticated: false, lastAuthError: err });
+        return { success: false, error: err };
       }
-
-      if (profile.is_active === false) {
-        console.warn("[Supabase Auth] User rejected: account is deactivated");
-        await supabase.auth.signOut();
-        const inactiveErr = "تم إيقاف حسابك، تواصل مع المشرف العام.";
-        set({
-          user: null,
-          token: null,
-          isAuthenticated: false,
-          lastAuthError: inactiveErr,
-        });
-        return {
-          success: false,
-          error: inactiveErr,
-        };
-      }
-
-      // 3. User is an authenticated admin/support staff
-      const adminUser: AdminUser = {
-        id: data.user.id,
-        username: profile.username || data.user.email?.split("@")[0] || "admin",
-        email: data.user.email || cleanEmail,
-        fullName: profile.full_name || "مدير النظام",
-        role: profile.role === "support" ? "support_staff" : "super_admin",
-        avatarUrl: profile.avatar_url,
-        lastLoginAt: data.user.last_sign_in_at || new Date().toISOString(),
-        phone: profile.phone || "",
-      };
-
-      console.log("[Supabase Auth] Login successful. Active AdminUser:", adminUser);
+      const adminUser = lookup.user;
 
       set({
         user: adminUser,
@@ -189,50 +193,19 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
       const user = data.session.user;
 
-      // Verify role from public.profiles
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("role, full_name, username, phone, avatar_url, is_active")
-        .eq("id", user.id)
-        .single();
-
-      if (profileError || !profile || !["admin", "support"].includes(profile.role)) {
-        console.warn("[Supabase Auth] checkSession: Active user is not admin/support, signing out.");
+      const lookup = await lookupStaff(user, "");
+      if (!lookup.ok) {
         await supabase.auth.signOut();
         set({
           user: null,
           token: null,
           isAuthenticated: false,
           isLoadingSession: false,
+          lastAuthError: lookup.reason === "inactive" ? INACTIVE_ERROR : null,
         });
         return;
       }
-
-      if (profile.is_active === false) {
-        console.warn("[Supabase Auth] checkSession: Account is deactivated, signing out.");
-        await supabase.auth.signOut();
-        set({
-          user: null,
-          token: null,
-          isAuthenticated: false,
-          isLoadingSession: false,
-          lastAuthError: "تم إيقاف حسابك، تواصل مع المشرف العام.",
-        });
-        return;
-      }
-
-      const adminUser: AdminUser = {
-        id: user.id,
-        username: profile.username || user.email?.split("@")[0] || "admin",
-        email: user.email || "",
-        fullName: profile.full_name || "مدير النظام",
-        role: profile.role === "support" ? "support_staff" : "super_admin",
-        avatarUrl: profile.avatar_url,
-        lastLoginAt: user.last_sign_in_at || new Date().toISOString(),
-        phone: profile.phone || "",
-      };
-
-      console.log("[Supabase Auth] checkSession: Verified session for admin:", adminUser.email);
+      const adminUser = lookup.user;
 
       set({
         user: adminUser,

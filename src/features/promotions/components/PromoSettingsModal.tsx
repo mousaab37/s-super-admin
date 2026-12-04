@@ -32,7 +32,7 @@ import { Card } from "../../../components/ui/card";
 import { promotionsApi } from "../api/promotionsApi";
 import type { PromoSettings } from "../../../types";
 import { useAuthStore } from "../../../store/authStore";
-import { isSuperAdmin } from "../../../lib/roles";
+import { hasPermission } from "../../../lib/roles";
 
 interface PromoSettingsModalProps {
   isOpen: boolean;
@@ -46,7 +46,7 @@ export const PromoSettingsModal: React.FC<PromoSettingsModalProps> = ({
   onSettingsSaved,
 }) => {
   const { user } = useAuthStore();
-  const canEdit = isSuperAdmin(user);
+  const canEdit = hasPermission(user, "settings.edit");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 

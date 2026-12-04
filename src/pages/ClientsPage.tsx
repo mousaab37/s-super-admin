@@ -51,10 +51,12 @@ import { useAuthStore } from "../store/authStore";
 import { formatCurrency, formatDate } from "../lib/utils";
 import type { ClientRecord } from "../types";
 import { Badge } from "../components/ui/badge";
+import { hasPermission } from "../lib/roles";
 
 export const ClientsPage: React.FC = () => {
   const { clients, addClient, updateClient, deleteClient, toggleClientActive } = useMockStore();
   const { user: currentAdmin } = useAuthStore();
+  const canToggle = hasPermission(currentAdmin, "customers.toggle_active");
 
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "blocked" | "vip">("all");
   const [clientToDelete, setClientToDelete] = useState<ClientRecord | null>(null);
@@ -260,7 +262,7 @@ export const ClientsPage: React.FC = () => {
                   <Edit2 className="w-3.5 h-3.5 text-primary" />
                   <span>تعديل بيانات العميل</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleToggleStatus(c)} className="gap-2 cursor-pointer">
+                {canToggle && <DropdownMenuItem onClick={() => handleToggleStatus(c)} className="gap-2 cursor-pointer">
                   {c.isActive ? (
                     <>
                       <Ban className="w-3.5 h-3.5" />
@@ -272,7 +274,7 @@ export const ClientsPage: React.FC = () => {
                       <span>إلغاء الحظر</span>
                     </>
                   )}
-                </DropdownMenuItem>
+                </DropdownMenuItem>}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => handleDeleteClient(c)}
