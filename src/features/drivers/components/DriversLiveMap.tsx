@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import { Link } from "react-router-dom";
 import { ChevronDown, Loader2, Phone, Search, AlertTriangle } from "lucide-react";
@@ -71,15 +71,33 @@ function KindBadge({ d, kind }: { d: DriverPosition; kind: TrackingKind }) {
 }
 
 /** يضبط حدود الخريطة على العلامات عند أول تحميل فقط */
-function FitOnce({ points }: { points: [number, number][] }) {
+function FitOnce({
+  points,
+  done,
+}: {
+  points: [number, number][];
+  done: React.MutableRefObject<boolean>;
+}) {
   const map = useMap();
-  const done = useRef(false);
   useEffect(() => {
     if (done.current || points.length === 0) return;
     done.current = true;
     if (points.length === 1) map.setView(points[0], 14);
     else map.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 15 });
-  }, [points, map]);
+  }, [points, map, done]);
+  return null;
+}
+
+type MapView = { center: [number, number]; zoom: number };
+
+/** يحفظ آخر مركز/تقريب في مرجع الأب ليبقى بعد إعادة تركيب الخريطة */
+function TrackView({ view }: { view: React.MutableRefObject<MapView | null> }) {
+  const map = useMapEvents({
+    moveend: () => {
+      const c = map.getCenter();
+      view.current = { center: [c.lat, c.lng], zoom: map.getZoom() };
+    },
+  });
   return null;
 }
 
@@ -125,6 +143,8 @@ export const DriversLiveMap: React.FC<DriversLiveMapProps> = ({
   const [notice, setNotice] = useState<string | null>(null);
   const [target, setTarget] = useState<{ id: string; nonce: number; pos: [number, number] } | null>(null);
   const markerRefs = useRef<Map<string, L.Marker>>(new Map());
+  const fitted = useRef(false);
+  const lastView = useRef<MapView | null>(null);
 
   const rows = useMemo(
     () => drivers.map((d) => ({ d, kind: trackingKind(d, now) })),
@@ -218,8 +238,8 @@ export const DriversLiveMap: React.FC<DriversLiveMapProps> = ({
             </div>
           )}
           <MapContainer
-            center={DEFAULT_CENTER}
-            zoom={13}
+            center={lastView.current?.center ?? DEFAULT_CENTER}
+            zoom={lastView.current?.zoom ?? 13}
             scrollWheelZoom
             className="w-full h-full z-0 isolate"
             style={{ width: "100%", height: "100%" }}
@@ -228,7 +248,8 @@ export const DriversLiveMap: React.FC<DriversLiveMapProps> = ({
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
-            <FitOnce points={markerPoints} />
+            <FitOnce points={markerPoints} done={fitted} />
+            <TrackView view={lastView} />
             <FlyToSelected target={target} markers={markerRefs} />
 
             {markers.map(({ d, kind }) => (
