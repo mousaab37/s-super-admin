@@ -286,19 +286,6 @@ export interface UserProfile {
   city?: string;
 }
 
-export interface AuditLogItem {
-  id: string;
-  actorId?: string;
-  actorName: string;
-  action: string;
-  entityType: string;
-  entityId: string;
-  beforeData?: Record<string, unknown>;
-  afterData?: Record<string, unknown>;
-  reason?: string;
-  createdAt: string;
-}
-
 export type DriverStatus = "available" | "on_delivery" | "offline";
 
 export interface DriverWithStats {

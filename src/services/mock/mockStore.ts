@@ -8,7 +8,6 @@ import type {
   MenuItem,
   Coupon,
   UserProfile,
-  AuditLogItem,
   DriverWithStats,
   PlatformSettings,
 } from "../../types";
@@ -138,7 +137,6 @@ export interface MockCatalogState {
   menuItems: MenuItem[];
   coupons: Coupon[];
   users: UserProfile[];
-  auditLogs: AuditLogItem[];
   drivers: DriverWithStats[];
   platformSettings: PlatformSettings;
 
@@ -278,7 +276,6 @@ export const useMockStore = create<MockCatalogState>()(
       users: INITIAL_USERS,
       drivers: INITIAL_DRIVERS,
       platformSettings: INITIAL_PLATFORM_SETTINGS,
-      auditLogs: [],
 
       // Driver actions
       addDriver: (driverData, actorName = "أحمد المصراتي (الإدارة العليا)") => {
@@ -302,19 +299,6 @@ export const useMockStore = create<MockCatalogState>()(
 
         set((state) => ({
           drivers: [newDriver, ...state.drivers],
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName,
-              action: "driver.created",
-              entityType: "driver",
-              entityId: newId,
-              afterData: { fullName: newDriver.fullName, phone: newDriver.phone },
-              reason: "إضافة كابتن توصيل جديد للأسطول",
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
         }));
       },
 
@@ -322,19 +306,6 @@ export const useMockStore = create<MockCatalogState>()(
         const target = get().drivers.find((d) => d.id === driverId);
         set((state) => ({
           drivers: state.drivers.filter((d) => d.id !== driverId),
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName,
-              action: "driver.deleted",
-              entityType: "driver",
-              entityId: driverId,
-              beforeData: target ? { fullName: target.fullName } : undefined,
-              reason: "إزالة كابتن من أسطول التوصيل",
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
         }));
       },
 
@@ -382,20 +353,6 @@ export const useMockStore = create<MockCatalogState>()(
 
         set((state) => ({
           platformSettings: updated,
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName,
-              action: "settings.updated",
-              entityType: "system_settings",
-              entityId: "app_settings",
-              beforeData: prev as unknown as Record<string, unknown>,
-              afterData: updated as unknown as Record<string, unknown>,
-              reason,
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
         }));
       },
 
@@ -423,20 +380,6 @@ export const useMockStore = create<MockCatalogState>()(
                 }
               : r
           ),
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName,
-              action: approved ? "user.account_approved" : "user.account_rejected",
-              entityType: "profile",
-              entityId: userId,
-              beforeData: { isApproved: user.isApproved, isActive: user.isActive },
-              afterData: { isApproved: approved, isActive: approved },
-              reason,
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
         }));
       },
 
@@ -448,20 +391,6 @@ export const useMockStore = create<MockCatalogState>()(
           users: state.users.map((u) =>
             u.id === userId ? { ...u, role: newRole } : u
           ),
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName,
-              action: "user.role_changed",
-              entityType: "profile",
-              entityId: userId,
-              beforeData: { role: user.role },
-              afterData: { role: newRole },
-              reason,
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
         }));
       },
 
@@ -475,20 +404,6 @@ export const useMockStore = create<MockCatalogState>()(
           users: state.users.map((u) =>
             u.id === userId ? { ...u, isActive: nextActive } : u
           ),
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName,
-              action: nextActive ? "user.activated" : "user.suspended",
-              entityType: "profile",
-              entityId: userId,
-              beforeData: { isActive: user.isActive },
-              afterData: { isActive: nextActive },
-              reason,
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
         }));
       },
 
@@ -504,19 +419,6 @@ export const useMockStore = create<MockCatalogState>()(
 
         set((state) => ({
           users: [newStaff, ...state.users],
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName,
-              action: "support_staff.created",
-              entityType: "profile",
-              entityId: id,
-              afterData: { fullName: newStaff.fullName, role: newStaff.role },
-              reason: "إضافة عضو جديد إلى فريق الدعم الفني",
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
         }));
       },
 
@@ -524,19 +426,6 @@ export const useMockStore = create<MockCatalogState>()(
         const staff = get().users.find((u) => u.id === userId);
         set((state) => ({
           users: state.users.filter((u) => u.id !== userId),
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName,
-              action: "support_staff.deleted",
-              entityType: "profile",
-              entityId: userId,
-              beforeData: { fullName: staff?.fullName, role: staff?.role },
-              reason: "إزالة الموظف من فريق الدعم الفني",
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
         }));
       },
 
@@ -558,23 +447,6 @@ export const useMockStore = create<MockCatalogState>()(
 
         set((state) => ({
           users: [newVendor, ...state.users],
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName: "مشرف المنصة",
-              action: "vendor_user.created",
-              entityType: "profile",
-              entityId: id,
-              afterData: {
-                username: newVendor.username,
-                fullName: newVendor.fullName,
-                role: "vendor",
-              },
-              reason: `إنشاء حساب تاجر لمطعم "${vendorData.restaurantName || newVendor.fullName}"`,
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
         }));
 
         return newVendor;
@@ -601,19 +473,6 @@ export const useMockStore = create<MockCatalogState>()(
 
         set((state) => ({
           restaurants: [newRestaurant, ...state.restaurants],
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName: "أحمد المصراتي (الإدارة العليا)",
-              action: "restaurant.created",
-              entityType: "restaurant",
-              entityId: id,
-              afterData: { name: newRestaurant.restaurantName, address: newRestaurant.address },
-              reason: "إضافة مطعم جديد للمنصة",
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
         }));
 
         return newRestaurant;
@@ -624,37 +483,12 @@ export const useMockStore = create<MockCatalogState>()(
           restaurants: state.restaurants.map((r) =>
             r.id === id ? { ...r, ...restaurantData } : r
           ),
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName: "أحمد المصراتي (الإدارة العليا)",
-              action: "restaurant.updated",
-              entityType: "restaurant",
-              entityId: id,
-              afterData: restaurantData,
-              reason: "تحديث بيانات المطعم",
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
         }));
       },
 
       deleteRestaurant: (id) => {
         set((state) => ({
           restaurants: state.restaurants.filter((r) => r.id !== id),
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName: "أحمد المصراتي (الإدارة العليا)",
-              action: "restaurant.deleted",
-              entityType: "restaurant",
-              entityId: id,
-              reason: "حذف مطعم من النظام",
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
         }));
         return true;
       },
@@ -696,20 +530,6 @@ export const useMockStore = create<MockCatalogState>()(
           restaurants: state.restaurants.map((r) =>
             r.id === restaurantId ? { ...r, commissionRate: newRate } : r
           ),
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName,
-              action: "restaurant.commission_updated",
-              entityType: "restaurant",
-              entityId: restaurantId,
-              beforeData: { commissionRate: rst.commissionRate },
-              afterData: { commissionRate: newRate },
-              reason,
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
         }));
       },
 
@@ -828,19 +648,6 @@ export const useMockStore = create<MockCatalogState>()(
         };
         set((state) => ({
           coupons: [newCpn, ...state.coupons],
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName: "أحمد المصراتي (الإدارة العليا)",
-              action: "coupon.created",
-              entityType: "coupon",
-              entityId: newCpn.id,
-              afterData: { code: newCpn.code, discountValue: newCpn.discountValue },
-              reason: "إضافة كوبون ترويجي جديد",
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
         }));
         return newCpn;
       },
