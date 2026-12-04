@@ -1,7 +1,7 @@
 import { ROLE_LABELS } from "../../lib/roles";
 import { FAILURE_REASON_LABELS_AR, ORDER_STATUS_LABELS_AR, OFFER_RESPONSE_LABELS_AR } from "../orders/statusLabels";
 import type { OrderOfferResponse, OrderStatus } from "../orders/types";
-import type { TimelineEvent } from "./types";
+import type { AuditEntry, TimelineEvent } from "./types";
 
 export const ACTION_LABELS_AR: Record<string, string> = {
   settlement_recorded: "تسجيل تسوية",
@@ -36,6 +36,7 @@ const TABLE_LABELS_AR: Record<string, string> = {
   admin_notification_campaigns: "حملة إشعارات",
   service_areas: "منطقة خدمة",
   customer_coupons: "كوبون زبون",
+  ordering_exceptions: "استثناء إيقاف الطلبات",
 };
 
 const VERB_LABELS_AR: Record<string, string> = {
@@ -55,6 +56,23 @@ export function actionLabel(code: string): string {
     return `${VERB_LABELS_AR[m[2]]} ${table}`;
   }
   return `إجراء: ${code}`;
+}
+
+/** Label of a full audit row: special cases for ordering settings, else actionLabel(action). */
+export function auditEntryLabel(entry: Pick<AuditEntry, "action" | "entity_label" | "after_data">): string {
+  const { action } = entry;
+  if (action === "db.app_settings.update") {
+    if (entry.entity_label === "ordering_pause") {
+      const value = entry.after_data?.value as { active?: unknown } | undefined;
+      if (value && typeof value === "object" && value.active === true) return "إيقاف استقبال الطلبات";
+      if (value && typeof value === "object" && value.active === false) return "تشغيل استقبال الطلبات";
+      return "إيقاف/تشغيل استقبال الطلبات";
+    }
+    if (entry.entity_label === "ordering_hours") return "تعديل ساعات الطلب";
+  }
+  const m = /^db\.ordering_exceptions\.(insert|update|delete)$/.exec(action);
+  if (m) return `${VERB_LABELS_AR[m[1]]} استثناء إيقاف الطلبات`;
+  return actionLabel(action);
 }
 
 export function roleLabel(role: string | null | undefined): string | null {

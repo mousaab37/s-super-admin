@@ -39,7 +39,9 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { Badge } from "../../components/ui/badge";
-import { ROLE_LABELS } from "../../lib/roles";
+import { ROLE_LABELS, hasPermission } from "../../lib/roles";
+import { useOrderingStatus } from "../../features/ordering/hooks/useOrdering";
+import { reasonText, untilText } from "../../features/ordering/statusText";
 
 interface HeaderProps {
   onMobileMenuToggle: () => void;
@@ -52,6 +54,9 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
   const { theme, toggleTheme } = useUIStore();
   const { isSoundMuted, toggleSoundMute } = useNotificationsStore();
   const { restaurants, drivers } = useMockStore();
+  const orderingQ = useOrderingStatus();
+  const ordering = orderingQ.isError ? undefined : orderingQ.data;
+  const canViewSettings = hasPermission(user, "settings.view");
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -283,6 +288,37 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
 
       {/* Right / End Section: Language, Theme, Notifications, User Menu */}
       <div className="flex items-center gap-2">
+        {/* Ordering platform status */}
+        {ordering && (
+          <button
+            type="button"
+            disabled={!canViewSettings}
+            onClick={() => navigate("/settings?tab=ordering")}
+            title={
+              ordering.accepting
+                ? "المنصة تستقبل الطلبات"
+                : `${reasonText(ordering)}${ordering.message ? ` — ${ordering.message}` : ""} — ${untilText(ordering)}`
+            }
+            className={`flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-medium border ${
+              ordering.accepting
+                ? "border-success/30 bg-success-soft text-success"
+                : "border-destructive/30 bg-destructive/5 text-destructive"
+            } ${canViewSettings ? "cursor-pointer" : "cursor-default"}`}
+          >
+            <span className={`w-2 h-2 rounded-full ${ordering.accepting ? "bg-success" : "bg-destructive"}`} />
+            {ordering.accepting ? (
+              <span className="hidden md:inline">تستقبل الطلبات</span>
+            ) : (
+              <span className="hidden md:flex flex-col items-start leading-tight text-start">
+                <span>الطلبات متوقفة</span>
+                <span className="text-[10px] font-normal opacity-80">
+                  {reasonText(ordering)} · {untilText(ordering)}
+                </span>
+              </span>
+            )}
+          </button>
+        )}
+
         {/* Language Switcher */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

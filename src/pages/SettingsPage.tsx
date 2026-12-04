@@ -16,6 +16,7 @@ import {
   Contact,
   Smartphone,
   Database,
+  CalendarClock,
   type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
@@ -45,6 +46,7 @@ import {
 } from "../features/settings/api/platformSettingsApi";
 import { ContactSettingsTab } from "../features/settings/components/ContactSettingsTab";
 import { AppVersionsTab } from "../features/settings/components/AppVersionsTab";
+import { OrderingSettingsTab } from "../features/ordering/components/OrderingSettingsTab";
 
 type FormState = Record<PlatformSettingField, string>;
 type SettingValue = number | null;
@@ -267,6 +269,7 @@ const TABS: TabConfig[] = [
 const CUSTOM_TABS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: "contact", label: "التواصل والروابط", icon: Contact },
   { id: "versions", label: "إصدارات التطبيقات", icon: Smartphone },
+  { id: "ordering", label: "ساعات العمل وإيقاف الطلبات", icon: CalendarClock },
 ];
 
 /** تبويب يظهر في آخر الشريط، بعد التبويبات المستقلة */
@@ -383,6 +386,11 @@ export const SettingsPage: React.FC = () => {
   );
   const setVersionsDirty = useCallback(
     (d: boolean) => setCustomDirty((p) => (p.versions === d ? p : { ...p, versions: d })),
+    []
+  );
+
+  const setOrderingDirty = useCallback(
+    (d: boolean) => setCustomDirty((p) => (p.ordering === d ? p : { ...p, ordering: d })),
     []
   );
 
@@ -691,6 +699,13 @@ export const SettingsPage: React.FC = () => {
         </TabsContent>
         <TabsContent value="versions" forceMount className="data-[state=inactive]:hidden">
           <AppVersionsTab canEdit={canEdit} onDirtyChange={setVersionsDirty} />
+        </TabsContent>
+        <TabsContent value="ordering" forceMount className="data-[state=inactive]:hidden">
+          <OrderingSettingsTab
+            canEdit={canEdit}
+            userId={currentAdmin?.id ?? null}
+            onDirtyChange={setOrderingDirty}
+          />
         </TabsContent>
       </Tabs>
 

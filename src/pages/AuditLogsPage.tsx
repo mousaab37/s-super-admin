@@ -23,7 +23,7 @@ import {
   toIsoRange,
 } from "../features/audit/components/LogFilters";
 import { useAuditFilters, useAuditLog } from "../features/audit/hooks/useAudit";
-import { actionLabel, entityTypeLabel, roleLabel } from "../features/audit/actionLabels";
+import { actionLabel, auditEntryLabel, entityTypeLabel, roleLabel } from "../features/audit/actionLabels";
 import type { AuditEntry } from "../features/audit/types";
 
 const PAGE_SIZE = LOG_PAGE_SIZE;
@@ -55,7 +55,7 @@ const DetailsDialog: React.FC<{ entry: AuditEntry | null; onClose: () => void }>
         {entry && (
           <>
             <DialogHeader>
-              <DialogTitle>{actionLabel(entry.action)}</DialogTitle>
+              <DialogTitle>{auditEntryLabel(entry)}</DialogTitle>
               <DialogDescription>
                 {entry.actor_name ?? "النظام"}
                 {roleLabel(entry.actor_role) ? ` (${roleLabel(entry.actor_role)})` : ""} · {formatDate(entry.created_at)}
@@ -162,7 +162,7 @@ export const AuditLogsPage: React.FC = () => {
       id: "action",
       header: "الإجراء",
       enableSorting: false,
-      cell: ({ row }) => <span className="text-sm">{actionLabel(row.original.action)}</span>,
+      cell: ({ row }) => <span className="text-sm">{auditEntryLabel(row.original)}</span>,
     },
     {
       id: "entity",
@@ -245,7 +245,7 @@ export const AuditLogsPage: React.FC = () => {
               hidePagination
               initialPageSize={PAGE_SIZE}
               onRowClick={setSelected}
-              getRowLabel={(row) => `عرض تفاصيل: ${actionLabel(row.action)}`}
+              getRowLabel={(row) => `عرض تفاصيل: ${auditEntryLabel(row)}`}
               emptyTitle="لا توجد سجلات"
               emptyDescription="لا نتائج مطابقة للفلاتر الحالية."
             />
