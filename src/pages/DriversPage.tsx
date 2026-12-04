@@ -12,6 +12,7 @@ import { DriversTable } from "../features/drivers/components/DriversTable";
 import { AddDriverModal } from "../features/drivers/components/AddDriverModal";
 import { driversApi, type DriverRow } from "../features/drivers/api/driversApi";
 import { useCan } from "../lib/roles";
+import { getPlatformSettings } from "../features/settings/api/platformSettingsApi";
 
 export const DriversPage: React.FC = () => {
   const canCreate = useCan("drivers.create");
@@ -19,6 +20,7 @@ export const DriversPage: React.FC = () => {
   const [drivers, setDrivers] = useState<DriverRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [minOffers, setMinOffers] = useState(10);
 
   const reload = useCallback(async () => {
     setIsLoading(true);
@@ -36,6 +38,12 @@ export const DriversPage: React.FC = () => {
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  useEffect(() => {
+    void getPlatformSettings().then(({ data, error: settingsError }) => {
+      if (!settingsError && data.acceptanceMinOffers > 0) setMinOffers(data.acceptanceMinOffers);
+    });
+  }, []);
 
   const totalDrivers = drivers.length;
   const onlineCount = drivers.filter((d) => d.isOnline).length;
@@ -69,6 +77,7 @@ export const DriversPage: React.FC = () => {
           isLoading={isLoading}
           error={error}
           reload={reload}
+          minOffers={minOffers}
         />
       </div>
 

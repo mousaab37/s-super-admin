@@ -68,6 +68,9 @@ const FIELD_LABELS: Record<PlatformSettingField, string> = {
   promoMaxDiscountPercent: "سقف الخصم النسبي (%)",
   promoMaxDiscountAmount: "سقف مبلغ الخصم الثابت (ل.س)",
   logRetentionDays: "مدة حفظ السجلات (أيام)",
+  acceptanceWarningRate: "حد التحذير (%)",
+  acceptanceBlockRate: "حد إيقاف العروض (%)",
+  acceptanceMinOffers: "أقل عدد عروض قبل التطبيق",
 };
 
 interface FieldRule {
@@ -97,6 +100,9 @@ const FIELD_RULES: Record<PlatformSettingField, FieldRule> = {
   promoMaxDiscountPercent: { min: 1, max: 100, integer: true, step: 1 },
   promoMaxDiscountAmount: { min: 0, integer: true, step: 1, optional: true },
   logRetentionDays: { min: 30, max: 3650, integer: true, step: 1 },
+  acceptanceWarningRate: { min: 1, max: 100, integer: true, step: 1 },
+  acceptanceBlockRate: { min: 0, max: 100, integer: true, step: 1 },
+  acceptanceMinOffers: { min: 1, max: 50, integer: true, step: 1 },
 };
 
 interface FieldHint {
@@ -171,6 +177,23 @@ const TABS: TabConfig[] = [
             icon: Clock,
           },
           { field: "driverMaxOffers", hint: "بعدهم يُلغى الطلب: لا كابتن" },
+        ],
+      },
+      {
+        title: "نسبة القبول",
+        fields: [
+          {
+            field: "acceptanceWarningRate",
+            hint: "تحته يرى الكابتن تنبيهاً في تطبيقه",
+          },
+          {
+            field: "acceptanceBlockRate",
+            hint: "تحته لا تصله عروض جديدة من التوزيع حتى يصفّرها الدعم. حسابه يبقى يعمل",
+          },
+          {
+            field: "acceptanceMinOffers",
+            hint: "لا تحذير ولا إيقاف قبل هذا العدد من العروض بعد آخر تصفير. النسبة تُحسب على آخر 50 عرضاً",
+          },
         ],
       },
     ],
@@ -477,6 +500,14 @@ export const SettingsPage: React.FC = () => {
         toast.error(err);
         return;
       }
+    }
+
+    if (
+      tab.id === "drivers" &&
+      Number(formState.acceptanceBlockRate) > Number(formState.acceptanceWarningRate)
+    ) {
+      toast.error("حد إيقاف العروض يجب ألا يتجاوز حد التحذير");
+      return;
     }
 
     if (Object.keys(getTabChanges(tab)).length === 0) {

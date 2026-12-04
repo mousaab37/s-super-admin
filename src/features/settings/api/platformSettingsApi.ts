@@ -17,6 +17,9 @@ export const PLATFORM_SETTING_KEYS = {
   promoMaxDiscountPercent: "promo_max_discount_percent",
   promoMaxDiscountAmount: "promo_max_discount_amount",
   logRetentionDays: "log_retention_days",
+  acceptanceWarningRate: "acceptance_warning_rate",
+  acceptanceBlockRate: "acceptance_block_rate",
+  acceptanceMinOffers: "acceptance_min_offers",
 } as const;
 
 export type PlatformSettingField = keyof typeof PLATFORM_SETTING_KEYS;
@@ -45,6 +48,9 @@ export interface PlatformSettings {
   /** null = بلا سقف */
   promoMaxDiscountAmount: number | null;
   logRetentionDays: number;
+  acceptanceWarningRate: number;
+  acceptanceBlockRate: number;
+  acceptanceMinOffers: number;
   updatedAt: string | null;
   updatedBy: string | null;
 }
@@ -66,6 +72,9 @@ const DEFAULTS: PlatformSettings = {
   promoMaxDiscountPercent: 0,
   promoMaxDiscountAmount: null,
   logRetentionDays: 0,
+  acceptanceWarningRate: 0,
+  acceptanceBlockRate: 0,
+  acceptanceMinOffers: 0,
   updatedAt: null,
   updatedBy: null,
 };

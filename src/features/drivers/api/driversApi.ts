@@ -14,6 +14,7 @@ export type DriverRow = {
   plateNumber: string | null;
   completedDeliveries: number;
   activeOrderNumber: string | null;
+  acceptance: DriverAcceptance | null;
 };
 
 function mapDriverRpcError(error: { code?: string; message?: string }): string {
@@ -26,7 +27,54 @@ function mapDriverRpcError(error: { code?: string; message?: string }): string {
   return "تعذّر تغيير حالة الحساب";
 }
 
+export type AcceptanceLevel = "none" | "warning" | "blocked";
+
+export type DriverAcceptance = {
+  driverId: string;
+  accepted: number;
+  counted: number;
+  /** null إذا لم يُحسب أي عرض */
+  rate: number | null;
+  level: AcceptanceLevel;
+  resetAt: string | null;
+};
+
+function mapAcceptanceError(error: { code?: string; message?: string }): string {
+  const text = `${error.code ?? ""} ${error.message ?? ""}`;
+  if (text.includes("REASON_REQUIRED")) return "اكتب سبباً من 3 أحرف على الأقل";
+  if (text.includes("ACCOUNT_NOT_FOUND")) return "الكابتن غير موجود";
+  if (error.code === "42501") return "ليست لديك صلاحية لهذه العملية.";
+  return "تعذّر تصفير نسبة القبول";
+}
+
 export const driversApi = {
+  /** نسبة القبول لكل كابتن (تُحسب على الخادم) */
+  async getDriversAcceptance(): Promise<Map<string, DriverAcceptance>> {
+    const { data, error } = await supabase.rpc("admin_driver_acceptance");
+    if (error) throw error;
+    const map = new Map<string, DriverAcceptance>();
+    for (const r of (data as any[] | null) || []) {
+      const id = String(r.driver_id);
+      map.set(id, {
+        driverId: id,
+        accepted: Number(r.accepted ?? 0),
+        counted: Number(r.counted ?? 0),
+        rate: r.rate == null ? null : Number(r.rate),
+        level: (r.level as AcceptanceLevel) ?? "none",
+        resetAt: r.reset_at ?? null,
+      });
+    }
+    return map;
+  },
+
+  async resetAcceptance(driverId: string, reason: string): Promise<void> {
+    const { error } = await supabase.rpc("admin_reset_driver_acceptance", {
+      p_driver_id: driverId,
+      p_reason: reason.trim(),
+    });
+    if (error) throw new Error(mapAcceptanceError(error));
+  },
+
   async getDrivers(): Promise<DriverRow[]> {
     const { data: profiles, error } = await supabase
       .from("profiles")
@@ -41,7 +89,7 @@ export const driversApi = {
 
     const ids = list.map((p) => String(p.id));
 
-    const [dpRes, ordersRes, posRes] = await Promise.all([
+    const [dpRes, ordersRes, posRes, accRes] = await Promise.all([
       supabase
         .from("driver_profiles")
         .select("driver_id, is_online, online_since, vehicle_type, plate_number")
@@ -52,6 +100,10 @@ export const driversApi = {
         .eq("status", "delivered")
         .in("driver_id", ids),
       supabase.rpc("admin_driver_positions"),
+      driversApi.getDriversAcceptance().catch((err) => {
+        console.warn("Failed to load driver acceptance:", err?.message);
+        return new Map<string, DriverAcceptance>();
+      }),
     ]);
 
     if (dpRes.error) console.warn("Failed to load driver profiles:", dpRes.error.message);
@@ -92,6 +144,7 @@ export const driversApi = {
           plateNumber: dp?.plate_number || null,
           completedDeliveries: deliveredById.get(id) || 0,
           activeOrderNumber: activeById.get(id) ?? null,
+          acceptance: accRes.get(id) ?? null,
         };
       })
       .sort((a, b) => {

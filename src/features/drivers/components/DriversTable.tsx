@@ -1,12 +1,14 @@
 import React, { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { KeyRound, ScrollText } from "lucide-react";
+import { KeyRound, RotateCcw, ScrollText } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "../../../components/ui/button";
 import { Switch } from "../../../components/ui/switch";
 import { Textarea } from "../../../components/ui/textarea";
 import { Label } from "../../../components/ui/label";
+import { Badge } from "../../../components/ui/badge";
+import { ReasonDialog } from "../../../components/shared/ReasonDialog";
 import {
   Dialog,
   DialogContent,
@@ -24,14 +26,49 @@ import { useBlockedDriverIds } from "../../finance/hooks/useBlockedDrivers";
 import { useAuthStore } from "../../../store/authStore";
 import { formatDate } from "../../../lib/utils";
 import { hasPermission } from "../../../lib/roles";
-import { driversApi, type DriverRow } from "../api/driversApi";
+import { driversApi, type DriverAcceptance, type DriverRow } from "../api/driversApi";
 
 interface DriversTableProps {
   drivers: DriverRow[];
   isLoading: boolean;
   error: string | null;
   reload: () => void | Promise<void>;
+  /** أقل عدد عروض قبل تطبيق التحذير/الإيقاف (من الإعدادات) */
+  minOffers?: number;
 }
+
+const LEVEL_TEXT: Record<DriverAcceptance["level"], string> = {
+  none: "text-success",
+  warning: "text-warning",
+  blocked: "text-destructive",
+};
+
+function rateText(rate: number | null): string {
+  return rate === null ? "—" : `${rate.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
+}
+
+const AcceptanceCell: React.FC<{ a: DriverAcceptance | null; minOffers: number }> = ({
+  a,
+  minOffers,
+}) => {
+  if (!a) return <span className="text-muted-foreground">—</span>;
+  const few = a.counted < minOffers;
+  const color = few ? "text-muted-foreground" : LEVEL_TEXT[a.level];
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className={`font-medium ${color}`} dir="ltr">
+          {rateText(a.rate)}
+        </span>
+        {a.level === "warning" && <Badge variant="warning">تحذير</Badge>}
+        {a.level === "blocked" && <Badge variant="destructive">العروض موقوفة</Badge>}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {a.accepted} من {a.counted} عرضاً{few ? ` (أقل من ${minOffers} عروض)` : ""}
+      </p>
+    </div>
+  );
+};
 
 function connectionOf(d: DriverRow): { status: string; label: string } {
   if (d.activeOrderNumber) return { status: "pending", label: "في مهمة" };
@@ -51,12 +88,15 @@ export const DriversTable: React.FC<DriversTableProps> = ({
   isLoading,
   error,
   reload,
+  minOffers = 10,
 }) => {
   const { user: currentAdmin } = useAuthStore();
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [viewingDriver, setViewingDriver] = useState<DriverRow | null>(null);
   const [toggleTarget, setToggleTarget] = useState<DriverRow | null>(null);
   const [resetTarget, setResetTarget] = useState<DriverRow | null>(null);
+  const [acceptanceTarget, setAcceptanceTarget] = useState<DriverRow | null>(null);
+  const [isResettingAcceptance, setIsResettingAcceptance] = useState(false);
   const [reason, setReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -90,12 +130,30 @@ export const DriversTable: React.FC<DriversTableProps> = ({
     }
   };
 
+  const handleResetAcceptance = async (reasonText: string): Promise<string | null> => {
+    if (!acceptanceTarget) return null;
+    setIsResettingAcceptance(true);
+    try {
+      await driversApi.resetAcceptance(acceptanceTarget.id, reasonText);
+      toast.success("تم التصفير");
+      setAcceptanceTarget(null);
+      setViewingDriver(null);
+      await reload();
+      return null;
+    } catch (err) {
+      return err instanceof Error ? err.message : "تعذّر تصفير نسبة القبول";
+    } finally {
+      setIsResettingAcceptance(false);
+    }
+  };
+
   const filteredDrivers = useMemo(
     () =>
       drivers.filter((d) => {
         if (statusFilter === "online") return d.isOnline;
         if (statusFilter === "active") return d.isActive;
         if (statusFilter === "inactive") return !d.isActive;
+        if (statusFilter === "blocked_offers") return d.acceptance?.level === "blocked";
         return true;
       }),
     [drivers, statusFilter],
@@ -154,8 +212,16 @@ export const DriversTable: React.FC<DriversTableProps> = ({
           </div>
         ),
       },
+      {
+        id: "acceptance",
+        header: "نسبة القبول",
+        enableSorting: false,
+        enableGlobalFilter: false,
+        accessorFn: (d) => d.acceptance?.rate ?? -1,
+        cell: ({ row }) => <AcceptanceCell a={row.original.acceptance} minOffers={minOffers} />,
+      },
     ],
-    [blockedDriverIds],
+    [blockedDriverIds, minOffers],
   );
 
   return (
@@ -189,6 +255,11 @@ export const DriversTable: React.FC<DriversTableProps> = ({
                 { id: "online", label: "متصل", count: drivers.filter((d) => d.isOnline).length },
                 { id: "active", label: "نشط", count: drivers.filter((d) => d.isActive).length },
                 { id: "inactive", label: "موقوف", count: drivers.filter((d) => !d.isActive).length },
+                {
+                  id: "blocked_offers",
+                  label: "موقوفة عروضهم",
+                  count: drivers.filter((d) => d.acceptance?.level === "blocked").length,
+                },
               ]}
             />
           </>
@@ -225,6 +296,25 @@ export const DriversTable: React.FC<DriversTableProps> = ({
                 {viewingDriver.isOnline && viewingDriver.onlineSince && (
                   <DetailRow label="متصل منذ">{formatDate(viewingDriver.onlineSince)}</DetailRow>
                 )}
+                <DetailRow label="نسبة القبول">
+                  <AcceptanceCell a={viewingDriver.acceptance} minOffers={minOffers} />
+                </DetailRow>
+                {viewingDriver.acceptance && (
+                  <>
+                    <DetailRow label="حالة العروض">
+                      {viewingDriver.acceptance.level === "blocked"
+                        ? "العروض موقوفة"
+                        : viewingDriver.acceptance.level === "warning"
+                        ? "تحذير"
+                        : "طبيعية"}
+                    </DetailRow>
+                    <DetailRow label="آخر تصفير">
+                      {viewingDriver.acceptance.resetAt
+                        ? formatDate(viewingDriver.acceptance.resetAt)
+                        : "—"}
+                    </DetailRow>
+                  </>
+                )}
                 <DetailRow label="حالة الحساب">
                   {canToggleActive ? (
                     <span className="inline-flex items-center gap-2">
@@ -245,6 +335,17 @@ export const DriversTable: React.FC<DriversTableProps> = ({
               </div>
 
               <DialogFooter className="gap-2 sm:gap-2">
+                {canToggleActive && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={() => setAcceptanceTarget(viewingDriver)}
+                  >
+                    <RotateCcw className="size-3.5" />
+                    تصفير نسبة القبول
+                  </Button>
+                )}
                 {canResetPassword && (
                   <Button
                     variant="outline"
@@ -278,6 +379,17 @@ export const DriversTable: React.FC<DriversTableProps> = ({
           )}
         </DialogContent>
       </Dialog>
+
+      <ReasonDialog
+        open={acceptanceTarget !== null}
+        onClose={() => setAcceptanceTarget(null)}
+        title={`تصفير نسبة القبول${acceptanceTarget ? ` — ${acceptanceTarget.fullName}` : ""}`}
+        description="ستبدأ النسبة من جديد، وتعود العروض إن كانت موقوفة"
+        confirmLabel="تصفير نسبة القبول"
+        variant="default"
+        isPending={isResettingAcceptance}
+        onSubmit={handleResetAcceptance}
+      />
 
       {resetTarget && (
         <ResetPasswordModal
