@@ -1,22 +1,35 @@
 import { supabase } from "../../../lib/supabase/client";
+import { COMMON_RPC_ERROR_MESSAGES, mapRpcError } from "../../../lib/http/rpcErrorMap";
 
-export interface RatingCustomer {
-  id: string;
-  full_name: string | null;
-  phone: string | null;
-}
+export type RatingKind = "restaurant" | "driver";
+export type RatingTypeFilter = "all" | RatingKind;
 
 export interface RatingRow {
+  kind: RatingKind;
   id: string;
-  restaurant_id: string;
-  user_id: string;
-  order_id: string | null;
-  rating: number;
-  review: string | null;
   created_at: string;
-  restaurant: { id: string; restaurant_name: string } | null;
-  order: { id: string; order_number: string | number | null } | null;
-  customer: RatingCustomer | null;
+  rating: number;
+  /** للمطعم فقط */
+  review: string | null;
+  target_id: string | null;
+  target_name: string | null;
+  order_id: string | null;
+  order_number: string | null;
+  customer_id: string | null;
+  customer_name: string | null;
+}
+
+export interface RatingsQuery {
+  type: RatingTypeFilter;
+  target: string;
+  /** 1–5، أو "" للكل */
+  rating: string;
+  /** ISO، شامل */
+  from: string;
+  /** ISO، غير شامل */
+  to: string;
+  page: number;
+  pageSize: number;
 }
 
 export interface RestaurantRatingSummary {
@@ -27,49 +40,42 @@ export interface RestaurantRatingSummary {
 }
 
 export const ratingsApi = {
-  async getRatings(): Promise<{ rows: RatingRow[]; total: number }> {
-    const { data, error, count } = await supabase
-      .from("restaurant_ratings")
-      .select(
-        "id, restaurant_id, user_id, order_id, rating, review, created_at, restaurant:restaurants(id, restaurant_name), order:orders(id, order_number)",
-        { count: "exact" }
-      )
-      .order("created_at", { ascending: false })
-      .limit(500);
-
-    if (error) throw error;
-
-    const rows = (data || []) as any[];
-    const userIds = Array.from(new Set(rows.map((r) => r.user_id).filter(Boolean)));
-
-    const customers = new Map<string, RatingCustomer>();
-    if (userIds.length > 0) {
-      const { data: profiles, error: profilesError } = await supabase
-        .from("profiles")
-        .select("id, full_name, phone")
-        .in("id", userIds);
-      if (profilesError) {
-        console.warn("Failed to load rating customers:", profilesError);
-      }
-      for (const p of (profiles || []) as RatingCustomer[]) {
-        customers.set(p.id, p);
-      }
-    }
-
+  async listRatings({
+    type,
+    target,
+    rating,
+    from,
+    to,
+    page,
+    pageSize,
+  }: RatingsQuery): Promise<{ rows: RatingRow[]; total: number }> {
+    const { data, error } = await supabase.rpc("admin_ratings", {
+      p_type: type,
+      p_target: target || null,
+      p_rating: rating ? Number(rating) : null,
+      p_from: from || null,
+      p_to: to || null,
+      p_limit: pageSize,
+      p_offset: page * pageSize,
+    });
+    if (error) throw mapRpcError(error, COMMON_RPC_ERROR_MESSAGES, "تعذّر تحميل التقييمات");
+    const raws = (data ?? []) as any[];
+    const str = (v: unknown) => (v == null || v === "" ? null : String(v));
     return {
-      rows: rows.map((r) => ({
+      rows: raws.map((r) => ({
+        kind: r.kind === "driver" ? "driver" : "restaurant",
         id: String(r.id),
-        restaurant_id: String(r.restaurant_id),
-        user_id: String(r.user_id),
-        order_id: r.order_id ? String(r.order_id) : null,
+        created_at: String(r.created_at),
         rating: Number(r.rating),
-        review: r.review ?? null,
-        created_at: r.created_at,
-        restaurant: r.restaurant ?? null,
-        order: r.order ?? null,
-        customer: customers.get(r.user_id) ?? null,
+        review: str(r.review),
+        target_id: str(r.target_id),
+        target_name: str(r.target_name),
+        order_id: str(r.order_id),
+        order_number: str(r.order_number),
+        customer_id: str(r.customer_id),
+        customer_name: str(r.customer_name),
       })),
-      total: count ?? rows.length,
+      total: raws.length ? Number(raws[0].total_count ?? 0) : 0,
     };
   },
 

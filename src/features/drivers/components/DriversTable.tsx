@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { KeyRound, RotateCcw, ScrollText } from "lucide-react";
+import { KeyRound, RotateCcw, ScrollText, Star, ShieldCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "../../../components/ui/button";
@@ -26,7 +26,7 @@ import { useBlockedDriverIds } from "../../finance/hooks/useBlockedDrivers";
 import { useAuthStore } from "../../../store/authStore";
 import { formatDate } from "../../../lib/utils";
 import { hasPermission } from "../../../lib/roles";
-import { driversApi, type DriverAcceptance, type DriverRow } from "../api/driversApi";
+import { driversApi, type DriverAcceptance, type DriverRating, type DriverRow } from "../api/driversApi";
 
 interface DriversTableProps {
   drivers: DriverRow[];
@@ -35,6 +35,10 @@ interface DriversTableProps {
   reload: () => void | Promise<void>;
   /** أقل عدد عروض قبل تطبيق التحذير/الإيقاف (من الإعدادات) */
   minOffers?: number;
+  /** أقل عدد تقييمات قبل تطبيق التحذير/الإيقاف (من الإعدادات) */
+  ratingMinCount?: number;
+  /** عدد التقييمات الجديدة المسموحة بعد رفع الحظر (من الإعدادات) */
+  ratingGraceCount?: number;
 }
 
 const LEVEL_TEXT: Record<DriverAcceptance["level"], string> = {
@@ -70,6 +74,29 @@ const AcceptanceCell: React.FC<{ a: DriverAcceptance | null; minOffers: number }
   );
 };
 
+const RatingCell: React.FC<{ r: DriverRating | null; minCount: number }> = ({ r, minCount }) => {
+  if (!r || r.avgRating === null) return <span className="text-muted-foreground">—</span>;
+  const few = r.ratingCount < minCount;
+  const color = few ? "text-muted-foreground" : LEVEL_TEXT[r.level];
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className={`inline-flex items-center gap-1 font-medium ${color}`} dir="ltr">
+          <Star className="size-3.5 fill-current" />
+          {r.avgRating.toFixed(2)} ({r.ratingCount})
+        </span>
+        {r.level === "warning" && <Badge variant="warning">تحذير</Badge>}
+        {r.level === "blocked" && <Badge variant="destructive">العروض موقوفة (تقييم)</Badge>}
+      </div>
+      {few && <p className="text-xs text-muted-foreground">(أقل من {minCount})</p>}
+    </div>
+  );
+};
+
+/** العروض موقوفة بنسبة القبول أو بالتقييم */
+const isOffersBlocked = (d: DriverRow) =>
+  d.acceptance?.level === "blocked" || d.rating?.level === "blocked";
+
 function connectionOf(d: DriverRow): { status: string; label: string } {
   if (d.activeOrderNumber) return { status: "pending", label: "في مهمة" };
   if (d.isOnline) return { status: "active", label: "متصل" };
@@ -89,6 +116,8 @@ export const DriversTable: React.FC<DriversTableProps> = ({
   error,
   reload,
   minOffers = 10,
+  ratingMinCount = 10,
+  ratingGraceCount = 20,
 }) => {
   const { user: currentAdmin } = useAuthStore();
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -97,6 +126,8 @@ export const DriversTable: React.FC<DriversTableProps> = ({
   const [resetTarget, setResetTarget] = useState<DriverRow | null>(null);
   const [acceptanceTarget, setAcceptanceTarget] = useState<DriverRow | null>(null);
   const [isResettingAcceptance, setIsResettingAcceptance] = useState(false);
+  const [ratingTarget, setRatingTarget] = useState<DriverRow | null>(null);
+  const [isUnblockingRating, setIsUnblockingRating] = useState(false);
   const [reason, setReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -147,13 +178,30 @@ export const DriversTable: React.FC<DriversTableProps> = ({
     }
   };
 
+  const handleUnblockRating = async (reasonText: string): Promise<string | null> => {
+    if (!ratingTarget) return null;
+    setIsUnblockingRating(true);
+    try {
+      await driversApi.unblockRating(ratingTarget.id, reasonText);
+      toast.success("تم رفع حظر التقييم");
+      setRatingTarget(null);
+      setViewingDriver(null);
+      await reload();
+      return null;
+    } catch (err) {
+      return err instanceof Error ? err.message : "تعذّر رفع حظر التقييم";
+    } finally {
+      setIsUnblockingRating(false);
+    }
+  };
+
   const filteredDrivers = useMemo(
     () =>
       drivers.filter((d) => {
         if (statusFilter === "online") return d.isOnline;
         if (statusFilter === "active") return d.isActive;
         if (statusFilter === "inactive") return !d.isActive;
-        if (statusFilter === "blocked_offers") return d.acceptance?.level === "blocked";
+        if (statusFilter === "blocked_offers") return isOffersBlocked(d);
         return true;
       }),
     [drivers, statusFilter],
@@ -220,8 +268,16 @@ export const DriversTable: React.FC<DriversTableProps> = ({
         accessorFn: (d) => d.acceptance?.rate ?? -1,
         cell: ({ row }) => <AcceptanceCell a={row.original.acceptance} minOffers={minOffers} />,
       },
+      {
+        id: "rating",
+        header: "التقييم",
+        enableSorting: false,
+        enableGlobalFilter: false,
+        accessorFn: (d) => d.rating?.avgRating ?? -1,
+        cell: ({ row }) => <RatingCell r={row.original.rating} minCount={ratingMinCount} />,
+      },
     ],
-    [blockedDriverIds, minOffers],
+    [blockedDriverIds, minOffers, ratingMinCount],
   );
 
   return (
@@ -258,7 +314,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({
                 {
                   id: "blocked_offers",
                   label: "موقوفة عروضهم",
-                  count: drivers.filter((d) => d.acceptance?.level === "blocked").length,
+                  count: drivers.filter(isOffersBlocked).length,
                 },
               ]}
             />
@@ -315,6 +371,30 @@ export const DriversTable: React.FC<DriversTableProps> = ({
                     </DetailRow>
                   </>
                 )}
+                <DetailRow label="التقييم">
+                  <RatingCell r={viewingDriver.rating} minCount={ratingMinCount} />
+                </DetailRow>
+                {viewingDriver.rating && (
+                  <>
+                    <DetailRow label="حالة التقييم">
+                      {viewingDriver.rating.level === "blocked"
+                        ? "العروض موقوفة بالتقييم"
+                        : viewingDriver.rating.level === "warning"
+                        ? "تحذير"
+                        : "طبيعية"}
+                    </DetailRow>
+                    <DetailRow label="آخر رفع حظر">
+                      {viewingDriver.rating.unblockedAt
+                        ? formatDate(viewingDriver.rating.unblockedAt)
+                        : "—"}
+                    </DetailRow>
+                    {viewingDriver.rating.sinceUnblock !== null && (
+                      <DetailRow label="فرصة بعد رفع الحظر">
+                        {viewingDriver.rating.sinceUnblock} من {ratingGraceCount}
+                      </DetailRow>
+                    )}
+                  </>
+                )}
                 <DetailRow label="حالة الحساب">
                   {canToggleActive ? (
                     <span className="inline-flex items-center gap-2">
@@ -344,6 +424,30 @@ export const DriversTable: React.FC<DriversTableProps> = ({
                   >
                     <RotateCcw className="size-3.5" />
                     تصفير نسبة القبول
+                  </Button>
+                )}
+                {canToggleActive && viewingDriver.rating?.level === "blocked" && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={() => setRatingTarget(viewingDriver)}
+                  >
+                    <ShieldCheck className="size-3.5" />
+                    رفع حظر التقييم
+                  </Button>
+                )}
+                {hasPermission(currentAdmin, "ratings.view") && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={() =>
+                      navigate(`/ratings?type=driver&target=${encodeURIComponent(viewingDriver.id)}`)
+                    }
+                  >
+                    <Star className="size-3.5" />
+                    تقييماته
                   </Button>
                 )}
                 {canResetPassword && (
@@ -389,6 +493,17 @@ export const DriversTable: React.FC<DriversTableProps> = ({
         variant="default"
         isPending={isResettingAcceptance}
         onSubmit={handleResetAcceptance}
+      />
+
+      <ReasonDialog
+        open={ratingTarget !== null}
+        onClose={() => setRatingTarget(null)}
+        title={`رفع حظر التقييم${ratingTarget ? ` — ${ratingTarget.fullName}` : ""}`}
+        description={`يأخذ الكابتن فرصة ${ratingGraceCount} تقييماً جديداً قبل أن يُحظر مرة أخرى. المتوسط لا يتغير`}
+        confirmLabel="رفع الحظر"
+        variant="default"
+        isPending={isUnblockingRating}
+        onSubmit={handleUnblockRating}
       />
 
       {resetTarget && (

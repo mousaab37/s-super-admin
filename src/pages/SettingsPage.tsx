@@ -71,6 +71,10 @@ const FIELD_LABELS: Record<PlatformSettingField, string> = {
   acceptanceWarningRate: "حد التحذير (%)",
   acceptanceBlockRate: "حد إيقاف العروض (%)",
   acceptanceMinOffers: "أقل عدد عروض قبل التطبيق",
+  ratingWarning: "حد تحذير التقييم (نجوم)",
+  ratingBlock: "حد إيقاف العروض بالتقييم (نجوم)",
+  ratingMinCount: "أقل عدد تقييمات قبل التطبيق",
+  ratingGraceCount: "فرصة بعد رفع الحظر (تقييمات)",
 };
 
 interface FieldRule {
@@ -103,6 +107,10 @@ const FIELD_RULES: Record<PlatformSettingField, FieldRule> = {
   acceptanceWarningRate: { min: 1, max: 100, integer: true, step: 1 },
   acceptanceBlockRate: { min: 0, max: 100, integer: true, step: 1 },
   acceptanceMinOffers: { min: 1, max: 50, integer: true, step: 1 },
+  ratingWarning: { min: 1, max: 5, integer: false, step: 0.1 },
+  ratingBlock: { min: 1, max: 5, integer: false, step: 0.1 },
+  ratingMinCount: { min: 1, max: 50, integer: true, step: 1 },
+  ratingGraceCount: { min: 1, max: 100, integer: true, step: 1 },
 };
 
 interface FieldHint {
@@ -193,6 +201,24 @@ const TABS: TabConfig[] = [
           {
             field: "acceptanceMinOffers",
             hint: "لا تحذير ولا إيقاف قبل هذا العدد من العروض بعد آخر تصفير. النسبة تُحسب على آخر 50 عرضاً",
+          },
+        ],
+      },
+      {
+        title: "التقييم",
+        fields: [
+          { field: "ratingWarning", hint: "تحته يرى الكابتن تنبيهاً" },
+          {
+            field: "ratingBlock",
+            hint: "تحته تتوقف عنه العروض حتى يرفع الدعم الحظر",
+          },
+          {
+            field: "ratingMinCount",
+            hint: "المتوسط على آخر 50 تقييماً ولا يُصفَّر",
+          },
+          {
+            field: "ratingGraceCount",
+            hint: "لا يُحظر بالتقييم مرة أخرى قبل هذا العدد من التقييمات الجديدة",
           },
         ],
       },
@@ -507,6 +533,11 @@ export const SettingsPage: React.FC = () => {
       Number(formState.acceptanceBlockRate) > Number(formState.acceptanceWarningRate)
     ) {
       toast.error("حد إيقاف العروض يجب ألا يتجاوز حد التحذير");
+      return;
+    }
+
+    if (tab.id === "drivers" && Number(formState.ratingBlock) > Number(formState.ratingWarning)) {
+      toast.error("حد إيقاف العروض بالتقييم يجب ألا يتجاوز حد التحذير");
       return;
     }
 

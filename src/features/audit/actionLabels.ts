@@ -20,6 +20,7 @@ export const ACTION_LABELS_AR: Record<string, string> = {
   "order.driver_assigned": "تعيين كابتن",
   "order.payment_collected": "تأكيد تحصيل الدفع",
   "driver.acceptance_reset": "تصفير نسبة قبول كابتن",
+  "driver.rating_unblocked": "رفع حظر تقييم كابتن",
 };
 
 const TABLE_LABELS_AR: Record<string, string> = {

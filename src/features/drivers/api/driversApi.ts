@@ -16,6 +16,7 @@ export type DriverRow = {
   completedDeliveries: number;
   activeOrderNumber: string | null;
   acceptance: DriverAcceptance | null;
+  rating: DriverRating | null;
 };
 
 function mapDriverRpcError(error: { code?: string; message?: string }): string {
@@ -40,12 +41,55 @@ export type DriverAcceptance = {
   resetAt: string | null;
 };
 
+export type DriverRating = {
+  driverId: string;
+  /** null إذا لم يوجد تقييم */
+  avgRating: number | null;
+  ratingCount: number;
+  /** التقييمات الجديدة منذ آخر رفع حظر، أو null إن لم يُرفع قط */
+  sinceUnblock: number | null;
+  level: AcceptanceLevel;
+  unblockedAt: string | null;
+};
+
 const ACCEPTANCE_ERROR_MESSAGES: RpcErrorMessages = [
   ["ACCOUNT_NOT_FOUND", "الكابتن غير موجود"],
   ...COMMON_RPC_ERROR_MESSAGES,
 ];
 
+const RATING_ERROR_MESSAGES: RpcErrorMessages = [
+  ["ACCOUNT_NOT_FOUND", "الكابتن غير موجود"],
+  ...COMMON_RPC_ERROR_MESSAGES,
+];
+
 export const driversApi = {
+  /** متوسط تقييم كل كابتن وحالته (يُحسب على الخادم) */
+  async getDriversRatingSummary(): Promise<Map<string, DriverRating>> {
+    const { data, error } = await supabase.rpc("admin_driver_ratings_summary");
+    if (error) throw error;
+    const map = new Map<string, DriverRating>();
+    for (const r of (data as any[] | null) || []) {
+      const id = String(r.driver_id);
+      map.set(id, {
+        driverId: id,
+        avgRating: r.avg_rating == null ? null : Number(r.avg_rating),
+        ratingCount: Number(r.rating_count ?? 0),
+        sinceUnblock: r.since_unblock == null ? null : Number(r.since_unblock),
+        level: (r.level as AcceptanceLevel) ?? "none",
+        unblockedAt: r.unblocked_at ?? null,
+      });
+    }
+    return map;
+  },
+
+  async unblockRating(driverId: string, reason: string): Promise<void> {
+    const { error } = await supabase.rpc("admin_unblock_driver_rating", {
+      p_driver_id: driverId,
+      p_reason: reason.trim(),
+    });
+    if (error) throw mapRpcError(error, RATING_ERROR_MESSAGES, "تعذّر رفع حظر التقييم");
+  },
+
   /** نسبة القبول لكل كابتن (تُحسب على الخادم) */
   async getDriversAcceptance(): Promise<Map<string, DriverAcceptance>> {
     const { data, error } = await supabase.rpc("admin_driver_acceptance");
@@ -87,7 +131,7 @@ export const driversApi = {
 
     const ids = list.map((p) => String(p.id));
 
-    const [dpRes, ordersRes, posRes, accRes] = await Promise.all([
+    const [dpRes, ordersRes, posRes, accRes, ratingRes] = await Promise.all([
       supabase
         .from("driver_profiles")
         .select("driver_id, is_online, online_since, vehicle_type, plate_number")
@@ -101,6 +145,10 @@ export const driversApi = {
       driversApi.getDriversAcceptance().catch((err) => {
         console.warn("Failed to load driver acceptance:", err?.message);
         return new Map<string, DriverAcceptance>();
+      }),
+      driversApi.getDriversRatingSummary().catch((err) => {
+        console.warn("Failed to load driver ratings:", err?.message);
+        return new Map<string, DriverRating>();
       }),
     ]);
 
@@ -143,6 +191,7 @@ export const driversApi = {
           completedDeliveries: deliveredById.get(id) || 0,
           activeOrderNumber: activeById.get(id) ?? null,
           acceptance: accRes.get(id) ?? null,
+          rating: ratingRes.get(id) ?? null,
         };
       })
       .sort((a, b) => {

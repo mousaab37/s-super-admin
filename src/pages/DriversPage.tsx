@@ -21,6 +21,8 @@ export const DriversPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [minOffers, setMinOffers] = useState(10);
+  const [ratingMinCount, setRatingMinCount] = useState(10);
+  const [ratingGraceCount, setRatingGraceCount] = useState(20);
 
   const reload = useCallback(async () => {
     setIsLoading(true);
@@ -41,7 +43,10 @@ export const DriversPage: React.FC = () => {
 
   useEffect(() => {
     void getPlatformSettings().then(({ data, error: settingsError }) => {
-      if (!settingsError && data.acceptanceMinOffers > 0) setMinOffers(data.acceptanceMinOffers);
+      if (settingsError) return;
+      if (data.acceptanceMinOffers > 0) setMinOffers(data.acceptanceMinOffers);
+      if (data.ratingMinCount > 0) setRatingMinCount(data.ratingMinCount);
+      if (data.ratingGraceCount > 0) setRatingGraceCount(data.ratingGraceCount);
     });
   }, []);
 
@@ -78,6 +83,8 @@ export const DriversPage: React.FC = () => {
           error={error}
           reload={reload}
           minOffers={minOffers}
+          ratingMinCount={ratingMinCount}
+          ratingGraceCount={ratingGraceCount}
         />
       </div>
 

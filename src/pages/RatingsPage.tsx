@@ -1,11 +1,15 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useMemo } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
-import { Star, Store, RefreshCw, AlertTriangle, Award, ThumbsUp, Info } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { Star, Store, Bike, RefreshCw, Award } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { MetricCard } from "../components/shared/MetricCard";
 import { DataTable } from "../components/shared/DataTable";
-import { Card } from "../components/ui/card";
+import { ErrorState } from "../components/shared/EmptyState";
+import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
+import { Label } from "../components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import {
   Dialog,
@@ -24,8 +28,19 @@ import {
 import {
   ratingsApi,
   type RatingRow,
+  type RatingTypeFilter,
   type RestaurantRatingSummary,
 } from "../features/ratings/api/ratingsApi";
+import { driversApi } from "../features/drivers/api/driversApi";
+import { restaurantsSupabaseApi } from "../features/restaurants/api/restaurantsSupabaseApi";
+import {
+  DateRangeFilter,
+  EntityPicker,
+  LOG_PAGE_SIZE,
+  LogPager,
+  isDateOnly,
+  toIsoRange,
+} from "../features/audit/components/LogFilters";
 import { formatDate } from "../lib/utils";
 
 const StarDisplay: React.FC<{ value: number }> = ({ value }) => (
@@ -42,133 +57,131 @@ const StarDisplay: React.FC<{ value: number }> = ({ value }) => (
   </div>
 );
 
-interface SummaryRow extends RestaurantRatingSummary {
-  fiveStarCount: number;
-  lowCount: number;
-}
+const TYPE_OPTIONS: { id: RatingTypeFilter; label: string }[] = [
+  { id: "all", label: "الكل" },
+  { id: "restaurant", label: "المطاعم" },
+  { id: "driver", label: "الكباتن" },
+];
 
 export const RatingsPage: React.FC = () => {
-  const [ratings, setRatings] = useState<RatingRow[]>([]);
-  const [total, setTotal] = useState(0);
-  const [summary, setSummary] = useState<RestaurantRatingSummary[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
-  const [activeTab, setActiveTab] = useState<"records" | "summary">("records");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const fromParam = searchParams.get("from");
+  const toParam = searchParams.get("to");
+  const from = isDateOnly(fromParam) ? fromParam : "";
+  const to = isDateOnly(toParam) ? toParam : "";
+  const typeParam = searchParams.get("type");
+  const type: RatingTypeFilter =
+    typeParam === "restaurant" || typeParam === "driver" ? typeParam : "all";
+  const target = type === "all" ? "" : searchParams.get("target") ?? "";
 
-  const [restaurantFilter, setRestaurantFilter] = useState("all");
-  const [starsFilter, setStarsFilter] = useState("all");
+  const ratingParam = searchParams.get("rating");
+  const rating = ratingParam && /^[1-5]$/.test(ratingParam) ? ratingParam : "";
+
+  const [page, setPage] = useState(0);
+  const [activeTab, setActiveTab] = useState<"records" | "summary">("records");
   const [reviewView, setReviewView] = useState<RatingRow | null>(null);
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
-    setHasError(false);
-    try {
-      const [ratingsRes, summaryRes] = await Promise.all([
-        ratingsApi.getRatings(),
-        ratingsApi.getRestaurantRatingSummary(),
-      ]);
-      setRatings(ratingsRes.rows);
-      setTotal(ratingsRes.total);
-      setSummary(summaryRes);
-    } catch (err) {
-      console.warn("Failed to load ratings:", err);
-      setHasError(true);
-    } finally {
-      setIsLoading(false);
+  const update = (patch: Record<string, string | undefined>) => {
+    const next = new URLSearchParams(searchParams);
+    for (const [k, v] of Object.entries(patch)) {
+      if (v) next.set(k, v);
+      else if (v !== undefined) next.delete(k);
     }
-  }, []);
+    setPage(0);
+    setSearchParams(next, { replace: true });
+  };
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const ratingsQuery = useQuery({
+    queryKey: ["ratings", "list", type, target, rating, from, to, page],
+    queryFn: () =>
+      ratingsApi.listRatings({
+        type,
+        target,
+        rating,
+        ...toIsoRange(from, to),
+        page,
+        pageSize: LOG_PAGE_SIZE,
+      }),
+    placeholderData: keepPreviousData,
+  });
 
-  const stats = useMemo(() => {
-    const avg =
-      ratings.length > 0 ? ratings.reduce((sum, r) => sum + r.rating, 0) / ratings.length : null;
-    return {
-      avg: avg != null ? avg.toFixed(1) : "—",
-      highCount: ratings.filter((r) => r.rating >= 4).length,
-      lowCount: ratings.filter((r) => r.rating <= 2).length,
-    };
-  }, [ratings]);
+  const summaryQuery = useQuery({
+    queryKey: ["ratings", "restaurant-summary"],
+    queryFn: () => ratingsApi.getRestaurantRatingSummary(),
+    staleTime: 60_000,
+  });
 
-  const restaurantOptions = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const r of ratings) {
-      map.set(r.restaurant_id, r.restaurant?.restaurant_name || "مطعم غير معروف");
+  const restaurantsQuery = useQuery({
+    queryKey: ["ratings", "restaurant-options"],
+    queryFn: async () => {
+      const { data, error } = await restaurantsSupabaseApi.getRestaurants();
+      if (error) throw error;
+      return data;
+    },
+    enabled: type === "restaurant",
+    staleTime: 60_000,
+  });
+
+  const driversQuery = useQuery({
+    queryKey: ["ratings", "driver-options"],
+    queryFn: () => driversApi.getDrivers(),
+    enabled: type === "driver",
+    staleTime: 60_000,
+  });
+
+  const targetOptions = useMemo(() => {
+    if (type === "restaurant") {
+      return (restaurantsQuery.data ?? []).map((r) => ({ id: r.id, name: r.restaurantName }));
     }
-    return Array.from(map.entries());
-  }, [ratings]);
+    if (type === "driver") {
+      return (driversQuery.data ?? []).map((d) => ({ id: d.id, name: d.fullName }));
+    }
+    return [];
+  }, [type, restaurantsQuery.data, driversQuery.data]);
 
-  const filteredRatings = useMemo(
-    () =>
-      ratings.filter((r) => {
-        if (restaurantFilter !== "all" && r.restaurant_id !== restaurantFilter) return false;
-        if (starsFilter !== "all" && r.rating !== Number(starsFilter)) return false;
-        return true;
-      }),
-    [ratings, restaurantFilter, starsFilter]
-  );
-
-  const summaryRows: SummaryRow[] = useMemo(
-    () =>
-      summary.map((s) => {
-        const own = ratings.filter((r) => r.restaurant_id === s.id);
-        return {
-          ...s,
-          fiveStarCount: own.filter((r) => r.rating === 5).length,
-          lowCount: own.filter((r) => r.rating <= 2).length,
-        };
-      }),
-    [summary, ratings]
-  );
+  const { data, isLoading, isError, error, refetch, isFetching } = ratingsQuery;
+  const rows = data?.rows ?? [];
+  const total = data?.total ?? 0;
 
   const recordColumns: ColumnDef<RatingRow>[] = [
     {
-      id: "order",
-      header: "رقم الطلب",
-      cell: ({ row }) => (
-        <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
-          {row.original.order?.order_number != null ? `#${row.original.order.order_number}` : "—"}
-        </span>
-      ),
+      id: "kind",
+      header: "النوع",
+      enableSorting: false,
+      cell: ({ row }) =>
+        row.original.kind === "driver" ? (
+          <Badge variant="secondary" className="gap-1">
+            <Bike className="w-3 h-3" />
+            كابتن
+          </Badge>
+        ) : (
+          <Badge variant="outline" className="gap-1">
+            <Store className="w-3 h-3" />
+            مطعم
+          </Badge>
+        ),
     },
     {
-      id: "customer",
-      header: "الزبون",
-      cell: ({ row }) => {
-        const c = row.original.customer;
-        return (
-          <div>
-            <p className="font-semibold text-foreground text-xs">
-              {c?.full_name || "زبون غير معروف"}
-            </p>
-            {c?.phone && (
-              <p className="text-xs text-muted-foreground font-mono mt-0.5" dir="ltr">
-                {c.phone}
-              </p>
-            )}
-          </div>
-        );
-      },
-    },
-    {
-      id: "restaurant",
-      header: "المطعم",
+      id: "target",
+      header: "الجهة",
+      enableSorting: false,
       cell: ({ row }) => (
         <span className="font-semibold text-foreground text-xs">
-          {row.original.restaurant?.restaurant_name || "مطعم غير معروف"}
+          {row.original.target_name ||
+            (row.original.kind === "driver" ? "كابتن غير معروف" : "مطعم غير معروف")}
         </span>
       ),
     },
     {
-      accessorKey: "rating",
+      id: "rating",
       header: "النجوم",
+      enableSorting: false,
       cell: ({ row }) => <StarDisplay value={row.original.rating} />,
     },
     {
       id: "review",
       header: "التعليق",
+      enableSorting: false,
       cell: ({ row }) => {
         const review = row.original.review?.trim();
         if (!review) return <span className="text-muted-foreground">—</span>;
@@ -189,8 +202,34 @@ export const RatingsPage: React.FC = () => {
       },
     },
     {
-      accessorKey: "created_at",
+      id: "customer",
+      header: "الزبون",
+      enableSorting: false,
+      cell: ({ row }) => (
+        <span className="text-xs text-foreground">{row.original.customer_name || "—"}</span>
+      ),
+    },
+    {
+      id: "order",
+      header: "رقم الطلب",
+      enableSorting: false,
+      cell: ({ row }) =>
+        row.original.order_number ? (
+          <Link
+            to={`/logs/order?order=${encodeURIComponent(row.original.order_number)}`}
+            className="font-mono text-xs text-primary hover:underline"
+            dir="ltr"
+          >
+            #{row.original.order_number}
+          </Link>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        ),
+    },
+    {
+      id: "created_at",
       header: "التاريخ",
+      enableSorting: false,
       cell: ({ row }) => (
         <span className="text-muted-foreground font-mono text-xs whitespace-nowrap">
           {formatDate(row.original.created_at)}
@@ -199,7 +238,7 @@ export const RatingsPage: React.FC = () => {
     },
   ];
 
-  const summaryColumns: ColumnDef<SummaryRow>[] = [
+  const summaryColumns: ColumnDef<RestaurantRatingSummary>[] = [
     {
       accessorKey: "restaurant_name",
       header: "المطعم",
@@ -227,22 +266,6 @@ export const RatingsPage: React.FC = () => {
         <span className="font-mono text-xs">{row.original.total_reviews ?? 0}</span>
       ),
     },
-    {
-      accessorKey: "fiveStarCount",
-      header: "5 نجوم",
-      cell: ({ row }) => <span className="font-mono text-xs">{row.original.fiveStarCount}</span>,
-    },
-    {
-      accessorKey: "lowCount",
-      header: "≤ 2 نجمة",
-      cell: ({ row }) => (
-        <span
-          className={`font-mono text-xs ${row.original.lowCount > 0 ? "text-destructive font-bold" : ""}`}
-        >
-          {row.original.lowCount}
-        </span>
-      ),
-    },
   ];
 
   return (
@@ -253,119 +276,138 @@ export const RatingsPage: React.FC = () => {
           <Button
             variant="outline"
             size="sm"
-            onClick={loadData}
-            disabled={isLoading}
+            onClick={() => {
+              void refetch();
+              void summaryQuery.refetch();
+            }}
+            disabled={isFetching}
             className="gap-1.5 text-xs"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
             <span>تحديث</span>
           </Button>
         }
       />
 
-      <div className="p-3 rounded-lg border bg-muted/30 text-xs text-muted-foreground flex items-start gap-2">
-        <Info className="w-4 h-4 shrink-0 mt-0.5" />
-        <div className="space-y-0.5">
-          <p>تقييم الكباتن غير متوفر بعد</p>
-          {total > 500 && <p>تُعرض آخر 500 تقييم من {total}</p>}
-        </div>
-      </div>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "records" | "summary")}>
+        <TabsList className="bg-muted/60 border border-border">
+          <TabsTrigger value="records" className="text-xs gap-1.5 cursor-pointer">
+            <Star className="w-3.5 h-3.5" />
+            <span>سجل التقييمات</span>
+          </TabsTrigger>
+          <TabsTrigger value="summary" className="text-xs gap-1.5 cursor-pointer">
+            <Award className="w-3.5 h-3.5" />
+            <span>ملخص المطاعم</span>
+          </TabsTrigger>
+        </TabsList>
 
-      {hasError ? (
-        <Card className="p-8 flex flex-col items-center gap-3 text-xs text-muted-foreground">
-          <span>تعذّر تحميل التقييمات</span>
-          <Button variant="outline" size="sm" onClick={loadData} className="gap-1.5 text-xs">
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>إعادة المحاولة</span>
-          </Button>
-        </Card>
-      ) : (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <MetricCard
-              title="إجمالي التقييمات"
-              value={total}
-              icon={Award}
-            />
-            <MetricCard
-              title="متوسط النجوم"
-              value={stats.avg === "—" ? "—" : `${stats.avg} / 5`}
-              icon={Store}
-            />
+        <TabsContent value="records" className="space-y-4 mt-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <DateRangeFilter from={from} to={to} onChange={update} />
+            <div className="space-y-1">
+              <Label className="text-xs">النوع</Label>
+              <Select
+                value={type}
+                onValueChange={(v) => update({ type: v === "all" ? "" : v, target: "" })}
+              >
+                <SelectTrigger className="w-36">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TYPE_OPTIONS.map((o) => (
+                    <SelectItem key={o.id} value={o.id}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">النجوم</Label>
+              <Select
+                value={rating || "all"}
+                onValueChange={(v) => update({ rating: v === "all" ? "" : v })}
+              >
+                <SelectTrigger className="w-36">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">الكل</SelectItem>
+                  {[5, 4, 3, 2, 1].map((n) => (
+                    <SelectItem key={n} value={String(n)}>
+                      {n} {n === 1 ? "نجمة" : "نجوم"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {type !== "all" && (
+              <EntityPicker
+                key={type}
+                label={type === "driver" ? "الكابتن" : "المطعم"}
+                allLabel={type === "driver" ? "كل الكباتن" : "كل المطاعم"}
+                searchPlaceholder={type === "driver" ? "بحث عن كابتن" : "بحث عن مطعم"}
+                value={target}
+                options={targetOptions}
+                onChange={(id) => update({ target: id || "" })}
+              />
+            )}
           </div>
 
-          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "records" | "summary")}>
-            <TabsList className="bg-muted/60 border border-border">
-              <TabsTrigger value="records" className="text-xs gap-1.5 cursor-pointer">
-                <Star className="w-3.5 h-3.5" />
-                <span>سجل التقييمات ({ratings.length})</span>
-              </TabsTrigger>
-              <TabsTrigger value="summary" className="text-xs gap-1.5 cursor-pointer">
-                <Award className="w-3.5 h-3.5" />
-                <span>ملخص المطاعم</span>
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="records" className="space-y-4 mt-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <Select value={restaurantFilter} onValueChange={setRestaurantFilter}>
-                  <SelectTrigger className="h-8 text-xs w-[200px]">
-                    <SelectValue placeholder="المطعم" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">كل المطاعم</SelectItem>
-                    {restaurantOptions.map(([id, name]) => (
-                      <SelectItem key={id} value={id}>
-                        {name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Select value={starsFilter} onValueChange={setStarsFilter}>
-                  <SelectTrigger className="h-8 text-xs w-[140px]">
-                    <SelectValue placeholder="النجوم" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">كل النجوم</SelectItem>
-                    {[5, 4, 3, 2, 1].map((n) => (
-                      <SelectItem key={n} value={String(n)}>
-                        {n} {n === 1 ? "نجمة" : "نجوم"}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+          {isError ? (
+            <ErrorState
+              title="تعذّر تحميل التقييمات"
+              description={error instanceof Error ? error.message : undefined}
+              retryLabel="إعادة المحاولة"
+              onRetry={() => refetch()}
+            />
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <MetricCard title="عدد التقييمات (حسب الفلتر الحالي)" value={total} icon={Award} />
               </div>
 
               <DataTable
                 columns={recordColumns}
-                data={filteredRatings}
+                data={rows}
                 isLoading={isLoading}
                 enableGlobalFilter={false}
-                emptyTitle="لا توجد تقييمات بعد"
+                hidePagination
+                initialPageSize={LOG_PAGE_SIZE}
+                emptyTitle="لا توجد تقييمات"
+                emptyDescription="لا نتائج مطابقة للفلاتر الحالية."
               />
-            </TabsContent>
+              <LogPager total={total} page={page} isFetching={isFetching} onPage={setPage} />
+            </>
+          )}
+        </TabsContent>
 
-            <TabsContent value="summary" className="mt-4">
-              <DataTable
-                columns={summaryColumns}
-                data={summaryRows}
-                isLoading={isLoading}
-                enableGlobalFilter={false}
-                emptyTitle="لا توجد مطاعم"
-              />
-            </TabsContent>
-          </Tabs>
-        </>
-      )}
+        <TabsContent value="summary" className="mt-4">
+          {summaryQuery.isError ? (
+            <ErrorState
+              title="تعذّر تحميل ملخص المطاعم"
+              retryLabel="إعادة المحاولة"
+              onRetry={() => summaryQuery.refetch()}
+            />
+          ) : (
+            <DataTable
+              columns={summaryColumns}
+              data={summaryQuery.data ?? []}
+              isLoading={summaryQuery.isLoading}
+              enableGlobalFilter={false}
+              emptyTitle="لا توجد مطاعم"
+            />
+          )}
+        </TabsContent>
+      </Tabs>
 
       <Dialog open={Boolean(reviewView)} onOpenChange={(open) => !open && setReviewView(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold">تعليق الزبون</DialogTitle>
             <DialogDescription className="text-xs">
-              {reviewView?.customer?.full_name || "زبون غير معروف"} —{" "}
-              {reviewView?.restaurant?.restaurant_name || "مطعم غير معروف"}
+              {reviewView?.customer_name || "زبون غير معروف"} —{" "}
+              {reviewView?.target_name || "مطعم غير معروف"}
             </DialogDescription>
           </DialogHeader>
           {reviewView && (

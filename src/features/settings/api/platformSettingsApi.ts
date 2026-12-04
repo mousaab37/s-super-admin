@@ -20,6 +20,10 @@ export const PLATFORM_SETTING_KEYS = {
   acceptanceWarningRate: "acceptance_warning_rate",
   acceptanceBlockRate: "acceptance_block_rate",
   acceptanceMinOffers: "acceptance_min_offers",
+  ratingWarning: "rating_warning",
+  ratingBlock: "rating_block",
+  ratingMinCount: "rating_min_count",
+  ratingGraceCount: "rating_grace_count",
 } as const;
 
 export type PlatformSettingField = keyof typeof PLATFORM_SETTING_KEYS;
@@ -51,6 +55,10 @@ export interface PlatformSettings {
   acceptanceWarningRate: number;
   acceptanceBlockRate: number;
   acceptanceMinOffers: number;
+  ratingWarning: number;
+  ratingBlock: number;
+  ratingMinCount: number;
+  ratingGraceCount: number;
   updatedAt: string | null;
   updatedBy: string | null;
 }
@@ -75,6 +83,10 @@ const DEFAULTS: PlatformSettings = {
   acceptanceWarningRate: 0,
   acceptanceBlockRate: 0,
   acceptanceMinOffers: 0,
+  ratingWarning: 0,
+  ratingBlock: 0,
+  ratingMinCount: 0,
+  ratingGraceCount: 0,
   updatedAt: null,
   updatedBy: null,
 };
