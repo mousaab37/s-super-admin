@@ -5,7 +5,6 @@ import type {
   MenuItem,
   Coupon,
   UserProfile,
-  ClientRecord,
 } from "../../types";
 
 // Comprehensive platform food categories (التصنيفات العامة للمنصة)
@@ -80,4 +79,3 @@ export const INITIAL_MENU_CATEGORIES: MenuCategory[] = [];
 export const INITIAL_MENU_ITEMS: MenuItem[] = [];
 export const INITIAL_COUPONS: Coupon[] = [];
 export const INITIAL_USERS: UserProfile[] = [];
-export const INITIAL_CLIENTS: ClientRecord[] = [];

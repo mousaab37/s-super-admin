@@ -1,632 +1,457 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import {
-  Users,
-  Search,
-  Plus,
-  Phone,
-  Mail,
-  MapPin,
-  ShoppingBag,
-  BadgeCheck,
-  Ban,
-  CheckCircle2,
-  MoreVertical,
-  Edit2,
-  Trash2,
-  UserCheck,
-  Star,
-  DollarSign,
-  FileText,
-} from "lucide-react";
+import { Ban, ChevronLeft, ChevronRight, MapPin, MoreVertical, Search, ShieldCheck } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
-import { StatusBadge } from "../components/shared/StatusBadge";
-import { ConfirmDialog } from "../components/shared/ConfirmDialog";
-import { FilterBar } from "../components/shared/FilterBar";
+import { ErrorState } from "../components/shared/EmptyState";
+import { ReasonDialog } from "../components/shared/ReasonDialog";
+import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
-import { Card } from "../components/ui/card";
-import { Label } from "../components/ui/label";
-import { SyrianPhoneInput } from "../components/shared/SyrianPhoneInput";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../components/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "../components/ui/dialog";
-import { useMockStore } from "../services/mock/mockStore";
-import { useAuthStore } from "../store/authStore";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../components/ui/sheet";
+import { DEFAULT_RPC_ERROR } from "../lib/http/rpcErrorMap";
+import { useCan } from "../lib/roles";
 import { formatCurrency, formatDate } from "../lib/utils";
-import type { ClientRecord } from "../types";
-import { Badge } from "../components/ui/badge";
-import { hasPermission } from "../lib/roles";
+import { useCustomerDetail, useCustomers, useSetCustomerBlocked } from "../features/customers/hooks/useCustomers";
+import type { CustomerDetail, CustomerFilter, CustomerRow } from "../features/customers/types";
+import { ORDER_STATUS_LABELS_AR, failureReasonLabel } from "../features/orders/statusLabels";
+import type { OrderStatus } from "../features/orders/types";
+
+const PAGE_SIZE = 50;
+
+const FILTERS: { value: CustomerFilter; label: string }[] = [
+  { value: "all", label: "الكل" },
+  { value: "blocked", label: "الممنوعون من الطلب" },
+  { value: "refusals", label: "لهم رفض استلام" },
+];
+
+interface BlockInfo {
+  ordering_blocked_at: string | null;
+  ordering_block_reason: string | null;
+  ordering_blocked_by: string | null;
+  blocked_by_name: string | null;
+}
+
+const blockedByLabel = (c: BlockInfo) =>
+  c.ordering_blocked_by ? (c.blocked_by_name ?? "إدارة") : "تلقائي: تكرار الرفض";
+
+const BlockInfoView: React.FC<{ c: BlockInfo }> = ({ c }) => {
+  if (!c.ordering_blocked_at) return <Badge variant="success">يطلب عادياً</Badge>;
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <Badge variant="destructive">ممنوع من الطلب</Badge>
+      {c.ordering_block_reason && <span className="text-xs text-muted-foreground">{c.ordering_block_reason}</span>}
+      <span className="text-xs text-muted-foreground">
+        {blockedByLabel(c)} · {formatDate(c.ordering_blocked_at)}
+      </span>
+    </div>
+  );
+};
+
+const orderStatusLabel = (status: string) => ORDER_STATUS_LABELS_AR[status as OrderStatus] ?? status;
+
+const mapsUrl = (lat: number, lng: number) => `https://www.google.com/maps?q=${lat},${lng}`;
+
+const CustomerDetailBody: React.FC<{ detail: CustomerDetail }> = ({ detail }) => (
+  <div className="space-y-6 mt-4">
+    <section className="space-y-2 text-sm">
+      <div className="flex justify-between gap-4">
+        <span className="text-muted-foreground">الهاتف</span>
+        <span dir="ltr">{detail.phone ?? "—"}</span>
+      </div>
+      <div className="flex justify-between gap-4">
+        <span className="text-muted-foreground">واتساب</span>
+        <span dir="ltr">{detail.whatsapp_number ?? "—"}</span>
+      </div>
+      <div className="flex justify-between gap-4">
+        <span className="text-muted-foreground">تاريخ التسجيل</span>
+        <span>{formatDate(detail.created_at)}</span>
+      </div>
+      <div className="flex justify-between gap-4">
+        <span className="text-muted-foreground">رفض الاستلام (الحالي)</span>
+        <span className="tabular-nums">{detail.delivery_refusals}</span>
+      </div>
+      <div className="flex justify-between gap-4 items-start">
+        <span className="text-muted-foreground">الحالة</span>
+        <BlockInfoView c={detail} />
+      </div>
+    </section>
+
+    <section className="space-y-2">
+      <h3 className="text-sm font-semibold">العناوين</h3>
+      {detail.addresses.length === 0 ? (
+        <p className="text-xs text-muted-foreground">لا توجد عناوين محفوظة.</p>
+      ) : (
+        <ul className="space-y-2">
+          {detail.addresses.map((a) => (
+            <li key={a.id} className="rounded-md border border-border p-3 text-sm space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="font-medium">{a.label ?? "عنوان"}</span>
+                {a.is_default && <Badge variant="info">افتراضي</Badge>}
+              </div>
+              <p className="text-muted-foreground">{[a.address, a.city].filter(Boolean).join("، ") || "—"}</p>
+              {a.latitude !== null && a.longitude !== null && (
+                <a
+                  href={mapsUrl(a.latitude, a.longitude)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                >
+                  <MapPin className="h-3.5 w-3.5" />
+                  عرض على الخريطة
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+
+    <section className="space-y-2">
+      <h3 className="text-sm font-semibold">آخر الطلبات</h3>
+      {detail.orders.length === 0 ? (
+        <p className="text-xs text-muted-foreground">لا توجد طلبات.</p>
+      ) : (
+        <div className="rounded-md border border-border overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="bg-muted/50 text-muted-foreground">
+              <tr>
+                <th className="p-2 text-start font-medium">الرقم</th>
+                <th className="p-2 text-start font-medium">التاريخ</th>
+                <th className="p-2 text-start font-medium">المطعم</th>
+                <th className="p-2 text-start font-medium">المبلغ</th>
+                <th className="p-2 text-start font-medium">الحالة</th>
+              </tr>
+            </thead>
+            <tbody>
+              {detail.orders.map((o) => (
+                <tr key={o.id} className="border-t border-border">
+                  <td className="p-2 tabular-nums">{o.order_number ?? "—"}</td>
+                  <td className="p-2 whitespace-nowrap">{formatDate(o.created_at)}</td>
+                  <td className="p-2">{o.restaurant_name ?? "—"}</td>
+                  <td className="p-2 whitespace-nowrap">{formatCurrency(o.amount)}</td>
+                  <td className="p-2">
+                    <div className="flex flex-col">
+                      <span>{orderStatusLabel(o.status)}</span>
+                      {o.failure_reason && (
+                        <span className="text-destructive">
+                          {o.failure_reason === "customer_refused"
+                            ? "رفض الاستلام"
+                            : failureReasonLabel(o.failure_reason)}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  </div>
+);
+
+interface BlockTarget {
+  id: string;
+  name: string | null;
+  refusals: number;
+  block: boolean;
+}
 
 export const ClientsPage: React.FC = () => {
-  const { clients, addClient, updateClient, deleteClient, toggleClientActive } = useMockStore();
-  const { user: currentAdmin } = useAuthStore();
-  const canToggle = hasPermission(currentAdmin, "customers.toggle_active");
+  const canToggle = useCan("customers.toggle_active");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filterParam = searchParams.get("filter");
+  const filter: CustomerFilter = filterParam === "blocked" || filterParam === "refusals" ? filterParam : "all";
 
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "blocked" | "vip">("all");
-  const [clientToDelete, setClientToDelete] = useState<ClientRecord | null>(null);
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [target, setTarget] = useState<BlockTarget | null>(null);
 
-  // Modals state
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
-  const [selectedClient, setSelectedClient] = useState<ClientRecord | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchInput);
+      setPage(0);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
-  // Form state
-  const [formData, setFormData] = useState({
-    fullName: "",
-    phone: "",
-    email: "",
-    city: "دير الزور",
-    address: "",
-    isVip: false,
-    notes: "",
+  const { data, isLoading, isError, error, refetch, isFetching } = useCustomers({
+    search,
+    filter,
+    page,
+    pageSize: PAGE_SIZE,
   });
+  const detailQuery = useCustomerDetail(selectedId);
+  const setBlocked = useSetCustomerBlocked();
 
-  const filteredClients = useMemo(
-    () =>
-      clients.filter((c) => {
-        if (statusFilter === "active") return c.isActive;
-        if (statusFilter === "blocked") return !c.isActive;
-        if (statusFilter === "vip") return Boolean(c.isVip);
-        return true;
-      }),
-    [clients, statusFilter],
+  const total = data?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  const changeFilter = (value: CustomerFilter) => {
+    setPage(0);
+    setSearchParams(value === "all" ? {} : { filter: value }, { replace: true });
+  };
+
+  const handleSubmit = async (reason: string): Promise<string | null> => {
+    if (!target) return null;
+    try {
+      await setBlocked.mutateAsync({ id: target.id, reason, block: target.block });
+      toast.success(target.block ? "تم منع الزبون من الطلب" : "تم رفع المنع");
+      setTarget(null);
+      return null;
+    } catch (err) {
+      return err instanceof Error ? err.message : DEFAULT_RPC_ERROR;
+    }
+  };
+
+  const columns = useMemo<ColumnDef<CustomerRow>[]>(
+    () => [
+      {
+        accessorKey: "full_name",
+        header: "الزبون",
+        cell: ({ row }) => <span className="font-medium text-foreground">{row.original.full_name ?? "—"}</span>,
+      },
+      {
+        accessorKey: "phone",
+        header: "الهاتف",
+        cell: ({ row }) => <span dir="ltr">{row.original.phone ?? "—"}</span>,
+      },
+      {
+        accessorKey: "created_at",
+        header: "التسجيل",
+        cell: ({ row }) => <span className="text-xs whitespace-nowrap">{formatDate(row.original.created_at)}</span>,
+      },
+      {
+        id: "orders",
+        header: "الطلبات (مسلَّمة / الكل)",
+        enableSorting: false,
+        cell: ({ row }) => (
+          <span className="tabular-nums">
+            {row.original.delivered_count} / {row.original.orders_count}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "delivered_total",
+        header: "مجموع المسلَّم",
+        cell: ({ row }) => <span className="whitespace-nowrap">{formatCurrency(row.original.delivered_total)}</span>,
+      },
+      {
+        accessorKey: "last_order_at",
+        header: "آخر طلب",
+        cell: ({ row }) => (
+          <span className="text-xs whitespace-nowrap">
+            {row.original.last_order_at ? formatDate(row.original.last_order_at) : "—"}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "delivery_refusals",
+        header: "الرفض",
+        cell: ({ row }) => <span className="tabular-nums">{row.original.delivery_refusals}</span>,
+      },
+      {
+        id: "status",
+        header: "الحالة",
+        enableSorting: false,
+        cell: ({ row }) => <BlockInfoView c={row.original} />,
+      },
+      {
+        id: "actions",
+        header: "",
+        enableSorting: false,
+        cell: ({ row }) => {
+          if (!canToggle) return null;
+          const c = row.original;
+          const blocked = Boolean(c.ordering_blocked_at);
+          return (
+            <div onClick={(e) => e.stopPropagation()}>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="ghost" size="icon" aria-label="إجراءات">
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    onClick={() =>
+                      setTarget({ id: c.id, name: c.full_name, refusals: c.delivery_refusals, block: !blocked })
+                    }
+                  >
+                    {blocked ? "رفع المنع" : "منع من الطلب"}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          );
+        },
+      },
+    ],
+    [canToggle]
   );
 
-  const activeCount = clients.filter((c) => c.isActive).length;
-  const vipCount = clients.filter((c) => c.isVip).length;
-
-  const handleOpenAddModal = () => {
-    setFormData({
-      fullName: "",
-      phone: "+963 ",
-      email: "",
-      city: "دير الزور",
-      address: "",
-      isVip: false,
-      notes: "",
-    });
-    setIsAddModalOpen(true);
-  };
-
-  const handleSaveAdd = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.fullName.trim()) {
-      toast.error("يرجى إدخال اسم العميل الرباعي أو الثلاثي.");
-      return;
-    }
-    if (!formData.phone.trim() || formData.phone.length < 8) {
-      toast.error("يرجى إدخال رقم هاتف صحيح.");
-      return;
-    }
-
-    addClient(
-      {
-        fullName: formData.fullName.trim(),
-        phone: formData.phone.trim(),
-        email: formData.email.trim() || `${Date.now()}@customer.ly`,
-        city: formData.city.trim() || "دير الزور",
-        address: formData.address.trim() || "دير الزور - العنوان الرئيسي",
-        isActive: true,
-        isVip: formData.isVip,
-        notes: formData.notes.trim() || undefined,
-        avatarUrl: `https://images.unsplash.com/photo-${1500000000000 + (clients.length % 5) * 1000}?w=150&auto=format&fit=crop&q=80`,
-      },
-      currentAdmin?.fullName || "مسؤول النظام"
-    );
-
-    toast.success(`تمت إضافة العميل "${formData.fullName}" بنجاح.`);
-    setIsAddModalOpen(false);
-  };
-
-  const handleOpenEditModal = (client: ClientRecord) => {
-    setSelectedClient(client);
-    setFormData({
-      fullName: client.fullName,
-      phone: client.phone,
-      email: client.email,
-      city: client.city,
-      address: client.address,
-      isVip: client.isVip ?? false,
-      notes: client.notes || "",
-    });
-    setIsEditModalOpen(true);
-  };
-
-  const handleSaveEdit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedClient) return;
-
-    updateClient(
-      selectedClient.id,
-      {
-        fullName: formData.fullName.trim(),
-        phone: formData.phone.trim(),
-        email: formData.email.trim(),
-        city: formData.city.trim(),
-        address: formData.address.trim(),
-        isVip: formData.isVip,
-        notes: formData.notes.trim(),
-      },
-      currentAdmin?.fullName || "مسؤول النظام"
-    );
-
-    toast.success(`تم تحديث بيانات العميل "${formData.fullName}" بنجاح.`);
-    setIsEditModalOpen(false);
-  };
-
-  const handleDeleteClient = (client: ClientRecord) => {
-    setClientToDelete(client);
-  };
-
-  const openDetails = (client: ClientRecord) => {
-    setSelectedClient(client);
-    setIsDetailsModalOpen(true);
-  };
-
-  const handleToggleStatus = (client: ClientRecord) => {
-    toggleClientActive(client.id, currentAdmin?.fullName || "مسؤول النظام");
-    toast.success(
-      client.isActive
-        ? `تم حظر العميل "${client.fullName}" إدارياً.`
-        : `تم إلغاء حظر العميل "${client.fullName}" وتنشيط حسابه.`
-    );
-  };
-
-  const columns: ColumnDef<ClientRecord>[] = [
-    {
-      id: "client",
-      header: "العميل",
-      enableSorting: false,
-      accessorFn: (c) => [c.fullName, c.phone, c.email, c.address, c.city].join(" "),
-      cell: ({ row }) => (
-        <span className="inline-flex items-center gap-2">
-          <span className="font-medium text-foreground">{row.original.fullName}</span>
-          {row.original.isVip && (
-            <span className="text-xs font-medium text-muted-foreground border border-border rounded px-1.5">
-              VIP
-            </span>
-          )}
-        </span>
-      ),
-    },
-    {
-      id: "phone",
-      header: "الهاتف",
-      enableSorting: false,
-      enableGlobalFilter: false,
-      accessorFn: (c) => c.phone,
-      cell: ({ row }) => <span dir="ltr">{row.original.phone}</span>,
-    },
-    {
-      id: "orders",
-      header: "الطلبات",
-      enableGlobalFilter: false,
-      meta: { align: "end" },
-      accessorFn: (c) => c.totalOrders,
-    },
-    {
-      id: "status",
-      header: "الحالة",
-      enableSorting: false,
-      enableGlobalFilter: false,
-      accessorFn: (c) => (c.isActive ? "نشط" : "محظور"),
-      cell: ({ row }) => (
-        <StatusBadge
-          status={row.original.isActive ? "active" : "suspended"}
-          customLabel={row.original.isActive ? "نشط" : "محظور"}
-          showIcon={false}
-        />
-      ),
-    },
-    {
-      id: "actions",
-      header: "",
-      enableSorting: false,
-      enableGlobalFilter: false,
-      meta: { align: "end" },
-      cell: ({ row }) => {
-        const c = row.original;
-        return (
-          <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 cursor-pointer" aria-label="خيارات العميل">
-                  <MoreVertical className="w-4 h-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="text-xs w-44">
-                <DropdownMenuLabel>خيارات العميل</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => openDetails(c)} className="gap-2 cursor-pointer">
-                  <FileText className="w-3.5 h-3.5 text-primary" />
-                  <span>عرض الملف الكامل</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleOpenEditModal(c)} className="gap-2 cursor-pointer">
-                  <Edit2 className="w-3.5 h-3.5 text-primary" />
-                  <span>تعديل بيانات العميل</span>
-                </DropdownMenuItem>
-                {canToggle && <DropdownMenuItem onClick={() => handleToggleStatus(c)} className="gap-2 cursor-pointer">
-                  {c.isActive ? (
-                    <>
-                      <Ban className="w-3.5 h-3.5" />
-                      <span>حظر العميل</span>
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>إلغاء الحظر</span>
-                    </>
-                  )}
-                </DropdownMenuItem>}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={() => handleDeleteClient(c)}
-                  className="gap-2 cursor-pointer text-destructive focus:text-destructive"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>حذف العميل</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        );
-      },
-    },
-  ];
+  const detail = detailQuery.data;
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
-      <PageHeader
-        title="إدارة العملاء"
-        actions={
-          <Button onClick={handleOpenAddModal} size="sm" className="gap-2">
-            <Plus className="w-4 h-4" />
-            <span>إضافة عميل جديد</span>
-          </Button>
-        }
-      />
+      <PageHeader title="العملاء" subtitle="قائمة الزبائن، وتفاصيلهم، ومنع الطلب أو رفعه" />
 
-
-      <DataTable
-        columns={columns}
-        data={filteredClients}
-        searchPlaceholder="بحث بالاسم أو الهاتف أو العنوان..."
-        emptyTitle="لم يتم العثور على أي عملاء"
-        emptyDescription="لا توجد حسابات عملاء تطابق كلمة البحث أو التصنيف المحدد."
-        onRowClick={openDetails}
-        getRowLabel={(c) => `عرض ملف العميل ${c.fullName}`}
-        initialPageSize={10}
-        toolbarExtra={
-          <FilterBar
-            value={statusFilter}
-            onChange={(val) => setStatusFilter(val as "all" | "active" | "blocked" | "vip")}
-            options={[
-              { id: "all", label: "الكل", count: clients.length },
-              { id: "active", label: "نشط", count: activeCount },
-              { id: "vip", label: "VIP", count: vipCount },
-              { id: "blocked", label: "محظور", count: clients.length - activeCount },
-            ]}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+          <Input
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="ابحث بالاسم أو الهاتف..."
+            className="ps-9 pe-3 h-9 text-xs rounded-lg border-border"
           />
-        }
-      />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {FILTERS.map((f) => (
+            <Button
+              key={f.value}
+              type="button"
+              size="sm"
+              variant={filter === f.value ? "default" : "outline"}
+              onClick={() => changeFilter(f.value)}
+            >
+              {f.label}
+            </Button>
+          ))}
+        </div>
+      </div>
 
-      <ConfirmDialog
-        open={clientToDelete !== null}
-        onOpenChange={(open) => {
-          if (!open) setClientToDelete(null);
-        }}
-        title="حذف العميل"
-        description={`سيُحذف العميل "${clientToDelete?.fullName ?? ""}" نهائياً من سجلات المنصة. لا يمكن التراجع عن هذا الإجراء.`}
-        confirmLabel="حذف"
-        onConfirm={() => {
-          if (clientToDelete) {
-            deleteClient(clientToDelete.id, currentAdmin?.fullName || "مسؤول النظام");
-            toast.success(`تم حذف العميل "${clientToDelete.fullName}".`);
-          }
-          setClientToDelete(null);
-        }}
-      />
-
-      {/* Add Client Dialog */}
-      <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
-        <DialogContent className="sm:max-w-md text-start">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <Users className="w-5 h-5 text-primary" />
-              <span>إضافة عميل جديد للمنصة</span>
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              أدخل بيانات العميل الأساسية وعنوان التوصيل المفضل لتسجيله في المنصة.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleSaveAdd} className="space-y-3.5 py-2 text-xs">
-            <div className="space-y-1">
-              <Label className="text-xs">اسم العميل بالكامل *</Label>
-              <Input
-                placeholder="مثال: عبد السلام الفرجاني"
-                value={formData.fullName}
-                onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                required
-                className="text-xs h-9 border-border"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <SyrianPhoneInput
-                  label="رقم الهاتف (سوريا)"
-                  value={formData.phone}
-                  onChange={(fullPhone) => setFormData({ ...formData, phone: fullPhone })}
-                  placeholder="9X XXX XXXX"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1">
-                <Label className="text-xs">البريد الإلكتروني (اختياري)</Label>
-                <Input
-                  type="email"
-                  placeholder="name@email.com"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  dir="ltr"
-                  className="text-xs h-9 border-border"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="space-y-1 col-span-1">
-                <Label className="text-xs">المدينة *</Label>
-                <Input
-                  value={formData.city}
-                  onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                  className="text-xs h-9 border-border"
-                />
-              </div>
-
-              <div className="space-y-1 col-span-2">
-                <Label className="text-xs">العنوان بالتفصيل *</Label>
-                <Input
-                  placeholder="مثال: بن عاشور - بجانب صيدلية النور"
-                  value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  required
-                  className="text-xs h-9 border-border"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <Label className="text-xs">ملاحظات العميل والتوصيل (اختياري)</Label>
-              <Input
-                placeholder="مثال: التوصيل دائماً عبر الاتصال قبل الوصول بـ 5 دقائق"
-                value={formData.notes}
-                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                className="text-xs h-9 border-border"
-              />
-            </div>
-
-            <label className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-muted/20 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={formData.isVip}
-                onChange={(e) => setFormData({ ...formData, isVip: e.target.checked })}
-                className="rounded text-primary focus:ring-primary h-4 w-4"
-              />
-              <div className="text-xs">
-                <span className="font-semibold text-foreground">تمييز كعميل VIP</span>
-                <p className="text-xs text-muted-foreground">يمنح العميل أولوية في التوصيل والعروض الحصرية</p>
-              </div>
-            </label>
-
-            <DialogFooter className="gap-2 pt-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setIsAddModalOpen(false)}>
-                إلغاء
+      {isError ? (
+        <ErrorState
+          title="تعذّر تحميل الزبائن"
+          description={error instanceof Error ? error.message : undefined}
+          retryLabel="إعادة المحاولة"
+          onRetry={() => refetch()}
+        />
+      ) : (
+        <>
+          <DataTable
+            columns={columns}
+            data={data?.rows ?? []}
+            isLoading={isLoading}
+            enableGlobalFilter={false}
+            hidePagination
+            initialPageSize={PAGE_SIZE}
+            onRowClick={(row) => setSelectedId(row.id)}
+            getRowLabel={(row) => row.full_name ?? row.phone ?? ""}
+            emptyTitle="لا يوجد زبائن"
+            emptyDescription="لا نتائج مطابقة للبحث أو الفلتر الحالي."
+          />
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>
+              {total} زبون · صفحة {page + 1} من {pageCount}
+            </span>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={page === 0 || isFetching}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+              >
+                <ChevronRight className="h-4 w-4" />
+                السابق
               </Button>
-              <Button type="submit" size="sm">
-                حفظ العميل
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={page + 1 >= pageCount || isFetching}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                التالي
+                <ChevronLeft className="h-4 w-4" />
               </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Client Dialog */}
-      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
-        <DialogContent className="sm:max-w-md text-start">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base">
-              <Edit2 className="w-5 h-5 text-primary" />
-              <span>تعديل بيانات العميل</span>
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              تحديث بيانات الاتصال أو عنوان التوصيل للعميل {selectedClient?.fullName}.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleSaveEdit} className="space-y-3.5 py-2 text-xs">
-            <div className="space-y-1">
-              <Label className="text-xs">اسم العميل *</Label>
-              <Input
-                value={formData.fullName}
-                onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                required
-                className="text-xs h-9 border-border"
-              />
             </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <SyrianPhoneInput
-                  label="رقم الهاتف (سوريا)"
-                  value={formData.phone}
-                  onChange={(fullPhone) => setFormData({ ...formData, phone: fullPhone })}
-                  placeholder="9X XXX XXXX"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1">
-                <Label className="text-xs">البريد الإلكتروني</Label>
-                <Input
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  dir="ltr"
-                  className="text-xs h-9 border-border"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="space-y-1 col-span-1">
-                <Label className="text-xs">المدينة</Label>
-                <Input
-                  value={formData.city}
-                  onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                  className="text-xs h-9 border-border"
-                />
-              </div>
-
-              <div className="space-y-1 col-span-2">
-                <Label className="text-xs">العنوان</Label>
-                <Input
-                  value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  required
-                  className="text-xs h-9 border-border"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <Label className="text-xs">الملاحظات</Label>
-              <Input
-                value={formData.notes}
-                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                className="text-xs h-9 border-border"
-              />
-            </div>
-
-            <label className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-muted/20 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={formData.isVip}
-                onChange={(e) => setFormData({ ...formData, isVip: e.target.checked })}
-                className="rounded text-primary focus:ring-primary h-4 w-4"
-              />
-              <div className="text-xs">
-                <span className="font-semibold text-foreground">عميل VIP متميز</span>
-              </div>
-            </label>
-
-            <DialogFooter className="gap-2 pt-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setIsEditModalOpen(false)}>
-                إلغاء
-              </Button>
-              <Button type="submit" size="sm">
-                حفظ التعديلات
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Full Details Dialog */}
-      {selectedClient && (
-        <Dialog open={isDetailsModalOpen} onOpenChange={setIsDetailsModalOpen}>
-          <DialogContent className="sm:max-w-md text-start">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-base">
-                <BadgeCheck className="w-5 h-5 text-primary" />
-                <span>ملف العميل: {selectedClient.fullName}</span>
-              </DialogTitle>
-              <DialogDescription className="text-xs">
-                كافة البيانات وسجل الطلبات المسجل للعميل.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-4 py-2 text-xs">
-              <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card">
-                <img
-                  src={selectedClient.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"}
-                  alt={selectedClient.fullName}
-                  className="w-12 h-12 rounded-full object-cover border border-border"
-                />
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm text-foreground">{selectedClient.fullName}</span>
-                    {selectedClient.isVip && (
-                      <Badge variant="warning">VIP</Badge>
-                    )}
-                  </div>
-                  <span className="text-muted-foreground font-mono text-xs">{selectedClient.email}</span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="p-3 rounded-lg border border-border bg-muted/20">
-                  <span className="text-muted-foreground text-xs block">رقم الهاتف</span>
-                  <span className="font-mono font-semibold" dir="ltr">{selectedClient.phone}</span>
-                </div>
-                <div className="p-3 rounded-lg border border-border bg-muted/20">
-                  <span className="text-muted-foreground text-xs block">المدينة والمنطقة</span>
-                  <span className="font-semibold">{selectedClient.city}</span>
-                </div>
-                <div className="p-3 rounded-lg border border-border bg-muted/20">
-                  <span className="text-muted-foreground text-xs block">إجمالي الطلبات</span>
-                  <span className="font-mono font-bold text-base text-primary">{selectedClient.totalOrders} طلب</span>
-                </div>
-                <div className="p-3 rounded-lg border border-border bg-muted/20">
-                  <span className="text-muted-foreground text-xs block">إجمالي الإنفاق</span>
-                  <span className="font-mono font-bold text-base text-foreground">{formatCurrency(selectedClient.totalSpent)}</span>
-                </div>
-              </div>
-
-              <div className="p-3 rounded-lg border border-border bg-card space-y-1">
-                <span className="text-muted-foreground text-xs block font-medium">العنوان المسجل</span>
-                <p className="text-foreground font-medium">{selectedClient.address}</p>
-                {selectedClient.notes && (
-                  <p className="text-muted-foreground text-xs pt-1 border-t border-border mt-1">
-                    ملاحظات: {selectedClient.notes}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
-                <span>تاريخ التسجيل: {formatDate(selectedClient.registeredAt)}</span>
-                {selectedClient.lastOrderAt && <span>آخر طلب: {formatDate(selectedClient.lastOrderAt)}</span>}
-              </div>
-            </div>
-
-            <DialogFooter>
-              <Button type="button" size="sm" onClick={() => setIsDetailsModalOpen(false)}>
-                إغلاق
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          </div>
+        </>
       )}
+
+      <Sheet open={Boolean(selectedId)} onOpenChange={(open) => !open && setSelectedId(null)}>
+        <SheetContent side="end" className="w-full sm:max-w-xl overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>{detail?.full_name ?? "تفاصيل الزبون"}</SheetTitle>
+            <SheetDescription>بيانات الزبون وعناوينه وآخر طلباته</SheetDescription>
+          </SheetHeader>
+          {detailQuery.isLoading && <p className="mt-6 text-sm text-muted-foreground">جارٍ التحميل...</p>}
+          {detailQuery.isError && (
+            <div className="mt-6">
+              <ErrorState
+                title="تعذّر تحميل التفاصيل"
+                description={detailQuery.error instanceof Error ? detailQuery.error.message : undefined}
+                retryLabel="إعادة المحاولة"
+                onRetry={() => detailQuery.refetch()}
+              />
+            </div>
+          )}
+          {detail && (
+            <>
+              <CustomerDetailBody detail={detail} />
+              {canToggle && (
+                <div className="mt-6">
+                  {detail.ordering_blocked_at ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() =>
+                        setTarget({ id: detail.id, name: detail.full_name, refusals: detail.delivery_refusals, block: false })
+                      }
+                    >
+                      <ShieldCheck className="h-4 w-4" />
+                      رفع المنع
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      onClick={() =>
+                        setTarget({ id: detail.id, name: detail.full_name, refusals: detail.delivery_refusals, block: true })
+                      }
+                    >
+                      <Ban className="h-4 w-4" />
+                      منع من الطلب
+                    </Button>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      <ReasonDialog
+        open={Boolean(target)}
+        onClose={() => setTarget(null)}
+        title={target?.block ? "منع الزبون من الطلب" : "رفع المنع عن الزبون"}
+        description={
+          target
+            ? target.block
+              ? `لن يستطيع ${target.name ?? "الزبون"} إنشاء طلبات جديدة، ويبقى قادراً على التصفح.`
+              : `سيُصفَّر عدّاد رفض الاستلام (حالياً ${target.refusals}) ويستطيع ${target.name ?? "الزبون"} الطلب من جديد.`
+            : ""
+        }
+        confirmLabel={target?.block ? "منع من الطلب" : "رفع المنع"}
+        variant={target?.block ? "destructive" : "default"}
+        isPending={setBlocked.isPending}
+        onSubmit={handleSubmit}
+      />
     </div>
   );
 };

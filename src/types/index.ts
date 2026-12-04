@@ -286,23 +286,6 @@ export interface UserProfile {
   city?: string;
 }
 
-export interface ClientRecord {
-  id: string;
-  fullName: string;
-  phone: string;
-  email: string;
-  city: string;
-  address: string;
-  avatarUrl?: string;
-  totalOrders: number;
-  totalSpent: number;
-  isActive: boolean;
-  isVip?: boolean;
-  notes?: string;
-  registeredAt: string;
-  lastOrderAt?: string;
-}
-
 export interface AuditLogItem {
   id: string;
   actorId?: string;

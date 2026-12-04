@@ -221,13 +221,6 @@ const NAV_ITEMS: NavItemConfig[] = [
     path: "/clients",
     iconName: "Users",
   },
-  {
-    id: "refusal-customers",
-    permission: "customers.view",
-    titleKey: "nav.refusalCustomers",
-    path: "/refusal-customers",
-    iconName: "UserX",
-  },
   // 9. Ratings Management (Unique Standalone - 5 stars only)
   {
     id: "ratings",
@@ -387,7 +380,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
   const blockedCustomers =
     useRefusalCustomers(canViewCustomers, 60_000).data?.filter((c) => c.ordering_blocked_at).length ?? 0;
   const itemBadge = (item: NavItemConfig) =>
-    item.id === "refusal-customers" ? blockedCustomers || undefined : item.badge;
+    item.id === "clients" ? blockedCustomers || undefined : item.badge;
   const childBadge = (child: NavChildItemConfig) => {
     if (child.id === "settlement-requests") return pendingSettlements || undefined;
     if (child.id === "debt-overview") return overLimitCount || undefined;

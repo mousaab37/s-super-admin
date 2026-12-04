@@ -8,7 +8,6 @@ import type {
   MenuItem,
   Coupon,
   UserProfile,
-  ClientRecord,
   AuditLogItem,
   DriverWithStats,
   PlatformSettings,
@@ -20,7 +19,6 @@ import {
   INITIAL_MENU_ITEMS,
   INITIAL_COUPONS,
   INITIAL_USERS,
-  INITIAL_CLIENTS,
 } from "./mockData";
 
 export const DEFAULT_OPENING_HOURS: RestaurantOpeningHour[] = [
@@ -140,23 +138,9 @@ export interface MockCatalogState {
   menuItems: MenuItem[];
   coupons: Coupon[];
   users: UserProfile[];
-  clients: ClientRecord[];
   auditLogs: AuditLogItem[];
   drivers: DriverWithStats[];
   platformSettings: PlatformSettings;
-
-  // Clients actions
-  addClient: (
-    clientData: Omit<ClientRecord, "id" | "registeredAt" | "totalOrders" | "totalSpent">,
-    actorName?: string
-  ) => void;
-  updateClient: (
-    id: string,
-    updates: Partial<ClientRecord>,
-    actorName?: string
-  ) => void;
-  deleteClient: (id: string, actorName?: string) => void;
-  toggleClientActive: (id: string, actorName?: string) => void;
 
   // Support staff actions
   addSupportStaff: (
@@ -292,7 +276,6 @@ export const useMockStore = create<MockCatalogState>()(
       menuItems: INITIAL_MENU_ITEMS,
       coupons: INITIAL_COUPONS,
       users: INITIAL_USERS,
-      clients: INITIAL_CLIENTS,
       drivers: INITIAL_DRIVERS,
       platformSettings: INITIAL_PLATFORM_SETTINGS,
       auditLogs: [],
@@ -502,100 +485,6 @@ export const useMockStore = create<MockCatalogState>()(
               beforeData: { isActive: user.isActive },
               afterData: { isActive: nextActive },
               reason,
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
-        }));
-      },
-
-      // Clients Management
-      addClient: (clientData, actorName = "أحمد المصراتي (الإدارة العليا)") => {
-        const id = `cli_${Date.now()}`;
-        const newClient: ClientRecord = {
-          ...clientData,
-          id,
-          totalOrders: 0,
-          totalSpent: 0,
-          registeredAt: new Date().toISOString(),
-        };
-
-        set((state) => ({
-          clients: [newClient, ...state.clients],
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName,
-              action: "client.created",
-              entityType: "client",
-              entityId: id,
-              afterData: { fullName: newClient.fullName, phone: newClient.phone },
-              reason: "إضافة وتسجيل عميل جديد في المنصة",
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
-        }));
-      },
-
-      updateClient: (id, updates, actorName = "أحمد المصراتي (الإدارة العليا)") => {
-        set((state) => ({
-          clients: state.clients.map((c) => (c.id === id ? { ...c, ...updates } : c)),
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName,
-              action: "client.updated",
-              entityType: "client",
-              entityId: id,
-              afterData: updates,
-              reason: "تحديث بيانات ملف العميل",
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
-        }));
-      },
-
-      deleteClient: (id, actorName = "أحمد المصراتي (الإدارة العليا)") => {
-        const client = get().clients.find((c) => c.id === id);
-        set((state) => ({
-          clients: state.clients.filter((c) => c.id !== id),
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName,
-              action: "client.deleted",
-              entityType: "client",
-              entityId: id,
-              beforeData: { fullName: client?.fullName },
-              reason: "حذف حساب العميل من سجلات المنصة",
-              createdAt: new Date().toISOString(),
-            },
-            ...state.auditLogs,
-          ],
-        }));
-      },
-
-      toggleClientActive: (id, actorName = "أحمد المصراتي (الإدارة العليا)") => {
-        const client = get().clients.find((c) => c.id === id);
-        if (!client) return;
-        const nextState = !client.isActive;
-
-        set((state) => ({
-          clients: state.clients.map((c) =>
-            c.id === id ? { ...c, isActive: nextState } : c
-          ),
-          auditLogs: [
-            {
-              id: `log_${Date.now()}`,
-              actorName,
-              action: nextState ? "client.unblocked" : "client.blocked",
-              entityType: "client",
-              entityId: id,
-              beforeData: { isActive: client.isActive },
-              afterData: { isActive: nextState },
-              reason: nextState ? "إلغاء حظر العميل وإعادة تنشيط حسابه" : "حظر العميل إدارياً",
               createdAt: new Date().toISOString(),
             },
             ...state.auditLogs,

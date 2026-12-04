@@ -28,7 +28,6 @@ const FinancePage = lazy(() => import("./pages/FinancePage").then((m) => ({ defa
 const RestaurantSettlementsPage = lazy(() => import("./pages/RestaurantSettlementsPage").then((m) => ({ default: m.RestaurantSettlementsPage })));
 const SettlementRequestsPage = lazy(() => import("./pages/SettlementRequestsPage").then((m) => ({ default: m.SettlementRequestsPage })));
 const DebtOverviewPage = lazy(() => import("./pages/DebtOverviewPage").then((m) => ({ default: m.DebtOverviewPage })));
-const RefusalCustomersPage = lazy(() => import("./pages/RefusalCustomersPage").then((m) => ({ default: m.RefusalCustomersPage })));
 const DriverSettlementsPage = lazy(() => import("./pages/DriverSettlementsPage").then((m) => ({ default: m.DriverSettlementsPage })));
 const AuditLogsPage = lazy(() => import("./pages/AuditLogsPage").then((m) => ({ default: m.AuditLogsPage })));
 const RestaurantActivitiesPage = lazy(() => import("./pages/RestaurantActivitiesPage").then((m) => ({ default: m.RestaurantActivitiesPage })));
@@ -100,7 +99,7 @@ export default function App() {
           <Route path="notifications" element={<RoleGuard permission="notifications.view"><NotificationsPage /></RoleGuard>} />
           <Route path="clients" element={<RoleGuard permission="customers.view"><ClientsPage /></RoleGuard>} />
           <Route path="customers" element={<RoleGuard permission="customers.view"><ClientsPage /></RoleGuard>} />
-          <Route path="refusal-customers" element={<RoleGuard permission="customers.view"><RefusalCustomersPage /></RoleGuard>} />
+          <Route path="refusal-customers" element={<Navigate to="/clients?filter=blocked" replace />} />
           <Route path="ratings" element={<RoleGuard permission="ratings.view"><RatingsPage /></RoleGuard>} />
           <Route path="users" element={<RoleGuard permission="staff.manage"><UsersPage /></RoleGuard>} />
           <Route path="support-team" element={<RoleGuard permission="staff.manage"><UsersPage /></RoleGuard>} />
