@@ -1,47 +1,55 @@
 import React from "react";
+import { Loader2 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DriversLiveMap } from "../features/drivers/components/DriversLiveMap";
-import { useMockStore } from "../services/mock/mockStore";
-import { Badge } from "../components/ui/badge";
+import { useDriverPositions } from "../features/drivers/api/driversApi";
+import { damascusTime, trackingKind, useNow } from "../features/drivers/utils/tracking";
 
 export const LiveMapPage: React.FC = () => {
-  const { drivers } = useMockStore();
+  const q = useDriverPositions();
+  const now = useNow();
+  const drivers = q.data ?? [];
 
-  const onlineCount = drivers.filter((d) => d.isOnline).length;
-  const onDeliveryCount = drivers.filter((d) => d.currentStatus === "on_delivery").length;
-  const availableCount = drivers.filter((d) => d.currentStatus === "available").length;
-  const offlineCount = drivers.filter((d) => !d.isOnline).length;
+  const kinds = drivers.map((d) => ({ d, kind: trackingKind(d, now) }));
+  const onlineCount = kinds.filter((x) => x.d.isOnline).length;
+  const busyCount = kinds.filter((x) => x.d.isOnline && x.d.activeOrderId).length;
+  const availableCount = kinds.filter((x) => x.d.isOnline && !x.d.activeOrderId).length;
+  const staleCount = kinds.filter((x) => x.kind === "stale").length;
+  const offlineCount = kinds.filter((x) => !x.d.isOnline).length;
 
   return (
     <div className="space-y-6">
-      {/* Top Page Header */}
       <PageHeader
         title="الخريطة المباشرة للميدان"
         actions={
-          <div className="flex items-center gap-2">
-            <Badge variant="success">
-              <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-              <span>نظام البث الحي المباشر متصل</span>
-            </Badge>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
+            {q.isFetching && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-label="جارٍ التحديث" />}
+            <span>
+              آخر تحديث: {q.dataUpdatedAt ? damascusTime(q.dataUpdatedAt) : "—"}
+            </span>
           </div>
         }
       />
 
-      {/* Fleet summary line */}
       <p className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
         <span className="text-foreground font-medium">متصل {onlineCount}</span>
         {" · "}
-        <span className="text-foreground font-medium">في مهمة {onDeliveryCount}</span>
+        <span className="text-foreground font-medium">في طلب {busyCount}</span>
         {" · "}
         <span className="text-foreground font-medium">متاح {availableCount}</span>
+        {" · "}
+        <span className="text-foreground font-medium">موقع قديم {staleCount}</span>
         {" · "}
         <span>غير متصل {offlineCount}</span>
       </p>
 
-      {/* Full Live GPS Map Component */}
-      <div className="rounded-lg border bg-card p-1">
-        <DriversLiveMap />
-      </div>
+      <DriversLiveMap
+        drivers={drivers}
+        isLoading={q.isLoading}
+        isError={q.isError}
+        errorMessage={q.error instanceof Error ? q.error.message : undefined}
+        onRetry={() => q.refetch()}
+      />
     </div>
   );
 };

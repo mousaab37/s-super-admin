@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../../../lib/supabase/client";
 import { COMMON_RPC_ERROR_MESSAGES, mapRpcError, type RpcErrorMessages } from "../../../lib/http/rpcErrorMap";
 
@@ -209,3 +210,64 @@ export const driversApi = {
     if (error) throw new Error(mapDriverRpcError(error));
   },
 };
+
+/** بعد كم دقيقة بلا تحديث للموقع يُعدّ موقع الكابتن المتصل قديماً */
+export const STALE_LOCATION_MINUTES = 5;
+
+export type DriverPosition = {
+  driverId: string;
+  fullName: string;
+  phone: string;
+  isOnline: boolean;
+  vehicleType: string | null;
+  plateNumber: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  heading: number | null;
+  recordedAt: string | null;
+  activeOrderId: string | null;
+  activeOrderNumber: string | null;
+  activeOrderStatus: string | null;
+  activeRestaurantName: string | null;
+  lastSeenAt: string | null;
+  isActive: boolean;
+};
+
+const POSITIONS_ERROR_MESSAGES: RpcErrorMessages = [
+  ["FORBIDDEN", "ليست لديك صلاحية تتبع الكباتن"],
+];
+
+const numOrNull = (v: unknown): number | null => (v == null || v === "" ? null : Number(v));
+
+/** آخر موقع وحالة كل كابتن (تتطلب drivers.track) */
+export async function getDriverPositions(): Promise<DriverPosition[]> {
+  const { data, error } = await supabase.rpc("admin_driver_positions");
+  if (error) throw mapRpcError(error, POSITIONS_ERROR_MESSAGES, "تعذّر تحميل مواقع الكباتن");
+  return ((data as any[] | null) || []).map((r) => ({
+    driverId: String(r.driver_id ?? r.id),
+    fullName: r.full_name || "كابتن",
+    phone: r.phone || "",
+    isOnline: Boolean(r.is_online),
+    vehicleType: r.vehicle_type ?? null,
+    plateNumber: r.plate_number ?? null,
+    latitude: numOrNull(r.latitude),
+    longitude: numOrNull(r.longitude),
+    heading: numOrNull(r.heading),
+    recordedAt: r.recorded_at ?? null,
+    activeOrderId: r.active_order_id ? String(r.active_order_id) : null,
+    activeOrderNumber: r.active_order_number != null && r.active_order_number !== "" ? String(r.active_order_number) : null,
+    activeOrderStatus: r.active_order_status ?? null,
+    activeRestaurantName: r.active_restaurant_name ?? null,
+    lastSeenAt: r.last_seen_at ?? null,
+    isActive: r.is_active !== false,
+  }));
+}
+
+/** الجلب كل 15 ثانية، ويستمر والنافذة في الخلفية لأنها شاشة مراقبة */
+export const useDriverPositions = () =>
+  useQuery({
+    queryKey: ["drivers", "positions"],
+    queryFn: getDriverPositions,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: true,
+  });

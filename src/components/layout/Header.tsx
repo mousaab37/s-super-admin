@@ -23,7 +23,6 @@ import {
 import { useAuthStore } from "../../store/authStore";
 import { useUIStore } from "../../store/uiStore";
 import { useNotificationsStore } from "../../store/notificationsStore";
-import { useMockStore } from "../../services/mock/mockStore";
 import { setAppLanguage } from "../../lib/i18n";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -42,6 +41,9 @@ import { Badge } from "../../components/ui/badge";
 import { ROLE_LABELS, hasPermission } from "../../lib/roles";
 import { useOrderingStatus } from "../../features/ordering/hooks/useOrdering";
 import { reasonText, untilText } from "../../features/ordering/statusText";
+import { useQuickSearch, QUICK_SEARCH_MIN_CHARS } from "../../features/search/api/quickSearchApi";
+import { ORDER_STATUS_LABELS_AR } from "../../features/orders/statusLabels";
+import type { OrderStatus } from "../../features/orders/types";
 
 interface HeaderProps {
   onMobileMenuToggle: () => void;
@@ -53,10 +55,10 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
   const { user, logout } = useAuthStore();
   const { theme, toggleTheme } = useUIStore();
   const { isSoundMuted, toggleSoundMute } = useNotificationsStore();
-  const { restaurants, drivers } = useMockStore();
   const orderingQ = useOrderingStatus();
   const ordering = orderingQ.isError ? undefined : orderingQ.data;
   const canViewSettings = hasPermission(user, "settings.view");
+  const canViewAudit = hasPermission(user, "audit.view");
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -73,32 +75,26 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const trimmedQuery = searchQuery.trim().toLowerCase();
+  const trimmedQuery = searchQuery.trim();
+  const quick = useQuickSearch(searchQuery);
+  const totalResults = quick.data
+    ? quick.data.restaurants.length + quick.data.drivers.length + quick.data.orders.length
+    : 0;
 
-  const matchedRestaurants = trimmedQuery
-    ? restaurants.filter(
-        (r) =>
-          r.restaurantName.toLowerCase().includes(trimmedQuery) ||
-          (r.categoryName && r.categoryName.toLowerCase().includes(trimmedQuery))
-      ).slice(0, 3)
-    : [];
-
-  const matchedDrivers = trimmedQuery
-    ? drivers.filter(
-        (d) =>
-          d.fullName.toLowerCase().includes(trimmedQuery) ||
-          d.phone.includes(trimmedQuery) ||
-          d.vehiclePlate.includes(trimmedQuery)
-      ).slice(0, 3)
-    : [];
+  const go = (path: string) => {
+    navigate(path);
+    setIsSearchOpen(false);
+    setSearchQuery("");
+  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!trimmedQuery) return;
 
-    if (matchedRestaurants.length > 0) {
+    const d = quick.data;
+    if (d && d.restaurants.length > 0) {
       navigate(`/restaurants?search=${encodeURIComponent(trimmedQuery)}`);
-    } else if (matchedDrivers.length > 0) {
+    } else if (d && d.drivers.length > 0) {
       navigate(`/drivers?search=${encodeURIComponent(trimmedQuery)}`);
     } else {
       navigate(`/orders?search=${encodeURIComponent(trimmedQuery)}`);
@@ -175,110 +171,88 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
           {/* Quick Search Popover Result Dropdown */}
           {isSearchOpen && trimmedQuery && (
             <div className="absolute top-full start-0 mt-2 w-80 sm:w-96 rounded-lg border border-border bg-popover p-2 shadow-lg z-50 text-start">
-              <div className="text-xs font-medium text-muted-foreground px-2 py-1 flex items-center justify-between">
-                <span>نتائج البحث الفوري</span>
-                <span className="font-mono text-xs">اضغط Enter للانتقال</span>
-              </div>
-
-              {matchedRestaurants.length === 0 && matchedDrivers.length === 0 ? (
-                <div className="p-4 text-center text-xs text-muted-foreground">
-                  <p>لا توجد نتائج مباشرة.</p>
-                  <Button
-                    variant="link"
-                    size="sm"
-                    className="text-xs text-primary mt-1 h-auto p-0"
-                    onClick={() => {
-                      navigate(`/orders?search=${encodeURIComponent(trimmedQuery)}`);
-                      setIsSearchOpen(false);
-                      setSearchQuery("");
-                    }}
-                  >
-                    البحث في جدول الطلبات عن "{searchQuery}"
-                  </Button>
-                </div>
+              {trimmedQuery.length < QUICK_SEARCH_MIN_CHARS ? (
+                <div className="p-4 text-center text-xs text-muted-foreground">اكتب حرفين على الأقل</div>
+              ) : quick.isError ? (
+                <div className="p-4 text-center text-xs text-destructive">تعذّر البحث، حاول مرة أخرى</div>
+              ) : quick.isLoading || quick.pending || !quick.data ? (
+                <div className="p-4 text-center text-xs text-muted-foreground">جارٍ البحث...</div>
+              ) : totalResults === 0 ? (
+                <div className="p-4 text-center text-xs text-muted-foreground">لا نتائج</div>
               ) : (
-                <div className="space-y-2 mt-1">
-                  {matchedRestaurants.length > 0 && (
+                <div className="space-y-2">
+                  {quick.data.restaurants.length > 0 && (
                     <div>
                       <div className="text-xs font-bold text-muted-foreground px-2 py-0.5 flex items-center gap-1">
                         <UtensilsCrossed className="w-3 h-3 text-primary" />
                         <span>المطاعم</span>
                       </div>
-                      <div className="space-y-0.5">
-                        {matchedRestaurants.map((r) => (
-                          <div
-                            key={r.id}
-                            onClick={() => {
-                              navigate("/restaurants");
-                              setIsSearchOpen(false);
-                              setSearchQuery("");
-                            }}
-                            className="flex items-center gap-2.5 p-2 rounded-lg hover:bg-muted cursor-pointer transition-colors"
-                          >
-                            <img
-                              src={r.logoUrl}
-                              alt={r.restaurantName}
-                              className="w-7 h-7 rounded-md object-cover border"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <p className="text-xs font-semibold text-foreground truncate">{r.restaurantName}</p>
-                              <p className="text-xs text-muted-foreground truncate">{r.categoryName || "مطعم"}</p>
-                            </div>
-                            <span className="text-xs text-primary font-mono">{r.commissionRate}%</span>
-                          </div>
-                        ))}
-                      </div>
+                      {quick.data.restaurants.map((r) => (
+                        <button
+                          key={r.id}
+                          type="button"
+                          onClick={() => go(`/restaurants?search=${encodeURIComponent(r.name)}`)}
+                          className="flex w-full items-center gap-2.5 p-2 rounded-lg hover:bg-muted text-start transition-colors"
+                        >
+                          <p className="min-w-0 flex-1 text-xs font-semibold text-foreground truncate">{r.name}</p>
+                          {!r.isActive && <Badge variant="secondary">غير نشط</Badge>}
+                        </button>
+                      ))}
                     </div>
                   )}
 
-                  {matchedDrivers.length > 0 && (
+                  {quick.data.drivers.length > 0 && (
                     <div className="pt-1 border-t">
                       <div className="text-xs font-bold text-muted-foreground px-2 py-0.5 flex items-center gap-1">
                         <Bike className="w-3 h-3 text-primary" />
                         <span>الكباتن</span>
                       </div>
-                      <div className="space-y-0.5">
-                        {matchedDrivers.map((d) => (
-                          <div
-                            key={d.id}
-                            onClick={() => {
-                              navigate("/drivers");
-                              setIsSearchOpen(false);
-                              setSearchQuery("");
-                            }}
-                            className="flex items-center gap-2.5 p-2 rounded-lg hover:bg-muted cursor-pointer transition-colors"
-                          >
-                            <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
-                              {d.fullName.charAt(0)}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="text-xs font-semibold text-foreground truncate">{d.fullName}</p>
-                              <p className="text-xs text-muted-foreground truncate font-mono" dir="ltr">{d.phone}</p>
-                            </div>
-                            <Badge variant={d.isOnline ? "success" : "secondary"}>
-                              {d.isOnline ? "متصل" : "أوفلاين"}
-                            </Badge>
+                      {quick.data.drivers.map((d) => (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={() => go(`/drivers?search=${encodeURIComponent(d.name)}`)}
+                          className="flex w-full items-center gap-2.5 p-2 rounded-lg hover:bg-muted text-start transition-colors"
+                        >
+                          <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
+                            {d.name.charAt(0)}
                           </div>
-                        ))}
-                      </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold text-foreground truncate">{d.name}</p>
+                            <p className="text-xs text-muted-foreground truncate font-mono" dir="ltr">{d.phone}</p>
+                          </div>
+                        </button>
+                      ))}
                     </div>
                   )}
 
-                  <div className="pt-1.5 border-t text-center">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="w-full text-xs text-primary h-7"
-                      onClick={() => {
-                        navigate(`/orders?search=${encodeURIComponent(trimmedQuery)}`);
-                        setIsSearchOpen(false);
-                        setSearchQuery("");
-                      }}
-                    >
-                      <ShoppingBag className="w-3.5 h-3.5 me-1.5" />
-                      <span>البحث الشامل في الطلبات المباشرة</span>
-                    </Button>
-                  </div>
+                  {quick.data.orders.length > 0 && (
+                    <div className="pt-1 border-t">
+                      <div className="text-xs font-bold text-muted-foreground px-2 py-0.5 flex items-center gap-1">
+                        <ShoppingBag className="w-3 h-3 text-primary" />
+                        <span>الطلبات</span>
+                      </div>
+                      {quick.data.orders.map((o) => (
+                        <button
+                          key={o.id}
+                          type="button"
+                          onClick={() =>
+                            go(
+                              canViewAudit
+                                ? `/logs/order?order=${encodeURIComponent(o.orderNumber)}`
+                                : `/orders?search=${encodeURIComponent(o.orderNumber)}`,
+                            )
+                          }
+                          className="flex w-full items-center gap-2.5 p-2 rounded-lg hover:bg-muted text-start transition-colors"
+                        >
+                          <p className="min-w-0 flex-1 text-xs font-semibold text-foreground font-mono">#{o.orderNumber}</p>
+                          <Badge variant="secondary">
+                            {ORDER_STATUS_LABELS_AR[o.status as OrderStatus] ?? o.status}
+                          </Badge>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

@@ -164,7 +164,6 @@ export interface MockCatalogState {
     actorName?: string
   ) => void;
   deleteDriver: (driverId: string, actorName?: string) => void;
-  updateDriverLocation: (driverId: string, lat: number, lng: number) => void;
   toggleDriverActive: (driverId: string) => void;
   toggleDriverOnline: (driverId: string) => void;
   // Settings actions
@@ -306,16 +305,6 @@ export const useMockStore = create<MockCatalogState>()(
         const target = get().drivers.find((d) => d.id === driverId);
         set((state) => ({
           drivers: state.drivers.filter((d) => d.id !== driverId),
-        }));
-      },
-
-      updateDriverLocation: (driverId, lat, lng) => {
-        set((state) => ({
-          drivers: state.drivers.map((d) =>
-            d.id === driverId
-              ? { ...d, currentLocation: { latitude: lat, longitude: lng } }
-              : d
-          ),
         }));
       },
 
