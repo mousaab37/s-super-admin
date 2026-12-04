@@ -50,7 +50,7 @@ import {
   ScheduleFields,
   type ScheduleValue,
 } from "../features/promotions/components/ScheduleFields";
-import { RLS_MESSAGE, isRlsError } from "../features/promotions/utils/promoErrors";
+import { RLS_MESSAGE, isRlsError, promoLimitMessage } from "../features/promotions/utils/promoErrors";
 import { LimitsFields, limitsToPayload, type LimitsValue } from "../features/promotions/components/LimitsFields";
 import { computePromoStatus } from "../features/promotions/utils/promoStatus";
 import { describePlatformScope } from "../features/promotions/utils/platformOfferScope";
@@ -211,8 +211,11 @@ export const PlatformOffersPage: React.FC = () => {
   }, [loadData]);
 
   const reportError = (err: ApiError | null, prefix: string) => {
+    const limitMsg = promoLimitMessage(err);
     if (isRlsError(err)) {
       toast.error(RLS_MESSAGE);
+    } else if (limitMsg) {
+      toast.error(limitMsg);
     } else {
       toast.error(`${prefix}: ${err?.message || "خطأ غير متوقع"}`);
     }

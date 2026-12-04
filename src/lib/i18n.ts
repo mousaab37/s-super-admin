@@ -54,7 +54,6 @@ export const resources = {
         clientPolicy: "السياسة والخصوصية",
         support: "تذاكر الدعم",
         auditLogs: "سجل العمليات والأمان",
-        systemGuardrails: "ضوابط النظام",
         settings: "إعدادات النظام",
       },
       common: {
@@ -183,7 +182,6 @@ export const resources = {
         clientPolicy: "Policy & Privacy",
         support: "Support Tickets",
         auditLogs: "Audit & Security Logs",
-        systemGuardrails: "System Guardrails",
         settings: "Settings",
       },
       common: {

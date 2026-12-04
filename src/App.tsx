@@ -37,7 +37,6 @@ const ClientActivitiesPage = lazy(() => import("./pages/ClientActivitiesPage").t
 const RatingsPage = lazy(() => import("./pages/RatingsPage").then((m) => ({ default: m.RatingsPage })));
 const ClientFaqPage = lazy(() => import("./pages/ClientFaqPage").then((m) => ({ default: m.ClientFaqPage })));
 const ClientPolicyPage = lazy(() => import("./pages/ClientPolicyPage").then((m) => ({ default: m.ClientPolicyPage })));
-const PromoSettingsPage = lazy(() => import("./pages/PromoSettingsPage").then((m) => ({ default: m.PromoSettingsPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const PlaceholderPage = lazy(() => import("./pages/PlaceholderPage").then((m) => ({ default: m.PlaceholderPage })));
 
@@ -127,8 +126,8 @@ export default function App() {
           <Route path="faq" element={<RoleGuard permission="settings.edit"><ClientFaqPage /></RoleGuard>} />
           <Route path="client-app/policy" element={<RoleGuard permission="settings.edit"><ClientPolicyPage /></RoleGuard>} />
           <Route path="policy" element={<RoleGuard permission="settings.edit"><ClientPolicyPage /></RoleGuard>} />
-          <Route path="system-guardrails" element={<RoleGuard permission="settings.edit"><PromoSettingsPage /></RoleGuard>} />
-          <Route path="promo-settings" element={<RoleGuard permission="settings.edit"><PromoSettingsPage /></RoleGuard>} />
+          <Route path="system-guardrails" element={<Navigate to="/settings?tab=promo" replace />} />
+          <Route path="promo-settings" element={<Navigate to="/settings?tab=promo" replace />} />
           <Route path="support" element={<PlaceholderPage title="تذاكر الدعم والنزاعات المباشرة" />} />
           <Route path="*" element={<NotFound />} />
         </Route>

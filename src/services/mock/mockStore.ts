@@ -122,7 +122,7 @@ export const INITIAL_DRIVERS: DriverWithStats[] = [
 
 export const INITIAL_PLATFORM_SETTINGS: PlatformSettings = {
   defaultCommissionRate: 15.0,
-  baseDeliveryFee: 5.0,
+  deliveryBaseFee: 5.0,
   perKmDeliveryRate: 1.5,
   driverAcceptTimeoutMinutes: 15,
   maxDriverCashLimit: 500.0,

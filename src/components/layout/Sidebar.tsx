@@ -317,15 +317,7 @@ const NAV_ITEMS: NavItemConfig[] = [
     path: "/audit-log",
     iconName: "ShieldCheck",
   },
-  // 11. System Guardrails (Standalone Sidebar Button)
-  {
-    id: "system-guardrails",
-    permission: "settings.edit",
-    titleKey: "nav.systemGuardrails",
-    path: "/system-guardrails",
-    iconName: "Sliders",
-  },
-  // 12. System Settings (Unique Standalone)
+  // 11. System Settings (Unique Standalone)
   {
     id: "settings",
     permission: "settings.view",

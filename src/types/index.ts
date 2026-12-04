@@ -268,10 +268,6 @@ export interface OrderDiscountRecord {
 export interface PromoSettings {
   promoMaxDiscountPercent: number;
   promoMaxDiscountAmount: number | null;
-  promoMaxFreeDeliveryAmount: number | null;
-  promoCodeAttemptLimitPerHour: number;
-  promoCommissionBasis: "pre_discount" | "post_discount";
-  promoTimezone: string;
 }
 
 export interface UserProfile {
@@ -349,7 +345,7 @@ export interface DriverWithStats {
 
 export interface PlatformSettings {
   defaultCommissionRate: number;
-  baseDeliveryFee: number;
+  deliveryBaseFee: number;
   perKmDeliveryRate: number;
   driverAcceptTimeoutMinutes: number;
   maxDriverCashLimit: number;

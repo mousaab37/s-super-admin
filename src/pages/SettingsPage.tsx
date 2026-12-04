@@ -1,14 +1,18 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Settings,
   Percent,
   Clock,
-  Coins,
   ShieldAlert,
   Save,
   RefreshCw,
   Loader2,
   Wallet,
+  Bike,
+  Route,
+  Store,
+  Tag,
   type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
@@ -16,6 +20,7 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../components/ui/card";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "../components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -25,11 +30,9 @@ import {
   DialogFooter,
 } from "../components/ui/dialog";
 import { useAuthStore } from "../store/authStore";
-import { formatDate, formatCurrency } from "../lib/utils";
+import { formatDate } from "../lib/utils";
 import { toast } from "sonner";
-import { PromoSettingsModal } from "../features/promotions/components/PromoSettingsModal";
 import { hasPermission } from "../lib/roles";
-import { promotionsApi } from "../features/promotions/api/promotionsApi";
 import {
   getPlatformSettings,
   getUserFullName,
@@ -37,13 +40,12 @@ import {
   type PlatformSettingField,
   type PlatformSettings,
 } from "../features/settings/api/platformSettingsApi";
-import type { PromoSettings } from "../types";
 
 type FormState = Record<PlatformSettingField, string>;
+type SettingValue = number | null;
 
 const FIELD_LABELS: Record<PlatformSettingField, string> = {
   defaultCommissionRate: "نسبة العمولة الافتراضية (%)",
-  baseDeliveryFee: "الرسم الأساسي للتوصيل (ل.س)",
   perKmRate: "سعر الكيلومتر (ل.س)",
   driverOfferTimeoutSeconds: "مهلة رد الكابتن على العرض (ثوانٍ)",
   driverMaxOffers: "أقصى عدد كباتن يُعرض عليهم الطلب",
@@ -55,39 +57,23 @@ const FIELD_LABELS: Record<PlatformSettingField, string> = {
   driverDebtLimit: "سقف دين الكابتن (ل.س)",
   restaurantDebtLimit: "سقف دين المطعم (ل.س)",
   debtWarningPercent: "نسبة التحذير من السقف (%)",
-  settlementCycleDays: "دورة التسوية (أيام)",
   customerRefusalsBeforeBlock: "عدد رفضات الاستلام قبل منع الزبون",
+  promoMaxDiscountPercent: "سقف الخصم النسبي (%)",
+  promoMaxDiscountAmount: "سقف مبلغ الخصم الثابت (ل.س)",
 };
-
-const FIELD_ORDER: PlatformSettingField[] = [
-  "defaultCommissionRate",
-  "baseDeliveryFee",
-  "perKmRate",
-  "driverOfferTimeoutSeconds",
-  "driverMaxOffers",
-  "restaurantResponseTimeoutMinutes",
-  "driverCommissionRate",
-  "deliveryMinFee",
-  "deliveryDistanceFactor",
-  "roundingUnit",
-  "driverDebtLimit",
-  "restaurantDebtLimit",
-  "debtWarningPercent",
-  "settlementCycleDays",
-  "customerRefusalsBeforeBlock",
-];
 
 interface FieldRule {
   min: number;
   max?: number;
   integer: boolean;
   step: number;
+  /** الحقل يقبل فارغاً (يُحفظ null) */
+  optional?: boolean;
 }
 
 /** مصدر واحد لقواعد التحقق ولخصائص min/max/step في الحقول */
 const FIELD_RULES: Record<PlatformSettingField, FieldRule> = {
   defaultCommissionRate: { min: 0, max: 50, integer: false, step: 0.5 },
-  baseDeliveryFee: { min: 0, integer: false, step: 1 },
   perKmRate: { min: 0, integer: false, step: 1 },
   driverOfferTimeoutSeconds: { min: 15, max: 300, integer: true, step: 1 },
   driverMaxOffers: { min: 1, max: 10, integer: true, step: 1 },
@@ -99,86 +85,190 @@ const FIELD_RULES: Record<PlatformSettingField, FieldRule> = {
   driverDebtLimit: { min: 0, integer: true, step: 1 },
   restaurantDebtLimit: { min: 0, integer: true, step: 1 },
   debtWarningPercent: { min: 1, max: 99, integer: true, step: 1 },
-  settlementCycleDays: { min: 1, max: 90, integer: true, step: 1 },
   customerRefusalsBeforeBlock: { min: 1, max: 10, integer: true, step: 1 },
+  promoMaxDiscountPercent: { min: 1, max: 100, integer: true, step: 1 },
+  promoMaxDiscountAmount: { min: 0, integer: true, step: 1, optional: true },
 };
 
 interface FieldHint {
   field: PlatformSettingField;
   hint: string;
+  icon?: LucideIcon;
 }
 
-/** حقول المهل والعروض (بطاقة مهل ردّ المطعم والكباتن) */
-const TIMEOUT_FIELDS: FieldHint[] = [
-  { field: "driverOfferTimeoutSeconds", hint: "لكل كابتن، قبل الانتقال للتالي" },
-  { field: "driverMaxOffers", hint: "بعدهم يُلغى الطلب: لا كابتن" },
-  { field: "restaurantResponseTimeoutMinutes", hint: "من لحظة إنشاء الطلب" },
-];
+interface FieldGroup {
+  title?: string;
+  fields: FieldHint[];
+}
 
-/** حقول بطاقة النظام المالي مجمّعة بعناوين صغيرة */
-const FINANCE_GROUPS: { title: string; fields: FieldHint[] }[] = [
+interface TabConfig {
+  id: string;
+  label: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  groups: FieldGroup[];
+}
+
+/** إضافة تبويب جديد = إضافة عنصر هنا فقط */
+const TABS: TabConfig[] = [
   {
-    title: "التوصيل",
-    fields: [
+    id: "finance",
+    label: "المالية والعمولات",
+    title: "المالية والعمولات",
+    description: "تؤثر على الطلبات الجديدة فقط، ولا تغيّر ما سُجّل سابقاً",
+    icon: Wallet,
+    groups: [
       {
-        field: "deliveryMinFee",
-        hint: "الرسوم = الأكبر بين هذا و(الكيلومترات مقرّبة للأعلى × سعر الكيلومتر)",
+        title: "العمولات والتقريب",
+        fields: [
+          {
+            field: "defaultCommissionRate",
+            hint: "تُقترح لكل مطعم جديد عند إنشائه، ولا تغيّر عمولة المطاعم الحالية.",
+            icon: Percent,
+          },
+          {
+            field: "driverCommissionRate",
+            hint: "نسبة واحدة لكل الكباتن، والباقي مستحق الكابتن",
+          },
+          {
+            field: "roundingUnit",
+            hint: "كل مبلغ يدفعه أو يقبضه أحد يُقرَّب للأعلى إلى مضاعفاتها. العمولات تبقى دقيقة",
+          },
+        ],
       },
       {
-        field: "deliveryDistanceFactor",
-        hint: "المسافة المستقيمة × هذا المعامل لتقريب مسافة الطريق",
-      },
-      {
-        field: "driverCommissionRate",
-        hint: "نسبة واحدة لكل الكباتن، والباقي مستحق الكابتن",
-      },
-      {
-        field: "roundingUnit",
-        hint: "كل مبلغ يدفعه أو يقبضه أحد يُقرَّب للأعلى إلى مضاعفاتها. العمولات تبقى دقيقة",
+        title: "سقوف الديون",
+        fields: [
+          { field: "driverDebtLimit", hint: "فوقه يتوقف الكابتن عن استقبال الطلبات حتى يسدد" },
+          { field: "restaurantDebtLimit", hint: "فوقه يقرر الأدمن، ولا يتوقف المطعم تلقائياً" },
+          { field: "debtWarningPercent", hint: "يُنبَّه الطرف والأدمن عند بلوغها" },
+        ],
       },
     ],
   },
   {
-    title: "الديون والتسوية",
-    fields: [
-      { field: "driverDebtLimit", hint: "فوقه يتوقف الكابتن عن استقبال الطلبات حتى يسدد" },
-      { field: "restaurantDebtLimit", hint: "فوقه يقرر الأدمن، ولا يتوقف المطعم تلقائياً" },
-      { field: "debtWarningPercent", hint: "يُنبَّه الطرف والأدمن عند بلوغها" },
-      { field: "settlementCycleDays", hint: "التسوية ممكنة في أي وقت، وهذه هي الدورة المعتادة" },
+    id: "drivers",
+    label: "الكباتن",
+    title: "الكباتن",
+    description: "مهل العروض وعدد الكباتن المعروض عليهم الطلب",
+    icon: Bike,
+    groups: [
+      {
+        fields: [
+          {
+            field: "driverOfferTimeoutSeconds",
+            hint: "لكل كابتن، قبل الانتقال للتالي",
+            icon: Clock,
+          },
+          { field: "driverMaxOffers", hint: "بعدهم يُلغى الطلب: لا كابتن" },
+        ],
+      },
     ],
   },
   {
-    title: "الزبائن",
-    fields: [{ field: "customerRefusalsBeforeBlock", hint: "يستطيع الأدمن فك المنع لاحقاً" }],
+    id: "delivery",
+    label: "التوصيل والتوزيع",
+    title: "التوصيل والتوزيع",
+    description: "احتساب رسوم التوصيل وسياسة منع الزبائن",
+    icon: Route,
+    groups: [
+      {
+        title: "رسوم التوصيل",
+        fields: [
+          {
+            field: "deliveryMinFee",
+            hint: "الرسوم = الأكبر بين هذا و(الكيلومترات مقرّبة للأعلى × سعر الكيلومتر)",
+          },
+          { field: "perKmRate", hint: "يُطبَّق على الطلبات الجديدة فقط" },
+          {
+            field: "deliveryDistanceFactor",
+            hint: "المسافة المستقيمة × هذا المعامل لتقريب مسافة الطريق",
+          },
+        ],
+      },
+      {
+        title: "الزبائن",
+        fields: [
+          { field: "customerRefusalsBeforeBlock", hint: "يستطيع الأدمن فك المنع لاحقاً" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "restaurants",
+    label: "المطاعم",
+    title: "المطاعم",
+    description: "المهل المطبقة على الطلبات الجديدة",
+    icon: Store,
+    groups: [
+      {
+        fields: [
+          {
+            field: "restaurantResponseTimeoutMinutes",
+            hint: "من لحظة إنشاء الطلب",
+            icon: Clock,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "promo",
+    label: "ضوابط العروض",
+    title: "ضوابط العروض والكوبونات",
+    description:
+      "يرفض الخادم أي كوبون أو عرض يتجاوز هذا السقف، من اللوحة أو من تطبيق المطعم. العروض الحالية لا تتأثر.",
+    icon: Tag,
+    groups: [
+      {
+        fields: [
+          {
+            field: "promoMaxDiscountPercent",
+            hint: "أعلى نسبة خصم مسموحة لأي كوبون أو عرض نسبي",
+            icon: Percent,
+          },
+          {
+            field: "promoMaxDiscountAmount",
+            hint: "اتركه فارغاً لعدم وضع سقف على الخصم بمبلغ ثابت",
+          },
+        ],
+      },
+    ],
   },
 ];
 
-const toFormState = (s: PlatformSettings): FormState => ({
-  defaultCommissionRate: String(s.defaultCommissionRate),
-  baseDeliveryFee: String(s.baseDeliveryFee),
-  perKmRate: String(s.perKmRate),
-  driverOfferTimeoutSeconds: String(s.driverOfferTimeoutSeconds),
-  driverMaxOffers: String(s.driverMaxOffers),
-  restaurantResponseTimeoutMinutes: String(s.restaurantResponseTimeoutMinutes),
-  driverCommissionRate: String(s.driverCommissionRate),
-  deliveryMinFee: String(s.deliveryMinFee),
-  deliveryDistanceFactor: String(s.deliveryDistanceFactor),
-  roundingUnit: String(s.roundingUnit),
-  driverDebtLimit: String(s.driverDebtLimit),
-  restaurantDebtLimit: String(s.restaurantDebtLimit),
-  debtWarningPercent: String(s.debtWarningPercent),
-  settlementCycleDays: String(s.settlementCycleDays),
-  customerRefusalsBeforeBlock: String(s.customerRefusalsBeforeBlock),
-});
+const DEFAULT_TAB = TABS[0].id;
+
+const tabFields = (tab: TabConfig): PlatformSettingField[] =>
+  tab.groups.flatMap((g) => g.fields.map((f) => f.field));
+
+const ALL_FIELDS: PlatformSettingField[] = TABS.flatMap(tabFields);
+
+const toFormState = (s: PlatformSettings): FormState => {
+  const out = {} as FormState;
+  for (const field of ALL_FIELDS) {
+    const v = s[field];
+    out[field] = v === null || v === undefined ? "" : String(v);
+  }
+  return out;
+};
+
+/** يحوّل نص الحقل إلى القيمة المرسلة: الفارغ في الحقل الاختياري = null */
+const parseValue = (field: PlatformSettingField, raw: string): SettingValue =>
+  FIELD_RULES[field].optional && raw.trim() === "" ? null : Number(raw);
+
+const formatValue = (v: SettingValue): string => (v === null ? "بلا سقف" : String(v));
 
 /** يرجع رسالة خطأ للقيمة، أو null إن كانت صالحة */
 const validateField = (field: PlatformSettingField, raw: string): string | null => {
   const label = FIELD_LABELS[field];
+  const { min, max, integer, step, optional } = FIELD_RULES[field];
+  if (optional && raw.trim() === "") return null;
   if (raw.trim() === "" || Number.isNaN(Number(raw))) {
     return `${label}: أدخل رقماً صحيحاً`;
   }
   const n = Number(raw);
-  const { min, max, integer, step } = FIELD_RULES[field];
   // noValidate on the form disables the browser's step check, so fractional steps (0.5, 0.1) are checked here
   if (!integer && step < 1) {
     const ratio = n / step;
@@ -216,7 +306,7 @@ const NumberField: React.FC<NumberFieldProps> = ({
   onChange,
   icon: Icon,
 }) => {
-  const { min, max, step } = FIELD_RULES[field];
+  const { min, max, step, optional } = FIELD_RULES[field];
   return (
     <div className="space-y-1.5">
       <Label className="text-xs">{FIELD_LABELS[field]}</Label>
@@ -228,6 +318,7 @@ const NumberField: React.FC<NumberFieldProps> = ({
           max={max}
           disabled={disabled}
           value={value}
+          placeholder={optional ? "بلا سقف" : undefined}
           onChange={(e) => onChange(field, e.target.value)}
           className={Icon ? "font-mono text-xs ps-8" : "font-mono text-xs"}
         />
@@ -240,7 +331,11 @@ const NumberField: React.FC<NumberFieldProps> = ({
 
 export const SettingsPage: React.FC = () => {
   const { user: currentAdmin } = useAuthStore();
-  const isSuperAdmin = hasPermission(currentAdmin, "settings.edit");
+  const canEdit = hasPermission(currentAdmin, "settings.edit");
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const activeTab = TABS.some((t) => t.id === tabParam) ? (tabParam as string) : DEFAULT_TAB;
 
   const [saved, setSaved] = useState<PlatformSettings | null>(null);
   const [updatedByName, setUpdatedByName] = useState<string | null>(null);
@@ -248,62 +343,78 @@ export const SettingsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
-  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
-  const [isPromoModalOpen, setIsPromoModalOpen] = useState(false);
+  /** التبويب الذي تُعرض نافذة تأكيد حفظه (null = النافذة مغلقة) */
+  const [confirmTabId, setConfirmTabId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [promoSettings, setPromoSettings] = useState<PromoSettings | null>(null);
-  const [promoError, setPromoError] = useState<any>(null);
-  const [promoLoading, setPromoLoading] = useState(true);
 
-  const loadPromoSettings = useCallback(async () => {
-    setPromoLoading(true);
-    const { data, error } = await promotionsApi.getPromoSettings();
-    setPromoSettings(data);
-    setPromoError(error);
-    setPromoLoading(false);
-  }, []);
-
-  const loadPlatformSettings = useCallback(async () => {
+  /**
+   * يحمّل الإعدادات. resetFields: الحقول التي يُعاد ضبط نموذجها من القاعدة؛
+   * بدونها يُعاد ضبط كل الحقول. بقية الحقول (تغييرات تبويبات أخرى لم تُحفظ) تبقى كما هي.
+   */
+  const loadPlatformSettings = useCallback(async (resetFields?: PlatformSettingField[]) => {
     setLoading(true);
     setLoadError(false);
     const { data, error } = await getPlatformSettings();
     if (error) {
       setLoadError(true);
-      setSaved(null);
-      setFormState(null);
-      setUpdatedByName(null);
+      if (resetFields) {
+        // إعادة تحميل بعد حفظ: نُبقي تغييرات المستخدم غير المحفوظة في التبويبات الأخرى
+        toast.error("تعذّر تحديث الإعدادات بعد الحفظ");
+      } else {
+        setSaved(null);
+        setFormState(null);
+        setUpdatedByName(null);
+      }
     } else {
       setSaved(data);
-      setFormState(toFormState(data));
+      const fresh = toFormState(data);
+      setFormState((prev) => {
+        if (!resetFields || !prev) return fresh;
+        const next = { ...prev };
+        for (const f of resetFields) next[f] = fresh[f];
+        return next;
+      });
       setUpdatedByName(await getUserFullName(data.updatedBy));
     }
     setLoading(false);
   }, []);
 
   useEffect(() => {
-    loadPromoSettings();
     loadPlatformSettings();
-  }, [loadPromoSettings, loadPlatformSettings]);
+  }, [loadPlatformSettings]);
 
-  const getChanges = (): Partial<Record<PlatformSettingField, number>> => {
-    const changes: Partial<Record<PlatformSettingField, number>> = {};
+  const getTabChanges = (tab: TabConfig): Partial<Record<PlatformSettingField, SettingValue>> => {
+    const changes: Partial<Record<PlatformSettingField, SettingValue>> = {};
     if (!saved || !formState) return changes;
-    for (const field of FIELD_ORDER) {
-      const next = Number(formState[field]);
-      if (next !== Number(saved[field])) changes[field] = next;
+    for (const field of tabFields(tab)) {
+      const next = parseValue(field, formState[field]);
+      if (next !== saved[field]) changes[field] = next;
     }
     return changes;
   };
 
-  const handleOpenSave = (e: React.FormEvent) => {
+  const isTabDirty = (tab: TabConfig): boolean => {
+    if (!saved || !formState) return false;
+    // قيمة غير رقمية تُعدّ تغييراً غير محفوظ أيضاً
+    return (
+      Object.keys(getTabChanges(tab)).length > 0 ||
+      tabFields(tab).some((field) => Number.isNaN(parseValue(field, formState[field])))
+    );
+  };
+
+  const handleTabChange = (value: string) => {
+    setSearchParams({ tab: value }, { replace: true });
+  };
+
+  const handleOpenSave = (e: React.FormEvent, tab: TabConfig) => {
     e.preventDefault();
-    if (!isSuperAdmin) {
+    if (!canEdit) {
       toast.error("ليست لديك صلاحية لهذه العملية.");
       return;
     }
     if (!formState) return;
 
-    for (const field of FIELD_ORDER) {
+    for (const field of tabFields(tab)) {
       const err = validateField(field, formState[field]);
       if (err) {
         toast.error(err);
@@ -311,15 +422,18 @@ export const SettingsPage: React.FC = () => {
       }
     }
 
-    if (Object.keys(getChanges()).length === 0) {
+    if (Object.keys(getTabChanges(tab)).length === 0) {
       toast.info("لا توجد تغييرات");
       return;
     }
-    setIsConfirmModalOpen(true);
+    setConfirmTabId(tab.id);
   };
 
+  const confirmTab = TABS.find((t) => t.id === confirmTabId) ?? null;
+
   const handleConfirmSave = async () => {
-    const changes = getChanges();
+    if (!confirmTab) return;
+    const changes = getTabChanges(confirmTab);
     setIsSaving(true);
     try {
       const failed = await updatePlatformSettings(changes, currentAdmin?.id ?? null);
@@ -335,8 +449,8 @@ export const SettingsPage: React.FC = () => {
             : `فشل حفظ: ${failed.map((f) => FIELD_LABELS[f.field]).join("، ")}`
         );
       }
-      setIsConfirmModalOpen(false);
-      await loadPlatformSettings();
+      setConfirmTabId(null);
+      await loadPlatformSettings(tabFields(confirmTab));
     } finally {
       setIsSaving(false);
     }
@@ -345,8 +459,10 @@ export const SettingsPage: React.FC = () => {
   const setField = (field: PlatformSettingField, value: string) =>
     setFormState((prev) => (prev ? { ...prev, [field]: value } : prev));
 
-  const fieldsDisabled = !isSuperAdmin || loading || loadError || !formState;
-  const changesList = FIELD_ORDER.filter((f) => f in getChanges());
+  const fieldsDisabled = !canEdit || loading || loadError || !formState;
+  const changesList = confirmTab
+    ? tabFields(confirmTab).filter((f) => f in getTabChanges(confirmTab))
+    : [];
 
   return (
     <div className="space-y-6">
@@ -363,14 +479,14 @@ export const SettingsPage: React.FC = () => {
         }
       />
 
-      {/* Role Notice for Support Staff */}
-      {!isSuperAdmin && (
+      {/* Read-only notice for users without settings.edit */}
+      {!canEdit && (
         <div className="p-3.5 rounded-lg border border-warning/30 bg-warning-soft/50 text-xs text-warning flex items-start gap-2.5">
           <ShieldAlert className="w-4 h-4 shrink-0 text-warning mt-0.5" />
           <div>
             <p className="font-semibold">وضع القراءة فقط</p>
             <p className="mt-0.5">
-              حسابك الحالي برتبة دعم فني؛ يمكنك معاينة قيم الإعدادات والسياسات، بينما تعديل معايير التسعير والعمولات مقتصر على إدارة النظام.
+              يمكنك معاينة قيم الإعدادات والسياسات، بينما يقتصر تعديلها على مدير النظام.
             </p>
           </div>
         </div>
@@ -383,7 +499,7 @@ export const SettingsPage: React.FC = () => {
             type="button"
             variant="outline"
             size="sm"
-            onClick={loadPlatformSettings}
+            onClick={() => loadPlatformSettings()}
             disabled={loading}
             className="gap-1.5 text-xs h-7"
           >
@@ -393,288 +509,103 @@ export const SettingsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Main Settings Form */}
-      <form onSubmit={handleOpenSave} noValidate className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Section 1: Financial & Commission Rules */}
-          <Card className="border">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                <div className="text-primary flex items-center justify-center">
-                  <Percent className="w-5 h-5" />
-                </div>
-                <div>
-                  <CardTitle className="text-base font-semibold">
-                    العمولات ورسوم التوصيل الأساسية
-                  </CardTitle>
-                  <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                    المعايير المطبقة افتراضياً على المطاعم والطلبات الجديدة
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-
-            <CardContent className="space-y-4 pt-1 text-xs">
-              {loading && !formState ? (
-                <div className="py-8 flex items-center justify-center gap-2 text-muted-foreground">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>جارٍ تحميل الإعدادات...</span>
-                </div>
-              ) : (
-                <>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs">{FIELD_LABELS.defaultCommissionRate}</Label>
-                    <div className="relative">
-                      <Input
-                        type="number"
-                        step="0.5"
-                        min="0"
-                        max="50"
-                        disabled={fieldsDisabled}
-                        value={formState?.defaultCommissionRate ?? ""}
-                        onChange={(e) => setField("defaultCommissionRate", e.target.value)}
-                        className="font-mono text-xs ps-8"
-                      />
-                      <Percent className="w-3.5 h-3.5 text-muted-foreground absolute start-2.5 top-3" />
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      تُقترح لكل مطعم جديد عند إنشائه، ولا تغيّر عمولة المطاعم الحالية.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">{FIELD_LABELS.baseDeliveryFee}</Label>
-                      <Input
-                        type="number"
-                        step="1"
-                        min="0"
-                        disabled={fieldsDisabled}
-                        value={formState?.baseDeliveryFee ?? ""}
-                        onChange={(e) => setField("baseDeliveryFee", e.target.value)}
-                        className="font-mono text-xs"
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        الصيغة الحالية: الرسم الأساسي + الكيلومترات × السعر. سيحل محله الحد الأدنى مع النظام المالي
-                      </p>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">{FIELD_LABELS.perKmRate}</Label>
-                      <Input
-                        type="number"
-                        step="1"
-                        min="0"
-                        disabled={fieldsDisabled}
-                        value={formState?.perKmRate ?? ""}
-                        onChange={(e) => setField("perKmRate", e.target.value)}
-                        className="font-mono text-xs"
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        يُطبَّق على الطلبات الجديدة فقط
-                      </p>
-                    </div>
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Section 2: Order response timeouts */}
-          <Card className="border">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                <div className="text-warning flex items-center justify-center">
-                  <Coins className="w-5 h-5" />
-                </div>
-                <div>
-                  <CardTitle className="text-base font-semibold">مهل ردّ المطعم والكباتن</CardTitle>
-                  <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                    المعايير المطبقة على الطلبات الجديدة
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-
-            <CardContent className="space-y-4 pt-1 text-xs">
-              {loading && !formState ? (
-                <div className="py-8 flex items-center justify-center gap-2 text-muted-foreground">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>جارٍ تحميل الإعدادات...</span>
-                </div>
-              ) : (
-                <>
-                  {TIMEOUT_FIELDS.map(({ field, hint }) => (
-                    <NumberField
-                      key={field}
-                      field={field}
-                      hint={hint}
-                      value={formState?.[field] ?? ""}
-                      disabled={fieldsDisabled}
-                      onChange={setField}
-                      icon={Clock}
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-2">
+        <div className="overflow-x-auto">
+          <TabsList className="h-auto flex-wrap justify-start">
+            {TABS.map((tab) => {
+              const TabIcon = tab.icon;
+              return (
+                <TabsTrigger key={tab.id} value={tab.id} className="gap-1.5">
+                  <TabIcon className="w-3.5 h-3.5" />
+                  <span>{tab.label}</span>
+                  {isTabDirty(tab) && (
+                    <span
+                      className="w-2 h-2 rounded-full bg-warning"
+                      title="تغييرات غير محفوظة"
+                      aria-label="تغييرات غير محفوظة"
                     />
-                  ))}
-                </>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Section 3: Financial system */}
-          <Card className="border md:col-span-2">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                <div className="text-success flex items-center justify-center">
-                  <Wallet className="w-5 h-5" />
-                </div>
-                <div>
-                  <CardTitle className="text-base font-semibold">النظام المالي</CardTitle>
-                  <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                    تُفعَّل مع النظام المالي الجديد، ولا تؤثر على الطلبات الحالية بعد
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-
-            <CardContent className="space-y-5 pt-1 text-xs">
-              {loading && !formState ? (
-                <div className="py-8 flex items-center justify-center gap-2 text-muted-foreground">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>جارٍ تحميل الإعدادات...</span>
-                </div>
-              ) : (
-                FINANCE_GROUPS.map((group) => (
-                  <div key={group.title} className="space-y-3">
-                    <h4 className="text-xs font-semibold text-foreground">{group.title}</h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                      {group.fields.map(({ field, hint }) => (
-                        <NumberField
-                          key={field}
-                          field={field}
-                          hint={hint}
-                          value={formState?.[field] ?? ""}
-                          disabled={fieldsDisabled}
-                          onChange={setField}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Section 4: Promotion Guardrails (00-shared-contract §9) */}
-          <Card className="border md:col-span-2">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="text-primary flex items-center justify-center">
-                    <Percent className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-base font-semibold">
-                      ضوابط العروض والكوبونات (Promotion Guardrails)
-                    </CardTitle>
-                    <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                      قواعد سقف الخصم، إعفاء التوصيل، حد المحاولات، وأساس العمولة المخزنة في public.app_settings
-                    </CardDescription>
-                  </div>
-                </div>
-                {isSuperAdmin && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setIsPromoModalOpen(true)}
-                    className="gap-1.5 text-xs"
-                  >
-                    <Settings className="w-3.5 h-3.5" />
-                    <span>تعديل ضوابط العروض (app_settings)</span>
-                  </Button>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent className="pt-0 text-xs">
-              {promoError && (
-                <div className="mb-3 p-2.5 rounded-lg border border-warning/30 bg-warning-soft/50 text-warning flex items-center justify-between gap-2">
-                  <span>تعذّر تحميل الضوابط، القيم المعروضة افتراضية</span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={loadPromoSettings}
-                    disabled={promoLoading}
-                    className="gap-1.5 text-xs h-7"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${promoLoading ? "animate-spin" : ""}`} />
-                    <span>إعادة المحاولة</span>
-                  </Button>
-                </div>
-              )}
-              {promoSettings && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 py-1">
-                  <div className="p-2.5 bg-background rounded-lg border">
-                    <span className="text-xs text-muted-foreground block">سقف الخصم النسبي الأقصى</span>
-                    <span className="font-mono font-bold text-foreground mt-0.5 block">
-                      {promoSettings.promoMaxDiscountPercent}%
-                    </span>
-                  </div>
-                  <div className="p-2.5 bg-background rounded-lg border">
-                    <span className="text-xs text-muted-foreground block">سقف مبلغ الخصم</span>
-                    <span className="font-mono font-bold text-foreground mt-0.5 block">
-                      {promoSettings.promoMaxDiscountAmount != null
-                        ? formatCurrency(promoSettings.promoMaxDiscountAmount)
-                        : "بدون سقف"}
-                    </span>
-                  </div>
-                  <div className="p-2.5 bg-background rounded-lg border">
-                    <span className="text-xs text-muted-foreground block">سقف التوصيل المجاني</span>
-                    <span className="font-mono font-bold text-foreground mt-0.5 block">
-                      {promoSettings.promoMaxFreeDeliveryAmount != null
-                        ? formatCurrency(promoSettings.promoMaxFreeDeliveryAmount)
-                        : "بدون سقف"}
-                    </span>
-                  </div>
-                  <div className="p-2.5 bg-background rounded-lg border">
-                    <span className="text-xs text-muted-foreground block">سقف محاولات الرموز</span>
-                    <span className="font-mono font-bold text-foreground mt-0.5 block">
-                      {promoSettings.promoCodeAttemptLimitPerHour} / ساعة
-                    </span>
-                  </div>
-                  <div className="p-2.5 bg-background rounded-lg border">
-                    <span className="text-xs text-muted-foreground block">أساس احتساب العمولة</span>
-                    <span className="font-mono font-bold text-foreground mt-0.5 block">
-                      {promoSettings.promoCommissionBasis === "post_discount"
-                        ? "بعد الخصم"
-                        : "قبل الخصم"}
-                    </span>
-                  </div>
-                  <div className="p-2.5 bg-background rounded-lg border">
-                    <span className="text-xs text-muted-foreground block">المنطقة الزمنية</span>
-                    <span className="font-mono font-bold text-foreground mt-0.5 block">
-                      {promoSettings.promoTimezone}
-                    </span>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                  )}
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
         </div>
 
-        {/* Action Button */}
-        {isSuperAdmin && (
-          <div className="flex justify-end pt-2">
-            <Button type="submit" size="sm" className="gap-1.5 text-xs" disabled={fieldsDisabled}>
-              <Save className="w-4 h-4" />
-              <span>حفظ واعتماد إعدادات المنصة</span>
-            </Button>
-          </div>
-        )}
-      </form>
+        {TABS.map((tab) => {
+          const TabIcon = tab.icon;
+          return (
+            <TabsContent key={tab.id} value={tab.id}>
+              <form onSubmit={(e) => handleOpenSave(e, tab)} noValidate className="space-y-4">
+                <Card className="border">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center gap-2">
+                      <div className="text-primary flex items-center justify-center">
+                        <TabIcon className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-base font-semibold">{tab.title}</CardTitle>
+                        <CardDescription className="text-xs text-muted-foreground mt-0.5">
+                          {tab.description}
+                        </CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
 
-      {/* Confirmation Modal: list of changes */}
-      <Dialog open={isConfirmModalOpen} onOpenChange={(open) => !isSaving && setIsConfirmModalOpen(open)}>
+                  <CardContent className="space-y-5 pt-1 text-xs">
+                    {loading && !formState ? (
+                      <div className="py-8 flex items-center justify-center gap-2 text-muted-foreground">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>جارٍ تحميل الإعدادات...</span>
+                      </div>
+                    ) : (
+                      tab.groups.map((group, i) => (
+                        <div key={group.title ?? i} className="space-y-3">
+                          {group.title && (
+                            <h4 className="text-xs font-semibold text-foreground">{group.title}</h4>
+                          )}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            {group.fields.map(({ field, hint, icon }) => (
+                              <NumberField
+                                key={field}
+                                field={field}
+                                hint={hint}
+                                icon={icon}
+                                value={formState?.[field] ?? ""}
+                                disabled={fieldsDisabled}
+                                onChange={setField}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </CardContent>
+                </Card>
+
+                {canEdit && (
+                  <div className="flex justify-end pt-2">
+                    <Button
+                      type="submit"
+                      size="sm"
+                      className="gap-1.5 text-xs"
+                      disabled={fieldsDisabled}
+                    >
+                      <Save className="w-4 h-4" />
+                      <span>حفظ إعدادات «{tab.label}»</span>
+                    </Button>
+                  </div>
+                )}
+              </form>
+            </TabsContent>
+          );
+        })}
+      </Tabs>
+
+      {/* Confirmation Modal: old to new for the changed fields of this tab */}
+      <Dialog
+        open={confirmTab !== null}
+        onOpenChange={(open) => !isSaving && !open && setConfirmTabId(null)}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <div className="flex items-center gap-2">
@@ -683,7 +614,7 @@ export const SettingsPage: React.FC = () => {
               </div>
               <div>
                 <DialogTitle className="text-base font-bold">
-                  تأكيد تعديل إعدادات النظام
+                  تأكيد تعديل إعدادات «{confirmTab?.label}»
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground mt-0.5">
                   ستُحفظ التغييرات التالية وتسري على الطلبات الجديدة.
@@ -700,8 +631,8 @@ export const SettingsPage: React.FC = () => {
                   className="flex items-center justify-between gap-2 p-2 rounded-lg border bg-muted/20"
                 >
                   <span className="text-muted-foreground">{FIELD_LABELS[field]}</span>
-                  <span className="font-mono font-semibold" dir="ltr">
-                    {saved ? saved[field] : ""} إلى {formState?.[field]}
+                  <span className="font-mono font-semibold">
+                    {saved ? formatValue(saved[field]) : ""} ← {formState ? formatValue(parseValue(field, formState[field])) : ""}
                   </span>
                 </li>
               ))}
@@ -712,7 +643,7 @@ export const SettingsPage: React.FC = () => {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setIsConfirmModalOpen(false)}
+                onClick={() => setConfirmTabId(null)}
                 disabled={isSaving}
               >
                 إلغاء
@@ -724,13 +655,6 @@ export const SettingsPage: React.FC = () => {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Promotion Guardrails Modal */}
-      <PromoSettingsModal
-        isOpen={isPromoModalOpen}
-        onClose={() => setIsPromoModalOpen(false)}
-        onSettingsSaved={() => loadPromoSettings()}
-      />
     </div>
   );
 };

@@ -58,7 +58,7 @@ import {
   ScheduleFields,
   type ScheduleValue,
 } from "../features/promotions/components/ScheduleFields";
-import { RLS_MESSAGE, isRlsError } from "../features/promotions/utils/promoErrors";
+import { RLS_MESSAGE, isRlsError, promoLimitMessage } from "../features/promotions/utils/promoErrors";
 import { LimitsFields, limitsToPayload, type LimitsValue } from "../features/promotions/components/LimitsFields";
 import { computePromoStatus, formatWeekdays } from "../features/promotions/utils/promoStatus";
 import { formatCurrency, formatDamascusDate, toDamascusDateInput } from "../lib/utils";
@@ -232,6 +232,11 @@ export const CouponsPage: React.FC = () => {
             toast.error(RLS_MESSAGE);
             return;
           }
+          const limitMsg = promoLimitMessage(res.error, promoSettings);
+          if (limitMsg) {
+            toast.error(limitMsg);
+            return;
+          }
           if (res.error.code === "23505") {
             toast.error("هذا الكود مستعمل في كوبون آخر");
             return;
@@ -263,6 +268,11 @@ export const CouponsPage: React.FC = () => {
         if (res.error) {
           if (isRlsError(res.error)) {
             toast.error(RLS_MESSAGE);
+            return;
+          }
+          const limitMsg = promoLimitMessage(res.error, promoSettings);
+          if (limitMsg) {
+            toast.error(limitMsg);
             return;
           }
           if (res.error.code === "23505") {

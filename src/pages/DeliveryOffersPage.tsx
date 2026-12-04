@@ -48,6 +48,7 @@ import {
 } from "../features/promotions/api/promotionsApi";
 import { formatCurrency, formatDamascusDate, toDamascusDateInput } from "../lib/utils";
 import { ARABIC_WEEKDAYS, formatWeekdays } from "../features/promotions/utils/promoStatus";
+import { RLS_MESSAGE, isRlsError, promoLimitMessage } from "../features/promotions/utils/promoErrors";
 import { describePlatformScope } from "../features/promotions/utils/platformOfferScope";
 import type { ItemDiscount, PlatformOffer, PromoSettings, Restaurant } from "../types";
 import { useCan } from "../lib/roles";
@@ -56,11 +57,6 @@ import { useCan } from "../lib/roles";
 type DeliveryRow =
   | { origin: "item"; offer: ItemDiscount }
   | { origin: "platform"; offer: PlatformOffer };
-
-const RLS_MESSAGE = "ليست لديك صلاحية لهذه العملية.";
-
-const isRlsError = (err: any): boolean =>
-  err?.code === "42501" || Boolean(err?.message?.includes("row-level security"));
 
 export const DeliveryOffersPage: React.FC = () => {
   const canCreate = useCan("platform_offers.create");
@@ -243,8 +239,11 @@ export const DeliveryOffersPage: React.FC = () => {
   };
 
   const reportError = (err: any, prefix: string) => {
+    const limitMsg = promoLimitMessage(err, promoSettings);
     if (isRlsError(err)) {
       toast.error(RLS_MESSAGE);
+    } else if (limitMsg) {
+      toast.error(limitMsg);
     } else {
       toast.error(`${prefix}: ${err?.message || "خطأ غير متوقع"}`);
     }

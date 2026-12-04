@@ -687,17 +687,13 @@ export const promotionsApi = {
     const defaults: PromoSettings = {
       promoMaxDiscountPercent: 50,
       promoMaxDiscountAmount: null,
-      promoMaxFreeDeliveryAmount: null,
-      promoCodeAttemptLimitPerHour: 10,
-      promoCommissionBasis: "pre_discount",
-      promoTimezone: "Asia/Damascus",
     };
 
     try {
       const { data, error } = await supabase
         .from("app_settings")
         .select("key, value")
-        .like("key", "promo_%");
+        .in("key", ["promo_max_discount_percent", "promo_max_discount_amount"]);
 
       if (error || !data) {
         return { data: defaults, error: error || new Error("no data") };
@@ -718,35 +714,11 @@ export const promotionsApi = {
           result.promoMaxDiscountPercent = Number(val) || 50;
         } else if (row.key === "promo_max_discount_amount") {
           result.promoMaxDiscountAmount = val != null ? Number(val) : null;
-        } else if (row.key === "promo_max_free_delivery_amount") {
-          result.promoMaxFreeDeliveryAmount = val != null ? Number(val) : null;
-        } else if (row.key === "promo_code_attempt_limit_per_hour") {
-          result.promoCodeAttemptLimitPerHour = Number(val) || 10;
-        } else if (row.key === "promo_commission_basis") {
-          result.promoCommissionBasis = val === "post_discount" ? "post_discount" : "pre_discount";
-        } else if (row.key === "promo_timezone") {
-          result.promoTimezone = String(val) || "Asia/Damascus";
         }
       }
       return { data: result, error: null };
     } catch (err) {
       return { data: defaults, error: err };
-    }
-  },
-
-  async updatePromoSetting(key: string, value: any): Promise<{ success: boolean; error: any }> {
-    try {
-      const { error } = await supabase
-        .from("app_settings")
-        .upsert({
-          key,
-          value,
-          updated_at: new Date().toISOString(),
-        });
-
-      return { success: !error, error };
-    } catch (err) {
-      return { success: false, error: err };
     }
   },
 };

@@ -2,7 +2,6 @@ import { supabase } from "../../../lib/supabase/client";
 
 export const PLATFORM_SETTING_KEYS = {
   defaultCommissionRate: "default_commission_rate",
-  baseDeliveryFee: "default_delivery_base_fee",
   perKmRate: "default_delivery_rate_per_km",
   driverOfferTimeoutSeconds: "driver_offer_timeout_seconds",
   driverMaxOffers: "driver_max_offers",
@@ -14,8 +13,9 @@ export const PLATFORM_SETTING_KEYS = {
   driverDebtLimit: "driver_debt_limit",
   restaurantDebtLimit: "restaurant_debt_limit",
   debtWarningPercent: "debt_warning_percent",
-  settlementCycleDays: "settlement_cycle_days",
   customerRefusalsBeforeBlock: "customer_refusals_before_block",
+  promoMaxDiscountPercent: "promo_max_discount_percent",
+  promoMaxDiscountAmount: "promo_max_discount_amount",
 } as const;
 
 export type PlatformSettingField = keyof typeof PLATFORM_SETTING_KEYS;
@@ -28,7 +28,6 @@ const FIELD_BY_KEY = new Map(
 
 export interface PlatformSettings {
   defaultCommissionRate: number;
-  baseDeliveryFee: number;
   perKmRate: number;
   driverOfferTimeoutSeconds: number;
   driverMaxOffers: number;
@@ -40,15 +39,16 @@ export interface PlatformSettings {
   driverDebtLimit: number;
   restaurantDebtLimit: number;
   debtWarningPercent: number;
-  settlementCycleDays: number;
   customerRefusalsBeforeBlock: number;
+  promoMaxDiscountPercent: number;
+  /** null = بلا سقف */
+  promoMaxDiscountAmount: number | null;
   updatedAt: string | null;
   updatedBy: string | null;
 }
 
 const DEFAULTS: PlatformSettings = {
   defaultCommissionRate: 0,
-  baseDeliveryFee: 0,
   perKmRate: 0,
   driverOfferTimeoutSeconds: 0,
   driverMaxOffers: 0,
@@ -60,8 +60,9 @@ const DEFAULTS: PlatformSettings = {
   driverDebtLimit: 0,
   restaurantDebtLimit: 0,
   debtWarningPercent: 0,
-  settlementCycleDays: 0,
   customerRefusalsBeforeBlock: 0,
+  promoMaxDiscountPercent: 0,
+  promoMaxDiscountAmount: null,
   updatedAt: null,
   updatedBy: null,
 };
@@ -85,9 +86,13 @@ export async function getPlatformSettings(): Promise<{
 
     for (const row of data) {
       // القيمة رقم JSON؛ ونقبل النص الرقمي القديم أيضاً
-      const num = Number(row.value);
       const field = FIELD_BY_KEY.get(row.key);
-      if (field) result[field] = num;
+      if (field === "promoMaxDiscountAmount") {
+        // JSON null = بلا سقف
+        result.promoMaxDiscountAmount = row.value == null ? null : Number(row.value);
+      } else if (field) {
+        result[field] = Number(row.value);
+      }
       if (
         row.updated_at &&
         (!latest?.updated_at || new Date(row.updated_at) > new Date(latest.updated_at))
@@ -125,7 +130,7 @@ export interface FailedSetting {
  * القيم تُرسل أرقاماً كما هي لأن create_order_from_cart يقرأها بـ value::numeric.
  */
 export async function updatePlatformSettings(
-  changes: Partial<Record<PlatformSettingField, number>>,
+  changes: Partial<Record<PlatformSettingField, number | null>>,
   userId: string | null
 ): Promise<FailedSetting[]> {
   const fields = Object.keys(changes) as PlatformSettingField[];
@@ -135,7 +140,7 @@ export async function updatePlatformSettings(
       const { data, error } = await supabase
         .from("app_settings")
         .update({
-          value: changes[field] as number,
+          value: changes[field] ?? null,
           updated_at: new Date().toISOString(),
           updated_by: userId,
         })
