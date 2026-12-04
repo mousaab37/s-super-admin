@@ -1,4 +1,5 @@
 import { supabase } from "../../../lib/supabase/client";
+import { COMMON_RPC_ERROR_MESSAGES, mapRpcError, type RpcErrorMessages } from "../../../lib/http/rpcErrorMap";
 
 export type DriverRow = {
   id: string;
@@ -39,13 +40,10 @@ export type DriverAcceptance = {
   resetAt: string | null;
 };
 
-function mapAcceptanceError(error: { code?: string; message?: string }): string {
-  const text = `${error.code ?? ""} ${error.message ?? ""}`;
-  if (text.includes("REASON_REQUIRED")) return "اكتب سبباً من 3 أحرف على الأقل";
-  if (text.includes("ACCOUNT_NOT_FOUND")) return "الكابتن غير موجود";
-  if (error.code === "42501") return "ليست لديك صلاحية لهذه العملية.";
-  return "تعذّر تصفير نسبة القبول";
-}
+const ACCEPTANCE_ERROR_MESSAGES: RpcErrorMessages = [
+  ["ACCOUNT_NOT_FOUND", "الكابتن غير موجود"],
+  ...COMMON_RPC_ERROR_MESSAGES,
+];
 
 export const driversApi = {
   /** نسبة القبول لكل كابتن (تُحسب على الخادم) */
@@ -72,7 +70,7 @@ export const driversApi = {
       p_driver_id: driverId,
       p_reason: reason.trim(),
     });
-    if (error) throw new Error(mapAcceptanceError(error));
+    if (error) throw mapRpcError(error, ACCEPTANCE_ERROR_MESSAGES, "تعذّر تصفير نسبة القبول");
   },
 
   async getDrivers(): Promise<DriverRow[]> {
