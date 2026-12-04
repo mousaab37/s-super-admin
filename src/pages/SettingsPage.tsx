@@ -13,6 +13,8 @@ import {
   Route,
   Store,
   Tag,
+  Contact,
+  Smartphone,
   type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
@@ -40,6 +42,8 @@ import {
   type PlatformSettingField,
   type PlatformSettings,
 } from "../features/settings/api/platformSettingsApi";
+import { ContactSettingsTab } from "../features/settings/components/ContactSettingsTab";
+import { AppVersionsTab } from "../features/settings/components/AppVersionsTab";
 
 type FormState = Record<PlatformSettingField, string>;
 type SettingValue = number | null;
@@ -238,6 +242,12 @@ const TABS: TabConfig[] = [
   },
 ];
 
+/** تبويبات بمكوّنات مستقلة (تحمّل بياناتها وتحفظها بنفسها) وتأتي بعد التبويبات الرقمية */
+const CUSTOM_TABS: { id: string; label: string; icon: LucideIcon }[] = [
+  { id: "contact", label: "التواصل والروابط", icon: Contact },
+  { id: "versions", label: "إصدارات التطبيقات", icon: Smartphone },
+];
+
 const DEFAULT_TAB = TABS[0].id;
 
 const tabFields = (tab: TabConfig): PlatformSettingField[] =>
@@ -335,7 +345,20 @@ export const SettingsPage: React.FC = () => {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
-  const activeTab = TABS.some((t) => t.id === tabParam) ? (tabParam as string) : DEFAULT_TAB;
+  const activeTab =
+    TABS.some((t) => t.id === tabParam) || CUSTOM_TABS.some((t) => t.id === tabParam)
+      ? (tabParam as string)
+      : DEFAULT_TAB;
+
+  const [customDirty, setCustomDirty] = useState<Record<string, boolean>>({});
+  const setContactDirty = useCallback(
+    (d: boolean) => setCustomDirty((p) => (p.contact === d ? p : { ...p, contact: d })),
+    []
+  );
+  const setVersionsDirty = useCallback(
+    (d: boolean) => setCustomDirty((p) => (p.versions === d ? p : { ...p, versions: d })),
+    []
+  );
 
   const [saved, setSaved] = useState<PlatformSettings | null>(null);
   const [updatedByName, setUpdatedByName] = useState<string | null>(null);
@@ -528,6 +551,22 @@ export const SettingsPage: React.FC = () => {
                 </TabsTrigger>
               );
             })}
+            {CUSTOM_TABS.map((tab) => {
+              const TabIcon = tab.icon;
+              return (
+                <TabsTrigger key={tab.id} value={tab.id} className="gap-1.5">
+                  <TabIcon className="w-3.5 h-3.5" />
+                  <span>{tab.label}</span>
+                  {customDirty[tab.id] && (
+                    <span
+                      className="w-2 h-2 rounded-full bg-warning"
+                      title="تغييرات غير محفوظة"
+                      aria-label="تغييرات غير محفوظة"
+                    />
+                  )}
+                </TabsTrigger>
+              );
+            })}
           </TabsList>
         </div>
 
@@ -599,6 +638,18 @@ export const SettingsPage: React.FC = () => {
             </TabsContent>
           );
         })}
+
+        {/* forceMount: يبقى المكوّن في DOM مخفياً كي لا تضيع تغييراته غير المحفوظة عند تبديل التبويب */}
+        <TabsContent value="contact" forceMount className="data-[state=inactive]:hidden">
+          <ContactSettingsTab
+            canEdit={canEdit}
+            userId={currentAdmin?.id ?? null}
+            onDirtyChange={setContactDirty}
+          />
+        </TabsContent>
+        <TabsContent value="versions" forceMount className="data-[state=inactive]:hidden">
+          <AppVersionsTab canEdit={canEdit} onDirtyChange={setVersionsDirty} />
+        </TabsContent>
       </Tabs>
 
       {/* Confirmation Modal: old to new for the changed fields of this tab */}
