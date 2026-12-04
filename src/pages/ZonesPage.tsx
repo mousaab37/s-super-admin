@@ -16,6 +16,7 @@ import { cn } from "../lib/utils";
 import { useCreateZone, useDeleteZone, useUpdateZone, useZones } from "../features/zones/hooks/useZones";
 import { ZonesOverviewMap } from "../features/zones/components/ZonesOverviewMap";
 import { PolygonEditor } from "../features/zones/components/PolygonEditor";
+import { useUnsavedChangesGuard } from "../features/zones/hooks/useUnsavedChangesGuard";
 import { zoneColor } from "../features/zones/zoneColors";
 import type { Polygon, Zone } from "../features/zones/types";
 
@@ -54,6 +55,8 @@ export function ZonesPage() {
     window.addEventListener("beforeunload", h);
     return () => window.removeEventListener("beforeunload", h);
   }, [dirty]);
+
+  useUnsavedChangesGuard(Boolean(draft) && dirty);
 
   const guard = (action: () => void) => {
     if (draft && dirty) setPending(() => action);
