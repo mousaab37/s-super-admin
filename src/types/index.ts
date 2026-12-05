@@ -351,9 +351,11 @@ export interface ClientOffer {
   badgeText?: string;
   restaurantId?: string;
   restaurantName?: string;
-  targetType: "restaurant" | "category" | "general";
+  targetType: "general" | "restaurant" | "category" | "coupon" | "platform_offer";
   categoryId?: string;
   categoryName?: string;
+  couponId?: string;
+  platformOfferId?: string;
   isActive: boolean;
   startDate?: string;
   endDate?: string;

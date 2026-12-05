@@ -176,6 +176,13 @@ const NAV_ITEMS: NavItemConfig[] = [
         path: "/offers",
         iconName: "Megaphone",
       },
+      {
+        id: "welcome-screens",
+        permission: "banners.view",
+        titleKey: "nav.welcomeScreens",
+        path: "/welcome-screens",
+        iconName: "Smartphone",
+      },
     ],
   },
   // 6. Logs Group (سجل الإدارة، قصة الطلب، سجل الكباتن، سجل المطاعم)

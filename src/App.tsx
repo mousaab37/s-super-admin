@@ -17,6 +17,7 @@ const UsersPage = lazy(() => import("./pages/UsersPage").then((m) => ({ default:
 const ClientsPage = lazy(() => import("./pages/ClientsPage").then((m) => ({ default: m.ClientsPage })));
 const DriversPage = lazy(() => import("./pages/DriversPage").then((m) => ({ default: m.DriversPage })));
 const LiveMapPage = lazy(() => import("./pages/LiveMapPage").then((m) => ({ default: m.LiveMapPage })));
+const WelcomeScreensPage = lazy(() => import("./pages/WelcomeScreensPage").then((m) => ({ default: m.WelcomeScreensPage })));
 const OffersPage = lazy(() => import("./pages/OffersPage").then((m) => ({ default: m.OffersPage })));
 const NotificationsPage = lazy(() => import("./pages/NotificationsPage").then((m) => ({ default: m.NotificationsPage })));
 const CommissionsPage = lazy(() => import("./pages/CommissionsPage").then((m) => ({ default: m.CommissionsPage })));
@@ -98,6 +99,7 @@ export default function App() {
           <Route path="delivery-offers" element={<RoleGuard permission="platform_offers.view"><DeliveryOffersPage /></RoleGuard>} />
           <Route path="delivery-discounts" element={<RoleGuard permission="platform_offers.view"><DeliveryOffersPage /></RoleGuard>} />
           <Route path="offers" element={<RoleGuard permission="banners.view"><OffersPage /></RoleGuard>} />
+          <Route path="welcome-screens" element={<RoleGuard permission="banners.view"><WelcomeScreensPage /></RoleGuard>} />
           <Route path="notifications" element={<RoleGuard permission="notifications.view"><NotificationsPage /></RoleGuard>} />
           <Route path="clients" element={<RoleGuard permission="customers.view"><ClientsPage /></RoleGuard>} />
           <Route path="customers" element={<RoleGuard permission="customers.view"><ClientsPage /></RoleGuard>} />

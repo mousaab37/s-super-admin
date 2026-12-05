@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Tag,
@@ -45,61 +46,96 @@ import { ConfirmDialog } from "../../../components/shared/ConfirmDialog";
 import { ImageUploadField } from "../../../components/shared/ImageUploadField";
 import { uploadOfferImage } from "../../../lib/storage/imageUpload";
 import { supabase } from "../../../lib/supabase/client";
-import { restaurantsSupabaseApi } from "../../restaurants/api/restaurantsSupabaseApi";
-import type { ClientOffer, Restaurant } from "../../../types";
+import {
+  TargetPicker,
+  TARGET_KIND_LABELS,
+  useTargetOptions,
+  type TargetKind,
+} from "../../promotions/components/TargetPicker";
+import type { ClientOffer } from "../../../types";
 import { useCan } from "../../../lib/roles";
 
-const LOCAL_STORAGE_OFFERS_KEY = "sombs_client_offers";
+type OfferTarget = ClientOffer["targetType"];
 
-// Default realistic sample offers for the client app
-const INITIAL_SAMPLE_OFFERS: ClientOffer[] = [
-  {
-    id: "offer-1",
-    title: "خصم 30% على وجبات المشاوي والبرجر",
-    description: "استمتع بأقوى وجبات العشاء مع توصيل سريع لجميع مناطق المدينة.",
-    imageUrl: "https://images.unsplash.com/photo-1550547660-d9450f859349?w=800&auto=format&fit=crop&q=80",
-    badgeText: "خصم 30%",
-    targetType: "general",
-    isActive: true,
-    startDate: new Date().toISOString(),
-    displayOrder: 1,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "offer-2",
-    title: "توصيل مجاني لجميع طلبات البيتزا والفطائر",
-    description: "اطلب الآن بقيمة تفوق 30 ل.س واحصل على توصيل فوري مجاني حتى باب منزلك.",
-    imageUrl: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=800&auto=format&fit=crop&q=80",
-    badgeText: "توصيل مجاني",
-    targetType: "general",
-    isActive: true,
-    startDate: new Date().toISOString(),
-    displayOrder: 2,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "offer-3",
-    title: "عروض نهاية الأسبوع من سومبز",
-    description: "وجبة مزدوجة + مقبلات مجانية مع كل طلب عائلي.",
-    imageUrl: "https://images.unsplash.com/photo-1544025162-d76694265947?w=800&auto=format&fit=crop&q=80",
-    badgeText: "عرض خاص",
-    targetType: "general",
-    isActive: true,
-    startDate: new Date().toISOString(),
-    displayOrder: 3,
-    createdAt: new Date().toISOString(),
-  },
-];
+const NO_PERMISSION = "ليست لديك صلاحية لهذه العملية.";
+
+function offerErrorMessage(error: { code?: string; message?: string } | null | undefined): string {
+  if (!error) return "تعذّرت العملية";
+  if (error.code === "23514") return "اختر وجهة البانر";
+  if (error.code === "42501" || error.message?.includes("row-level security")) return NO_PERMISSION;
+  return "تعذّرت العملية";
+}
+
+const mapOffer = (o: any): ClientOffer => ({
+  id: String(o.id),
+  title: o.title,
+  description: o.description || "",
+  imageUrl: o.image_url,
+  badgeText: o.badge_text || "",
+  restaurantId: o.restaurant_id ? String(o.restaurant_id) : undefined,
+  categoryId: o.category_id ? String(o.category_id) : undefined,
+  couponId: o.coupon_id ? String(o.coupon_id) : undefined,
+  platformOfferId: o.platform_offer_id ? String(o.platform_offer_id) : undefined,
+  targetType: (o.target_type || "general") as OfferTarget,
+  isActive: o.is_active ?? true,
+  startDate: o.start_date,
+  endDate: o.end_date,
+  displayOrder: o.display_order || 0,
+  createdAt: o.created_at || new Date().toISOString(),
+});
+
+const OFFERS_KEY = ["offers-banners"] as const;
 
 export const OffersDashboardTab: React.FC = () => {
+  const qc = useQueryClient();
   const canCreate = useCan("banners.create");
   const canEdit = useCan("banners.edit");
   const canDelete = useCan("banners.delete");
-  const [offers, setOffers] = useState<ClientOffer[]>([]);
-  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingOffer, setEditingOffer] = useState<ClientOffer | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const {
+    data: offersData,
+    isLoading,
+    isError,
+    refetch,
+    isFetching,
+  } = useQuery({
+    queryKey: OFFERS_KEY,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("offers")
+        .select("*")
+        .order("display_order", { ascending: true });
+      if (error) throw error;
+      return (data ?? []).map(mapOffer);
+    },
+  });
+  const offers = offersData ?? [];
+
+  // أسماء الوجهات للبطاقات
+  const restaurantsQ = useTargetOptions("restaurant");
+  const categoriesQ = useTargetOptions("category");
+  const couponsQ = useTargetOptions("coupon");
+  const platformQ = useTargetOptions("platform_offer");
+
+  const targetName = (offer: ClientOffer): string | null => {
+    const find = (list: { id: string; label: string }[] | undefined, id?: string) =>
+      id ? list?.find((o) => o.id === id)?.label ?? "غير معروف" : "غير محدد";
+    switch (offer.targetType) {
+      case "restaurant":
+        return `مطعم: ${find(restaurantsQ.data, offer.restaurantId)}`;
+      case "category":
+        return `تصنيف: ${find(categoriesQ.data, offer.categoryId)}`;
+      case "coupon":
+        return `كوبون: ${find(couponsQ.data, offer.couponId)}`;
+      case "platform_offer":
+        return `عرض: ${find(platformQ.data, offer.platformOfferId)}`;
+      default:
+        return null;
+    }
+  };
 
   // Form states
   const [titleInput, setTitleInput] = useState("");
@@ -107,77 +143,18 @@ export const OffersDashboardTab: React.FC = () => {
   const [badgeInput, setBadgeInput] = useState("");
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const [targetType, setTargetType] = useState<"general" | "restaurant">("general");
-  const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>("");
+  const [targetType, setTargetType] = useState<OfferTarget>("general");
+  const [targetId, setTargetId] = useState<string>("");
   const [isActiveInput, setIsActiveInput] = useState(true);
 
   // Delete dialog
   const [deleteTarget, setDeleteTarget] = useState<ClientOffer | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
-  // Load data
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      // 1. Load restaurants
-      const restRes = await restaurantsSupabaseApi.getRestaurants();
-      if (restRes.data) {
-        setRestaurants(restRes.data);
-      }
-
-      // 2. Try loading offers from Supabase
-      const { data: sbOffers, error: sbError } = await supabase
-        .from("offers")
-        .select("*")
-        .order("display_order", { ascending: true });
-
-      if (!sbError && sbOffers && sbOffers.length > 0) {
-        const mapped: ClientOffer[] = sbOffers.map((o: any) => ({
-          id: String(o.id),
-          title: o.title,
-          description: o.description || "",
-          imageUrl: o.image_url,
-          badgeText: o.badge_text || "",
-          restaurantId: o.restaurant_id ? String(o.restaurant_id) : undefined,
-          restaurantName: restRes.data?.find((r) => r.id === String(o.restaurant_id))?.restaurantName,
-          targetType: o.target_type || "general",
-          isActive: o.is_active ?? true,
-          startDate: o.start_date,
-          endDate: o.end_date,
-          displayOrder: o.display_order || 0,
-          createdAt: o.created_at || new Date().toISOString(),
-        }));
-        setOffers(mapped);
-      } else {
-        // Fallback to localStorage or defaults
-        const cached = localStorage.getItem(LOCAL_STORAGE_OFFERS_KEY);
-        if (cached) {
-          try {
-            setOffers(JSON.parse(cached));
-          } catch {
-            setOffers(INITIAL_SAMPLE_OFFERS);
-          }
-        } else {
-          setOffers(INITIAL_SAMPLE_OFFERS);
-          localStorage.setItem(LOCAL_STORAGE_OFFERS_KEY, JSON.stringify(INITIAL_SAMPLE_OFFERS));
-        }
-      }
-    } catch (err) {
-      console.warn("Failed to load offers:", err);
-      const cached = localStorage.getItem(LOCAL_STORAGE_OFFERS_KEY);
-      if (cached) {
-        setOffers(JSON.parse(cached));
-      } else {
-        setOffers(INITIAL_SAMPLE_OFFERS);
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const refresh = () => qc.invalidateQueries({ queryKey: OFFERS_KEY });
+  const loadData = () => {
+    refetch();
+  };
 
   const activeOffers = offers.filter((o) => o.isActive);
 
@@ -192,16 +169,31 @@ export const OffersDashboardTab: React.FC = () => {
     });
   }, [offers, statusFilter]);
 
+  const idOf = (offer: ClientOffer): string => {
+    switch (offer.targetType) {
+      case "restaurant":
+        return offer.restaurantId || "";
+      case "category":
+        return offer.categoryId || "";
+      case "coupon":
+        return offer.couponId || "";
+      case "platform_offer":
+        return offer.platformOfferId || "";
+      default:
+        return "";
+    }
+  };
+
   // Open Create Modal
   const handleOpenCreate = () => {
     setEditingOffer(null);
     setTitleInput("");
     setDescriptionInput("");
-    setBadgeInput("خصم 20%");
-    setImageUrlInput("https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&auto=format&fit=crop&q=80");
+    setBadgeInput("");
+    setImageUrlInput("");
     setImageFile(null);
     setTargetType("general");
-    setSelectedRestaurantId(restaurants[0]?.id || "");
+    setTargetId("");
     setIsActiveInput(true);
     setIsDialogOpen(true);
   };
@@ -214,8 +206,8 @@ export const OffersDashboardTab: React.FC = () => {
     setBadgeInput(offer.badgeText || "");
     setImageUrlInput(offer.imageUrl || "");
     setImageFile(null);
-    setTargetType(offer.targetType === "restaurant" ? "restaurant" : "general");
-    setSelectedRestaurantId(offer.restaurantId || restaurants[0]?.id || "");
+    setTargetType(offer.targetType);
+    setTargetId(idOf(offer));
     setIsActiveInput(offer.isActive);
     setIsDialogOpen(true);
   };
@@ -223,11 +215,17 @@ export const OffersDashboardTab: React.FC = () => {
   // Save (Create or Update)
   const handleSaveOffer = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     if (!titleInput.trim()) {
       toast.error("يرجى إدخال عنوان العرض");
       return;
     }
+    if (targetType !== "general" && !targetId) {
+      toast.error("اختر وجهة البانر");
+      return;
+    }
 
+    setBusy(true);
     try {
       let finalImageUrl = imageUrlInput.trim();
       if (imageFile) {
@@ -245,109 +243,91 @@ export const OffersDashboardTab: React.FC = () => {
         return;
       }
 
-      const selectedRest = restaurants.find((r) => r.id === selectedRestaurantId);
-
-      const offerData: ClientOffer = {
-        id: editingOffer ? editingOffer.id : `offer-${Date.now()}`,
+      // معرّف الوجهة المختارة فقط، وnull للبقية
+      const row = {
         title: titleInput.trim(),
-        description: descriptionInput.trim(),
-        imageUrl: finalImageUrl,
-        badgeText: badgeInput.trim() || undefined,
-        targetType: targetType,
-        restaurantId: targetType === "restaurant" ? selectedRestaurantId : undefined,
-        restaurantName: targetType === "restaurant" ? selectedRest?.restaurantName : undefined,
-        isActive: isActiveInput,
-        displayOrder: editingOffer ? editingOffer.displayOrder : offers.length + 1,
-        createdAt: editingOffer ? editingOffer.createdAt : new Date().toISOString(),
+        description: descriptionInput.trim() || null,
+        image_url: finalImageUrl,
+        badge_text: badgeInput.trim() || null,
+        target_type: targetType,
+        restaurant_id: targetType === "restaurant" ? targetId : null,
+        category_id: targetType === "category" ? targetId : null,
+        coupon_id: targetType === "coupon" ? targetId : null,
+        platform_offer_id: targetType === "platform_offer" ? targetId : null,
+        is_active: isActiveInput,
       };
 
-      // Try updating / inserting into Supabase
-      try {
-        if (editingOffer) {
-          await supabase
-            .from("offers")
-            .update({
-              title: offerData.title,
-              description: offerData.description,
-              image_url: offerData.imageUrl,
-              badge_text: offerData.badgeText,
-              target_type: offerData.targetType,
-              restaurant_id: offerData.restaurantId || null,
-              is_active: offerData.isActive,
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", editingOffer.id);
-        } else {
-          await supabase.from("offers").insert([
-            {
-              title: offerData.title,
-              description: offerData.description,
-              image_url: offerData.imageUrl,
-              badge_text: offerData.badgeText,
-              target_type: offerData.targetType,
-              restaurant_id: offerData.restaurantId || null,
-              is_active: offerData.isActive,
-            },
-          ]);
-        }
-      } catch (sbErr) {
-        console.warn("Supabase offers table sync skipped:", sbErr);
-      }
-
-      // Update local state and localStorage
-      let updatedOffers: ClientOffer[];
       if (editingOffer) {
-        updatedOffers = offers.map((o) => (o.id === editingOffer.id ? offerData : o));
-        toast.success(`تم تحديث العرض "${offerData.title}" بنجاح`);
+        const { data, error } = await supabase
+          .from("offers")
+          .update({ ...row, updated_at: new Date().toISOString() })
+          .eq("id", editingOffer.id)
+          .select("id");
+        if (error) throw new Error(offerErrorMessage(error));
+        if (!data || data.length === 0) throw new Error(NO_PERMISSION);
+        toast.success(`تم تحديث العرض "${row.title}" بنجاح`);
       } else {
-        updatedOffers = [offerData, ...offers];
-        toast.success(`تم إضافة العرض الجديد "${offerData.title}" إلى تطبيق الزبون`);
+        const { error } = await supabase.from("offers").insert([row]);
+        if (error) throw new Error(offerErrorMessage(error));
+        toast.success(`تم إضافة العرض الجديد "${row.title}" إلى تطبيق الزبون`);
       }
 
-      setOffers(updatedOffers);
-      localStorage.setItem(LOCAL_STORAGE_OFFERS_KEY, JSON.stringify(updatedOffers));
       setIsDialogOpen(false);
-    } catch (err: any) {
-      toast.error(err.message || "حدث خطأ غير متوقع");
+      await refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "تعذّرت العملية");
+    } finally {
+      setBusy(false);
     }
   };
 
   // Toggle active status
   const handleToggleActive = async (offer: ClientOffer) => {
+    if (busy) return;
     const updatedStatus = !offer.isActive;
-    const updatedOffers = offers.map((o) => (o.id === offer.id ? { ...o, isActive: updatedStatus } : o));
-    setOffers(updatedOffers);
-    localStorage.setItem(LOCAL_STORAGE_OFFERS_KEY, JSON.stringify(updatedOffers));
-
+    setBusy(true);
     try {
-      await supabase.from("offers").update({ is_active: updatedStatus }).eq("id", offer.id);
-    } catch (e) {
-      // ignore if table not present
+      const { data, error } = await supabase
+        .from("offers")
+        .update({ is_active: updatedStatus })
+        .eq("id", offer.id)
+        .select("id");
+      if (error) throw new Error(offerErrorMessage(error));
+      if (!data || data.length === 0) throw new Error(NO_PERMISSION);
+      toast.success(
+        updatedStatus
+          ? `تم تفعيل العرض "${offer.title}" في تطبيق الزبون`
+          : `تم تعطيل العرض "${offer.title}" وإخفاؤه من تطبيق الزبون`
+      );
+      await refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "تعذّرت العملية");
+    } finally {
+      setBusy(false);
     }
-
-    toast.success(
-      updatedStatus
-        ? `تم تفعيل العرض "${offer.title}" في تطبيق الزبون`
-        : `تم تعطيل العرض "${offer.title}" وإخفاؤه من تطبيق الزبون`
-    );
   };
 
   // Delete Offer
   const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
-    const updated = offers.filter((o) => o.id !== deleteTarget.id);
-    setOffers(updated);
-    localStorage.setItem(LOCAL_STORAGE_OFFERS_KEY, JSON.stringify(updated));
-
+    if (!deleteTarget || busy) return;
+    setBusy(true);
     try {
-      await supabase.from("offers").delete().eq("id", deleteTarget.id);
-    } catch (e) {
-      // ignore
+      const { data, error } = await supabase
+        .from("offers")
+        .delete()
+        .eq("id", deleteTarget.id)
+        .select("id");
+      if (error) throw new Error(offerErrorMessage(error));
+      if (!data || data.length === 0) throw new Error(NO_PERMISSION);
+      toast.success(`تم حذف العرض "${deleteTarget.title}" بنجاح`);
+      setIsDeleteDialogOpen(false);
+      setDeleteTarget(null);
+      await refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "تعذّر الحذف");
+    } finally {
+      setBusy(false);
     }
-
-    toast.success(`تم حذف العرض "${deleteTarget.title}" بنجاح`);
-    setIsDeleteDialogOpen(false);
-    setDeleteTarget(null);
   };
 
   return (
@@ -374,10 +354,10 @@ export const OffersDashboardTab: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={loadData}
-            disabled={isLoading}
+            disabled={isFetching}
             className="text-xs gap-1.5"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
             <span>تحديث</span>
           </Button>
           {canCreate && (<Button
@@ -415,10 +395,18 @@ export const OffersDashboardTab: React.FC = () => {
           <div className="py-16 text-center text-xs text-muted-foreground animate-pulse border rounded-lg bg-card">
             جارٍ تحميل العروض الترويجية...
           </div>
+        ) : isError ? (
+          <Card className="p-8 text-center border-dashed">
+            <h4 className="text-sm font-semibold text-destructive">تعذّر تحميل البانرات</h4>
+            <Button onClick={loadData} size="sm" variant="outline" className="mt-4 gap-1.5 text-xs">
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>إعادة المحاولة</span>
+            </Button>
+          </Card>
         ) : offers.length === 0 ? (
           <Card className="p-8 text-center border-dashed">
             <Tag className="w-10 h-10 mx-auto text-muted-foreground/50 mb-3" />
-            <h4 className="text-sm font-semibold">لا توجد عروض مضافة بعد</h4>
+            <h4 className="text-sm font-semibold">لا بانرات بعد</h4>
             <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
               قم بإضافة العرض الأول بصورة عالية الجودة ليظهر للزبائن أعلى واجهة التطبيق.
             </p>
@@ -451,8 +439,7 @@ export const OffersDashboardTab: React.FC = () => {
                       alt={offer.title}
                       className="w-full h-full object-cover"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src =
-                          "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&auto=format&fit=crop&q=80";
+                        (e.target as HTMLImageElement).style.visibility = "hidden";
                       }}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
@@ -480,10 +467,10 @@ export const OffersDashboardTab: React.FC = () => {
                       <h4 className="text-sm font-bold leading-tight drop-shadow-sm line-clamp-1">
                         {offer.title}
                       </h4>
-                      {offer.targetType === "restaurant" && offer.restaurantName && (
+                      {targetName(offer) && (
                         <p className="text-xs text-white/90 drop-shadow-sm flex items-center gap-1 mt-0.5">
                           <Store className="w-3 h-3 text-primary" />
-                          <span>خاص بمطعم: {offer.restaurantName}</span>
+                          <span>{targetName(offer)}</span>
                         </p>
                       )}
                     </div>
@@ -503,7 +490,7 @@ export const OffersDashboardTab: React.FC = () => {
                         <Switch
                           checked={offer.isActive}
                           onCheckedChange={() => handleToggleActive(offer)}
-                          disabled={!canEdit}
+                          disabled={!canEdit || busy}
                           id={`switch-${offer.id}`}
                         />
                         <Label
@@ -607,45 +594,32 @@ export const OffersDashboardTab: React.FC = () => {
 
               {/* Target Type */}
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">وجهة العرض عند النقر في التطبيق</Label>
+                <Label className="text-xs font-semibold">وجهة البانر عند النقر في التطبيق</Label>
                 <Select
                   value={targetType}
-                  onValueChange={(val: any) => setTargetType(val)}
+                  onValueChange={(val) => {
+                    setTargetType(val as OfferTarget);
+                    setTargetId("");
+                  }}
                 >
                   <SelectTrigger className="text-xs">
                     <SelectValue placeholder="اختر وجهة النقر" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="general" className="text-xs">
-                      عام (عرض ترويجي على الصفحة الرئيسية)
+                      عام (بلا وجهة)
                     </SelectItem>
-                    <SelectItem value="restaurant" className="text-xs">
-                      ربط بمطعم محدد (يفتح صفحة المطعم مباشرة)
-                    </SelectItem>
+                    {(Object.keys(TARGET_KIND_LABELS) as TargetKind[]).map((k) => (
+                      <SelectItem key={k} value={k} className="text-xs">
+                        {TARGET_KIND_LABELS[k]}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              {/* Target Restaurant if selected */}
-              {targetType === "restaurant" && (
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">اختر المطعم المستهدف</Label>
-                  <Select
-                    value={selectedRestaurantId}
-                    onValueChange={setSelectedRestaurantId}
-                  >
-                    <SelectTrigger className="text-xs">
-                      <SelectValue placeholder="اختر مطعماً" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {restaurants.map((r) => (
-                        <SelectItem key={r.id} value={r.id} className="text-xs">
-                          {r.restaurantName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+              {targetType !== "general" && (
+                <TargetPicker kind={targetType} value={targetId} onChange={setTargetId} />
               )}
 
               {/* Image Upload Field - Enforcing < 2MB limit */}
@@ -695,6 +669,7 @@ export const OffersDashboardTab: React.FC = () => {
               <Button
                 type="submit"
                 size="sm"
+                disabled={busy}
                 className="text-xs bg-primary hover:bg-primary/90 text-white font-medium"
               >
                 {editingOffer ? "حفظ التعديلات" : "إضافة العرض للتطبيق"}

@@ -32,6 +32,7 @@ const TABLE_LABELS_AR: Record<string, string> = {
   item_discounts: "عرض صنف",
   platform_offers: "عرض منصة",
   offers: "بانر إعلاني",
+  welcome_screens: "شاشة ترحيب",
   categories: "تصنيف مطاعم",
   restaurants: "مطعم",
   menu_items: "صنف",
