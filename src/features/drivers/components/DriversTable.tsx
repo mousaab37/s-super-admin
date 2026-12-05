@@ -48,6 +48,8 @@ interface DriversTableProps {
   ratingMinCount?: number;
   /** عدد التقييمات الجديدة المسموحة بعد رفع الحظر (من الإعدادات) */
   ratingGraceCount?: number;
+  /** نص بحث أولي (من الرابط) */
+  initialSearch?: string;
 }
 
 const LEVEL_TEXT: Record<DriverAcceptance["level"], string> = {
@@ -170,6 +172,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({
   minOffers = 10,
   ratingMinCount = 10,
   ratingGraceCount = 20,
+  initialSearch,
 }) => {
   const { user: currentAdmin } = useAuthStore();
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -358,6 +361,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({
       <DataTable
         columns={columns}
         data={filteredDrivers}
+        initialSearch={initialSearch}
         isLoading={isLoading}
         isError={Boolean(error)}
         errorMessage="تعذّر تحميل الكباتن."

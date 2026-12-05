@@ -25,7 +25,7 @@ import {
   Power,
   ScrollText,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/shared/PageHeader";
 import { FilterBar } from "../components/shared/FilterBar";
 import { StatusBadge } from "../components/shared/StatusBadge";
@@ -68,7 +68,12 @@ export const RestaurantsPage: React.FC = () => {
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   // Search & Filter state
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchParams] = useSearchParams();
+  const urlSearch = searchParams.get("search") ?? "";
+  const [searchQuery, setSearchQuery] = useState(urlSearch);
+  useEffect(() => {
+    setSearchQuery(urlSearch);
+  }, [urlSearch]);
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [areaFilter, setAreaFilter] = useState<string>("all");
   const zonesQ = useZones();

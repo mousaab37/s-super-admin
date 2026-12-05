@@ -56,6 +56,8 @@ interface DataTableProps<TData, TValue> {
   getRowLabel?: (row: TData) => string;
   isError?: boolean;
   errorMessage?: string;
+  /** Seeds the global search box; re-syncs when it changes. */
+  initialSearch?: string;
 }
 
 export type DataTableColumnMeta = {
@@ -95,12 +97,16 @@ export function DataTable<TData, TValue>({
   getRowLabel,
   isError = false,
   errorMessage,
+  initialSearch,
 }: DataTableProps<TData, TValue>) {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.language === "ar";
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-  const [globalFilter, setGlobalFilter] = React.useState<string>("");
+  const [globalFilter, setGlobalFilter] = React.useState<string>(initialSearch ?? "");
+  React.useEffect(() => {
+    if (initialSearch !== undefined) setGlobalFilter(initialSearch);
+  }, [initialSearch]);
 
   const table = useReactTable({
     data,

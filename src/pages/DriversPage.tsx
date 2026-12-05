@@ -6,6 +6,7 @@ import {
   Clock,
   Plus,
 } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/shared/PageHeader";
 import { Button } from "../components/ui/button";
 import { DriversTable } from "../features/drivers/components/DriversTable";
@@ -15,6 +16,7 @@ import { useCan } from "../lib/roles";
 import { getPlatformSettings } from "../features/settings/api/platformSettingsApi";
 
 export const DriversPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const canCreate = useCan("drivers.create");
   const [isAddDriverOpen, setIsAddDriverOpen] = useState(false);
   const [drivers, setDrivers] = useState<DriverRow[]>([]);
@@ -85,6 +87,7 @@ export const DriversPage: React.FC = () => {
           minOffers={minOffers}
           ratingMinCount={ratingMinCount}
           ratingGraceCount={ratingGraceCount}
+          initialSearch={searchParams.get("search") ?? ""}
         />
       </div>
 
