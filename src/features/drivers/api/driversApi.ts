@@ -211,7 +211,12 @@ export const driversApi = {
       .eq("driver_id", driverId)
       .select("driver_id");
     if (error) {
-      throw new Error(error.code === "42501" ? "ليست لديك صلاحية لهذه العملية." : "تعذّر تغيير نوع المركبة");
+      if (error.code === "42501") throw new Error("ليست لديك صلاحية لهذه العملية.");
+      throw mapRpcError(
+        error,
+        [["VEHICLE_TYPE_NOT_FOUND", "النوع لم يعد موجوداً"], ...COMMON_RPC_ERROR_MESSAGES],
+        "تعذّر تغيير نوع المركبة",
+      );
     }
     if (!data || data.length === 0) throw new Error("ليست لديك صلاحية لهذه العملية.");
   },
