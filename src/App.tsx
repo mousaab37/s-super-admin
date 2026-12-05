@@ -123,10 +123,12 @@ export default function App() {
           <Route path="audit" element={<RoleGuard permission="audit.view"><AuditLogsPage /></RoleGuard>} />
           <Route path="settings" element={<RoleGuard permission="settings.view"><SettingsPage /></RoleGuard>} />
           <Route path="zones" element={<RoleGuard permission="settings.view"><ZonesPage /></RoleGuard>} />
-          <Route path="client-app/faq" element={<RoleGuard permission="settings.edit"><ClientFaqPage /></RoleGuard>} />
-          <Route path="faq" element={<RoleGuard permission="settings.edit"><ClientFaqPage /></RoleGuard>} />
-          <Route path="client-app/policy" element={<RoleGuard permission="settings.edit"><ClientPolicyPage /></RoleGuard>} />
-          <Route path="policy" element={<RoleGuard permission="settings.edit"><ClientPolicyPage /></RoleGuard>} />
+          <Route path="app-content/faq" element={<RoleGuard permission="settings.view"><ClientFaqPage /></RoleGuard>} />
+          <Route path="client-app/faq" element={<Navigate to="/app-content/faq" replace />} />
+          <Route path="faq" element={<Navigate to="/app-content/faq" replace />} />
+          <Route path="app-content/policies" element={<RoleGuard permission="settings.view"><ClientPolicyPage /></RoleGuard>} />
+          <Route path="client-app/policy" element={<Navigate to="/app-content/policies" replace />} />
+          <Route path="policy" element={<Navigate to="/app-content/policies" replace />} />
           <Route path="system-guardrails" element={<Navigate to="/settings?tab=promo" replace />} />
           <Route path="promo-settings" element={<Navigate to="/settings?tab=promo" replace />} />
           <Route path="support" element={<PlaceholderPage title="تذاكر الدعم والنزاعات المباشرة" />} />

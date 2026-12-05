@@ -7,9 +7,9 @@ import {
   Pencil,
   Trash2,
   Smartphone,
-  CheckCircle2,
-  EyeOff,
-  Layers,
+  ArrowUp,
+  ArrowDown,
+  Loader2,
   ChevronDown,
 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
@@ -37,22 +37,19 @@ import {
   SelectValue,
 } from "../components/ui/select";
 import { formatDate } from "../lib/utils";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "../store/authStore";
+import { hasPermission } from "../lib/roles";
+import { useFaqs, FAQS_KEY } from "../features/appContent/hooks/useAppContent";
+import {
+  createFaq,
+  deleteFaq,
+  updateFaq,
+  type Faq,
+  type FaqCategory,
+} from "../features/appContent/api/faqsApi";
 import { toast } from "sonner";
 import { Badge } from "../components/ui/badge";
-
-export type FaqCategory = "orders" | "payment" | "coupons" | "account";
-
-export interface ClientFaqItem {
-  id: string;
-  question: string;
-  answer: string;
-  category: FaqCategory;
-  displayOrder: number;
-  isPublished: boolean;
-  updatedAt: string;
-}
-
-const LOCAL_STORAGE_FAQ_KEY = "sombs_client_app_faq_v1";
 
 const FAQ_CATEGORY_LABELS: Record<FaqCategory, string> = {
   orders: "الطلبات والتوصيل",
@@ -61,105 +58,41 @@ const FAQ_CATEGORY_LABELS: Record<FaqCategory, string> = {
   account: "الحساب والدعم الفني",
 };
 
-const INITIAL_FAQS: ClientFaqItem[] = [
-  {
-    id: "faq_1",
-    question: "كم يستغرق توصيل الطلب عادةً؟",
-    answer:
-      "يستغرق توصيل الطلبات غالباً ما بين 25 إلى 45 دقيقة حسب بُعد المطعم وحالة الازدحام المروري، ويمكنك تتبع موقع الكابتن لحظة بلحظة عبر الخريطة داخل التطبيق.",
-    category: "orders",
-    displayOrder: 1,
-    isPublished: true,
-    updatedAt: "2026-11-16T10:00:00.000Z",
-  },
-  {
-    id: "faq_2",
-    question: "ما هي طرق الدفع المتاحة في تطبيق سمبس؟",
-    answer:
-      "نوفر لك الدفع نقداً عند الاستلام (كاش)، أو الدفع الإلكتروني السريع عبر خدمة سداد ورصيد المحفظة داخل التطبيق.",
-    category: "payment",
-    displayOrder: 2,
-    isPublished: true,
-    updatedAt: "2026-11-16T10:05:00.000Z",
-  },
-  {
-    id: "faq_3",
-    question: "كيف يمكنني استخدام كوبون الخصم على طلبي؟",
-    answer:
-      "بعد إضافة الوجبات إلى سلة المشتريات والانتقال إلى صفحة إتمام الطلب، أدخل رمز الكوبون في خانة (كود الخصم) ثم اضغط تطبيق ليتم خصم النسبة فوراً.",
-    category: "coupons",
-    displayOrder: 3,
-    isPublished: true,
-    updatedAt: "2026-11-15T14:30:00.000Z",
-  },
-  {
-    id: "faq_4",
-    question: "هل يمكنني إلغاء الطلب بعد تأكيده؟",
-    answer:
-      "يمكنك إلغاء الطلب مجاناً قبل أن يبدأ المطعم في تحضيره. في حال بدأ التحضير، يرجى التواصل مع الدعم الفني المباشر عبر التطبيق للمساعدة.",
-    category: "orders",
-    displayOrder: 4,
-    isPublished: true,
-    updatedAt: "2026-11-15T12:15:00.000Z",
-  },
-  {
-    id: "faq_5",
-    question: "كيف أغير رقم هاتفي أو عنوان التوصيل المحفوظ؟",
-    answer:
-      "انتقل إلى تبويب (حسابي) ثم اختر (العناوين المحفوظة) لإضافة أو تعديل موقعك على الخريطة، أو اختر (تعديل الملف الشخصي) لتحديث بياناتك.",
-    category: "account",
-    displayOrder: 5,
-    isPublished: false,
-    updatedAt: "2026-11-14T09:20:00.000Z",
-  },
-];
-
 export const ClientFaqPage: React.FC = () => {
-  const [faqs, setFaqs] = useState<ClientFaqItem[]>(() => {
-    try {
-      const saved = localStorage.getItem(LOCAL_STORAGE_FAQ_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // fallback
-    }
-    return INITIAL_FAQS;
-  });
+  const queryClient = useQueryClient();
+  const { user } = useAuthStore();
+  const canEdit = hasPermission(user, "settings.edit");
+  const { data: faqList, isLoading, isError, refetch } = useFaqs();
+  const faqs = useMemo(() => faqList ?? [], [faqList]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
 
   // Modal states
   const [isEditorOpen, setIsEditorOpen] = useState(false);
-  const [editingFaq, setEditingFaq] = useState<ClientFaqItem | null>(null);
+  const [editingFaq, setEditingFaq] = useState<Faq | null>(null);
   const [formQuestion, setFormQuestion] = useState("");
   const [formAnswer, setFormAnswer] = useState("");
   const [formCategory, setFormCategory] = useState<FaqCategory>("orders");
   const [formOrder, setFormOrder] = useState<number>(1);
   const [formPublished, setFormPublished] = useState<boolean>(true);
+  const [saving, setSaving] = useState(false);
 
-  const [viewingFaq, setViewingFaq] = useState<ClientFaqItem | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<ClientFaqItem | null>(null);
+  const [viewingFaq, setViewingFaq] = useState<Faq | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Faq | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [expandedPreviewId, setExpandedPreviewId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  const saveFaqs = (next: ClientFaqItem[]) => {
-    const sorted = [...next].sort((a, b) => a.displayOrder - b.displayOrder);
-    setFaqs(sorted);
-    localStorage.setItem(LOCAL_STORAGE_FAQ_KEY, JSON.stringify(sorted));
-  };
+  const refresh = () => queryClient.invalidateQueries({ queryKey: FAQS_KEY });
 
-  const publishedFaqs = useMemo(
-    () => faqs.filter((f) => f.isPublished).sort((a, b) => a.displayOrder - b.displayOrder),
-    [faqs]
-  );
+  const publishedFaqs = useMemo(() => faqs.filter((f) => f.isActive), [faqs]);
 
   const filteredFaqs = useMemo(() => {
     return faqs.filter((item) => {
-      if (categoryFilter === "published" && !item.isPublished) return false;
-      if (categoryFilter === "draft" && item.isPublished) return false;
+      if (categoryFilter === "published" && !item.isActive) return false;
+      if (categoryFilter === "draft" && item.isActive) return false;
       if (
         categoryFilter !== "all" &&
         categoryFilter !== "published" &&
@@ -185,87 +118,105 @@ export const ClientFaqPage: React.FC = () => {
     setFormQuestion("");
     setFormAnswer("");
     setFormCategory("orders");
-    setFormOrder(faqs.length + 1);
+    setFormOrder(faqs.length > 0 ? Math.max(...faqs.map((f) => f.sortOrder)) + 1 : 1);
     setFormPublished(true);
     setIsEditorOpen(true);
   };
 
-  const handleOpenEdit = (item: ClientFaqItem) => {
+  const handleOpenEdit = (item: Faq) => {
     setEditingFaq(item);
     setFormQuestion(item.question);
     setFormAnswer(item.answer);
     setFormCategory(item.category);
-    setFormOrder(item.displayOrder);
-    setFormPublished(item.isPublished);
+    setFormOrder(item.sortOrder);
+    setFormPublished(item.isActive);
     setIsEditorOpen(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formQuestion.trim() || !formAnswer.trim()) {
-      toast.error("يرجى كتابة نص السؤال والإجابة.");
+      toast.error("اكتب السؤال والجواب");
       return;
     }
-
-    const now = new Date().toISOString();
-    if (editingFaq) {
-      const next = faqs.map((f) =>
-        f.id === editingFaq.id
-          ? {
-              ...f,
-              question: formQuestion.trim(),
-              answer: formAnswer.trim(),
-              category: formCategory,
-              displayOrder: Number(formOrder) || 1,
-              isPublished: formPublished,
-              updatedAt: now,
-            }
-          : f
-      );
-      saveFaqs(next);
-      toast.success("تم تحديث السؤال الشائع وحفظه لتطبيق العملاء.");
-    } else {
-      const newFaq: ClientFaqItem = {
-        id: `faq_${Date.now()}`,
-        question: formQuestion.trim(),
-        answer: formAnswer.trim(),
-        category: formCategory,
-        displayOrder: Number(formOrder) || faqs.length + 1,
-        isPublished: formPublished,
-        updatedAt: now,
-      };
-      saveFaqs([...faqs, newFaq]);
-      toast.success("تمت إضافة السؤال الشائع الجديد بنجاح.");
+    const input = {
+      question: formQuestion,
+      answer: formAnswer,
+      category: formCategory,
+      sortOrder: Number.isFinite(formOrder) ? formOrder : 0,
+      isActive: formPublished,
+    };
+    setSaving(true);
+    try {
+      if (editingFaq) {
+        await updateFaq(editingFaq.id, input);
+        toast.success("تم تحديث السؤال الشائع.");
+      } else {
+        await createFaq(input);
+        toast.success("تمت إضافة السؤال الشائع.");
+      }
+      await refresh();
+      setIsEditorOpen(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "تعذّرت العملية");
+    } finally {
+      setSaving(false);
     }
-    setIsEditorOpen(false);
   };
 
-  const handleTogglePublished = (item: ClientFaqItem) => {
-    const next = faqs.map((f) =>
-      f.id === item.id
-        ? { ...f, isPublished: !f.isPublished, updatedAt: new Date().toISOString() }
-        : f
-    );
-    saveFaqs(next);
-    toast.info(
-      item.isPublished
-        ? "تم إخفاء السؤال مؤقتاً من تطبيق العملاء."
-        : "تم نشر السؤال ليظهر للعملاء في التطبيق."
-    );
+  const handleToggleActive = async (item: Faq) => {
+    setBusyId(item.id);
+    try {
+      await updateFaq(item.id, { isActive: !item.isActive });
+      await refresh();
+      toast.info(item.isActive ? "تم إخفاء السؤال من التطبيق." : "تم نشر السؤال في التطبيق.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "تعذّرت العملية");
+    } finally {
+      setBusyId(null);
+    }
   };
 
-  const handleConfirmDelete = () => {
+  const handleMove = async (item: Faq, dir: -1 | 1) => {
+    const idx = faqs.findIndex((f) => f.id === item.id);
+    const other = faqs[idx + dir];
+    if (!other) return;
+    setBusyId(item.id);
+    try {
+      // Equal sort_order values: renumber by position so the swap is well defined.
+      const a = item.sortOrder === other.sortOrder ? (dir === -1 ? other.sortOrder - 1 : other.sortOrder + 1) : other.sortOrder;
+      const b = item.sortOrder;
+      await updateFaq(item.id, { sortOrder: a });
+      await updateFaq(other.id, { sortOrder: b });
+      await refresh();
+    } catch (err) {
+      await refresh();
+      toast.error(err instanceof Error ? err.message : "تعذّرت العملية");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
-    saveFaqs(faqs.filter((f) => f.id !== deleteTarget.id));
-    toast.success("تم حذف السؤال بنجاح.");
-    setDeleteTarget(null);
+    setDeleting(true);
+    try {
+      await deleteFaq(deleteTarget.id);
+      await refresh();
+      toast.success("تم حذف السؤال بنجاح.");
+      setDeleteTarget(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "تعذّرت العملية");
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <PageHeader
-        title="الأسئلة الشائعة لتطبيق العملاء"
+        title="الأسئلة الشائعة · تطبيق الزبون"
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -280,10 +231,12 @@ export const ClientFaqPage: React.FC = () => {
               <Smartphone className="w-4 h-4 text-primary" />
               <span>معاينة التطبيق</span>
             </Button>
-            <Button onClick={handleOpenAdd} size="sm" className="gap-1.5 text-xs">
-              <Plus className="w-4 h-4" />
-              <span>إضافة سؤال جديد</span>
-            </Button>
+            {canEdit && (
+              <Button onClick={handleOpenAdd} size="sm" className="gap-1.5 text-xs">
+                <Plus className="w-4 h-4" />
+                <span>إضافة سؤال جديد</span>
+              </Button>
+            )}
           </div>
         }
       />
@@ -332,7 +285,7 @@ export const ClientFaqPage: React.FC = () => {
               {filteredFaqs.map((item) => (
                 <tr key={item.id} className="hover:bg-muted/20 transition-colors">
                   <td className="py-3.5 px-4 text-center font-mono font-bold text-muted-foreground">
-                    #{item.displayOrder}
+                    #{item.sortOrder}
                   </td>
                   <td className="py-3.5 px-4 max-w-md">
                     <p className="font-semibold text-foreground">{item.question}</p>
@@ -346,17 +299,18 @@ export const ClientFaqPage: React.FC = () => {
                   <td className="py-3.5 px-4 text-center">
                     <div className="inline-flex items-center gap-2 justify-center">
                       <Switch
-                        checked={item.isPublished}
-                        onCheckedChange={() => handleTogglePublished(item)}
+                        checked={item.isActive}
+                        disabled={!canEdit || busyId === item.id}
+                        onCheckedChange={() => handleToggleActive(item)}
                       />
                       <span
                         className={`text-xs font-medium ${
-                          item.isPublished
+                          item.isActive
                             ? "text-success"
                             : "text-muted-foreground"
                         }`}
                       >
-                        {item.isPublished ? "منشور" : "مخفي"}
+                        {item.isActive ? "منشور" : "مخفي"}
                       </span>
                     </div>
                   </td>
@@ -373,6 +327,28 @@ export const ClientFaqPage: React.FC = () => {
                         className="h-8 w-8 text-muted-foreground hover:text-foreground rounded-lg cursor-pointer"
                       >
                         <Eye className="w-4 h-4" />
+                      </Button>
+                      {canEdit && (
+                        <>
+                      <Button
+                        variant="ghost"
+                        size="iconSm"
+                        disabled={busyId === item.id || faqs[0]?.id === item.id}
+                        onClick={() => handleMove(item, -1)}
+                        title="تقديم"
+                        className="h-8 w-8 text-muted-foreground rounded-lg cursor-pointer"
+                      >
+                        <ArrowUp className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="iconSm"
+                        disabled={busyId === item.id || faqs[faqs.length - 1]?.id === item.id}
+                        onClick={() => handleMove(item, 1)}
+                        title="تأخير"
+                        className="h-8 w-8 text-muted-foreground rounded-lg cursor-pointer"
+                      >
+                        <ArrowDown className="w-4 h-4" />
                       </Button>
                       <Button
                         variant="ghost"
@@ -392,15 +368,37 @@ export const ClientFaqPage: React.FC = () => {
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>
               ))}
 
-              {filteredFaqs.length === 0 && (
+              {isLoading && (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-muted-foreground text-xs">
-                    لا توجد أسئلة شائعة مطابقة للبحث الحالي.
+                    <Loader2 className="w-4 h-4 animate-spin inline-block me-2" />
+                    جارٍ التحميل...
+                  </td>
+                </tr>
+              )}
+              {isError && (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-xs">
+                    <p className="text-destructive mb-2">تعذّر تحميل الأسئلة الشائعة.</p>
+                    <Button variant="outline" size="sm" onClick={() => refetch()}>
+                      إعادة المحاولة
+                    </Button>
+                  </td>
+                </tr>
+              )}
+              {!isLoading && !isError && filteredFaqs.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-muted-foreground text-xs">
+                    {faqs.length === 0
+                      ? "لا أسئلة بعد."
+                      : "لا توجد أسئلة شائعة مطابقة للبحث الحالي."}
                   </td>
                 </tr>
               )}
@@ -466,9 +464,9 @@ export const ClientFaqPage: React.FC = () => {
                 <Label className="text-xs">ترتيب العرض</Label>
                 <Input
                   type="number"
-                  min={1}
+                  min={0}
                   value={formOrder}
-                  onChange={(e) => setFormOrder(parseInt(e.target.value, 10) || 1)}
+                  onChange={(e) => setFormOrder(parseInt(e.target.value, 10) || 0)}
                   className="font-mono text-xs"
                 />
               </div>
@@ -493,7 +491,8 @@ export const ClientFaqPage: React.FC = () => {
               >
                 إلغاء
               </Button>
-              <Button type="submit" size="sm">
+              <Button type="submit" size="sm" disabled={saving}>
+                {saving && <Loader2 className="w-4 h-4 animate-spin" />}
                 {editingFaq ? "حفظ التغييرات" : "إضافة السؤال"}
               </Button>
             </DialogFooter>
@@ -516,8 +515,8 @@ export const ClientFaqPage: React.FC = () => {
                 {viewingFaq.answer}
               </div>
               <div className="flex items-center justify-between text-muted-foreground text-xs">
-                <span>الترتيب: #{viewingFaq.displayOrder}</span>
-                <span>{viewingFaq.isPublished ? "منشور بالتطبيق" : "مسودة مخفية"}</span>
+                <span>الترتيب: #{viewingFaq.sortOrder}</span>
+                <span>{viewingFaq.isActive ? "منشور بالتطبيق" : "مسودة مخفية"}</span>
               </div>
             </div>
           )}
@@ -586,6 +585,7 @@ export const ClientFaqPage: React.FC = () => {
         description={`هل أنت متأكد من حذف السؤال "${deleteTarget?.question || ""}"؟`}
         confirmLabel="نعم، حذف"
         variant="destructive"
+        isLoading={deleting}
       />
     </div>
   );

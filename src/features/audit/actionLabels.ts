@@ -39,6 +39,8 @@ const TABLE_LABELS_AR: Record<string, string> = {
   service_areas: "منطقة خدمة",
   customer_coupons: "كوبون زبون",
   ordering_exceptions: "استثناء إيقاف الطلبات",
+  faqs: "سؤال شائع",
+  app_policies: "سياسة خصوصية",
 };
 
 const VERB_LABELS_AR: Record<string, string> = {

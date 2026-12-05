@@ -245,16 +245,16 @@ const NAV_ITEMS: NavItemConfig[] = [
     children: [
       {
         id: "client-faq",
-        permission: "settings.edit",
+        permission: "settings.view",
         titleKey: "nav.clientFaq",
-        path: "/client-app/faq",
+        path: "/app-content/faq",
         iconName: "HelpCircle",
       },
       {
         id: "client-policy",
-        permission: "settings.edit",
+        permission: "settings.view",
         titleKey: "nav.clientPolicy",
-        path: "/client-app/policy",
+        path: "/app-content/policies",
         iconName: "FileText",
       },
     ],
