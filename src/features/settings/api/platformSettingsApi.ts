@@ -182,3 +182,28 @@ export async function updatePlatformSettings(
 
   return results.filter((r): r is FailedSetting => r !== null);
 }
+
+const SERVICE_AREAS_ENFORCED_KEY = "service_areas_enforced";
+
+/** Boolean flag read separately from the numeric settings. Throws on read failure. */
+export async function getServiceAreasEnforced(): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("app_settings")
+    .select("value")
+    .eq("key", SERVICE_AREAS_ENFORCED_KEY)
+    .maybeSingle();
+  if (error) throw error;
+  const v = data?.value as unknown;
+  return v === true || v === "true";
+}
+
+/** Updates the existing row only (no upsert). Called only from the admin's explicit toggle. */
+export async function setServiceAreasEnforced(value: boolean, userId: string | null): Promise<void> {
+  const { data, error } = await supabase
+    .from("app_settings")
+    .update({ value, updated_at: new Date().toISOString(), updated_by: userId })
+    .eq("key", SERVICE_AREAS_ENFORCED_KEY)
+    .select("key");
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error("ليست لديك صلاحية لهذه العملية.");
+}

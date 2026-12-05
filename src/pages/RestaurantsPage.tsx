@@ -53,6 +53,7 @@ import { useAuthStore } from "../store/authStore";
 import { formatCurrency } from "../lib/utils";
 import type { Restaurant } from "../types";
 import { hasPermission } from "../lib/roles";
+import { useZones } from "../features/zones/hooks/useZones";
 
 export const RestaurantsPage: React.FC = () => {
   const { t } = useTranslation();
@@ -69,6 +70,8 @@ export const RestaurantsPage: React.FC = () => {
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [areaFilter, setAreaFilter] = useState<string>("all");
+  const zonesQ = useZones();
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
 
   // Modals state
@@ -231,6 +234,11 @@ export const RestaurantsPage: React.FC = () => {
     ) {
       return false;
     }
+    if (areaFilter === "outside") {
+      if (!(r.areaKnown && !r.areaId)) return false;
+    } else if (areaFilter !== "all" && r.areaId !== areaFilter) {
+      return false;
+    }
     if (statusFilter === "active" && !r.isActive) return false;
     if (statusFilter === "inactive" && r.isActive) return false;
 
@@ -318,6 +326,17 @@ export const RestaurantsPage: React.FC = () => {
             ]}
           />
 
+          {/* Service area filter */}
+          <FilterBar
+            value={areaFilter}
+            onChange={setAreaFilter}
+            options={[
+              { id: "all", label: "كل المناطق" },
+              { id: "outside", label: "خارج المناطق" },
+              ...(zonesQ.data ?? []).map((z) => ({ id: z.id, label: z.name })),
+            ]}
+          />
+
           {/* Status filter (Active filter bar in orange background in light mode) */}
           <FilterBar
             value={statusFilter}
@@ -376,12 +395,12 @@ export const RestaurantsPage: React.FC = () => {
             </div>
             <div className="space-y-1.5">
               <h3 className="font-bold text-base text-foreground">
-                {searchQuery || categoryFilter !== "all" || statusFilter !== "all"
+                {searchQuery || categoryFilter !== "all" || areaFilter !== "all" || statusFilter !== "all"
                   ? "لا توجد نتائج مطابقة لخيارات البحث أو التصفية"
                   : "لا توجد مطاعم بعد"}
               </h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                {searchQuery || categoryFilter !== "all" || statusFilter !== "all"
+                {searchQuery || categoryFilter !== "all" || areaFilter !== "all" || statusFilter !== "all"
                   ? "جرّب تغيير كلمات البحث أو إعادة ضبط فلاتر الحالة والتصنيفات."
                   : "يمكنك الآن إنشاء وإدارة مطاعمك الحقيقية الأولى."}
               </p>
@@ -547,6 +566,18 @@ export const RestaurantsPage: React.FC = () => {
 
                 {/* Address and Phone */}
                 <div className="space-y-1 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-1.5">
+                    <span className="shrink-0">المنطقة:</span>
+                    {!rst.areaKnown ? (
+                      <span>—</span>
+                    ) : rst.areaName ? (
+                      <span className="font-medium text-foreground">{rst.areaName}</span>
+                    ) : (
+                      <span className="px-1.5 py-0.5 rounded bg-warning/15 text-warning font-semibold">
+                        خارج المناطق
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-1.5 truncate">
                     <MapPin className="w-3.5 h-3.5 shrink-0 text-muted-foreground/70" />
                     <span className="truncate">{rst.address}</span>

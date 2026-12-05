@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Loader2, MapPin, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "../components/shared/PageHeader";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
 import { Card } from "../components/ui/card";
@@ -19,6 +20,8 @@ import { PolygonEditor } from "../features/zones/components/PolygonEditor";
 import { useUnsavedChangesGuard } from "../features/zones/hooks/useUnsavedChangesGuard";
 import { zoneColor } from "../features/zones/zoneColors";
 import type { Polygon, Zone } from "../features/zones/types";
+import { getServiceAreasEnforced, setServiceAreasEnforced } from "../features/settings/api/platformSettingsApi";
+import { restaurantsSupabaseApi } from "../features/restaurants/api/restaurantsSupabaseApi";
 
 type Draft = {
   zoneId: string | null; // null = new zone
@@ -37,6 +40,13 @@ export function ZonesPage() {
   const createM = useCreateZone();
   const updateM = useUpdateZone();
   const deleteM = useDeleteZone();
+
+  const qc = useQueryClient();
+  const enforcedQ = useQuery({ queryKey: ["service-areas-enforced"], queryFn: getServiceAreasEnforced });
+  const enforced = enforcedQ.data === true;
+  const [enforceBusy, setEnforceBusy] = useState(false);
+  // null = no dialog; otherwise the dialog target value and the restaurants outside all areas
+  const [enforceDialog, setEnforceDialog] = useState<{ next: boolean; outside: string[] } | null>(null);
 
   const zones = useMemo(() => zonesQ.data ?? [], [zonesQ.data]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -138,6 +148,39 @@ export function ZonesPage() {
     }
   };
 
+  const handleEnforceToggle = async (next: boolean) => {
+    if (!next) {
+      setEnforceDialog({ next, outside: [] });
+      return;
+    }
+    setEnforceBusy(true);
+    try {
+      const { data, error } = await restaurantsSupabaseApi.getRestaurants();
+      if (error) throw error;
+      const outside = data.filter((r) => r.areaKnown && !r.areaId).map((r) => r.restaurantName);
+      setEnforceDialog({ next, outside });
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setEnforceBusy(false);
+    }
+  };
+
+  const confirmEnforce = async () => {
+    if (!enforceDialog) return;
+    setEnforceBusy(true);
+    try {
+      await setServiceAreasEnforced(enforceDialog.next, user?.id ?? null);
+      await qc.invalidateQueries({ queryKey: ["service-areas-enforced"] });
+      toast.success(enforceDialog.next ? "تم تفعيل قيود مناطق الخدمة" : "تم تعطيل قيود مناطق الخدمة");
+      setEnforceDialog(null);
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setEnforceBusy(false);
+    }
+  };
+
   const saving = createM.isPending || updateM.isPending;
 
   return (
@@ -153,6 +196,25 @@ export function ZonesPage() {
           ) : undefined
         }
       />
+
+      <Card className="p-4 flex items-center justify-between gap-4">
+        <div className="space-y-1 min-w-0">
+          <p className="font-semibold text-foreground">تطبيق مناطق الخدمة</p>
+          <p className="text-xs text-muted-foreground">
+            {enforcedQ.isError
+              ? "تعذّر قراءة حالة القيود"
+              : enforced
+              ? "الزبون يرى مطاعم منطقته فقط، والمطاعم الجديدة يجب أن تكون داخل منطقة"
+              : "الطلبات مفتوحة من كل المواقع. فعّل القيود بعد رسم كل المناطق"}
+          </p>
+        </div>
+        <Switch
+          checked={enforced}
+          disabled={!canEdit || enforcedQ.isLoading || enforcedQ.isError || enforceBusy}
+          onCheckedChange={handleEnforceToggle}
+          aria-label="تطبيق مناطق الخدمة"
+        />
+      </Card>
 
       {zonesQ.isLoading ? (
         <div className="flex items-center justify-center gap-2 py-20 text-muted-foreground">
@@ -290,6 +352,25 @@ export function ZonesPage() {
         confirmLabel="حذف"
         isLoading={deleteM.isPending}
         onConfirm={handleDelete}
+      />
+
+      <ConfirmDialog
+        open={enforceDialog !== null}
+        onOpenChange={(o) => !o && setEnforceDialog(null)}
+        title={enforceDialog?.next ? "تفعيل قيود مناطق الخدمة" : "تعطيل قيود مناطق الخدمة"}
+        description={
+          !enforceDialog
+            ? ""
+            : !enforceDialog.next
+            ? "ستُفتح الطلبات من كل المواقع ويعرض التطبيق كل المطاعم. متابعة؟"
+            : enforceDialog.outside.length === 0
+            ? "سيرى الزبون مطاعم منطقته فقط، ولن تُقبل مطاعم جديدة خارج المناطق. متابعة؟"
+            : `هذه المطاعم لن تستقبل طلبات بعد التفعيل حتى تُرسم منطقتها: ${enforceDialog.outside.join("، ")}`
+        }
+        confirmLabel={enforceDialog?.next ? "تفعيل" : "تعطيل"}
+        variant={enforceDialog?.next && enforceDialog.outside.length > 0 ? "destructive" : "default"}
+        isLoading={enforceBusy}
+        onConfirm={confirmEnforce}
       />
 
       <ConfirmDialog

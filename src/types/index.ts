@@ -131,6 +131,11 @@ export interface Restaurant {
   isApproved: boolean;
   createdAt: string;
   openingHours?: RestaurantOpeningHour[];
+  /** Service area containing the restaurant; null = outside all areas. Only meaningful when areaKnown. */
+  areaId?: string | null;
+  areaName?: string | null;
+  /** false when admin_restaurant_areas failed to load (UI shows "—"). */
+  areaKnown?: boolean;
 }
 
 export interface MenuCategory {

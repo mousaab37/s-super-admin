@@ -71,6 +71,7 @@ export function auditEntryLabel(entry: Pick<AuditEntry, "action" | "entity_label
       return "إيقاف/تشغيل استقبال الطلبات";
     }
     if (entry.entity_label === "ordering_hours") return "تعديل ساعات الطلب";
+    if (entry.entity_label === "service_areas_enforced") return "تفعيل/تعطيل قيود مناطق الخدمة";
   }
   const m = /^db\.ordering_exceptions\.(insert|update|delete)$/.exec(action);
   if (m) return `${VERB_LABELS_AR[m[1]]} استثناء إيقاف الطلبات`;

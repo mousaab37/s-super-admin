@@ -44,7 +44,7 @@ import {
   type RestaurantFormData,
 } from "../schemas/restaurantSchemas";
 import { uploadRestaurantImage, validateImageSize } from "../../../lib/storage/imageUpload";
-import { restaurantsSupabaseApi } from "../api/restaurantsSupabaseApi";
+import { restaurantsSupabaseApi, restaurantSaveErrorMessage } from "../api/restaurantsSupabaseApi";
 import { createVendorAccount } from "../api/accountsApi";
 import { getPlatformSettings } from "../../settings/api/platformSettingsApi";
 import { RestaurantLocationPicker } from "./RestaurantLocationPicker";
@@ -389,6 +389,11 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
           await restaurantsSupabaseApi.updateRestaurant(restaurantToEdit.id, payloadUpdates);
 
         if (updateError || !updatedSupabase) {
+          const areaMsg = restaurantSaveErrorMessage(updateError);
+          if (areaMsg) {
+            toast.error(areaMsg);
+            return;
+          }
           const isDenied =
             updateError?.code === "42501" ||
             String(updateError?.message || "").includes("PRIVILEGED_COLUMNS_LOCKED") ||
@@ -440,6 +445,11 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
           });
 
         if (createError || !createdSupabase) {
+          const areaMsg = restaurantSaveErrorMessage(createError);
+          if (areaMsg) {
+            toast.error(areaMsg);
+            return;
+          }
           toast.error(`تعذّر إنشاء المطعم: ${createError?.message || "خطأ غير متوقع"}`);
           return;
         }
@@ -802,6 +812,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                       setValue("address", arabicAddress, { shouldValidate: true });
                     }}
                     currentAddress={watchAddress}
+                    currentAreaName={restaurantToEdit?.areaKnown ? restaurantToEdit.areaName : undefined}
                   />
                 </div>
 

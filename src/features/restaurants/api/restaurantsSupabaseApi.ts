@@ -52,6 +52,43 @@ export function mapRowToRestaurant(row: SupabaseRestaurantRow): Restaurant {
   };
 }
 
+export interface RestaurantAreaRow {
+  restaurantId: string;
+  areaId: string | null;
+  areaName: string | null;
+}
+
+/** Arabic messages for server errors raised when saving a restaurant. */
+export function restaurantSaveErrorMessage(error: any): string | null {
+  const msg = String(error?.message || "");
+  if (msg.includes("OUTSIDE_SERVICE_AREA")) {
+    return "موقع المطعم خارج منطقة الخدمة. ارسم المنطقة أولاً من صفحة مناطق الخدمة";
+  }
+  return null;
+}
+
+export async function getRestaurantAreas(): Promise<RestaurantAreaRow[]> {
+  const { data, error } = await supabase.rpc("admin_restaurant_areas");
+  if (error) throw error;
+  return ((data as any[]) || []).map((r) => ({
+    restaurantId: String(r.restaurant_id),
+    areaId: r.area_id ? String(r.area_id) : null,
+    areaName: r.area_name ?? null,
+  }));
+}
+
+/** Preview only: the server decides whether a location is accepted. */
+export async function getServiceAreaAt(
+  lat: number,
+  lng: number
+): Promise<{ areaId: string; areaName: string } | null> {
+  const { data, error } = await supabase.rpc("service_area_at", { p_lat: lat, p_lng: lng });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row || !row.area_id) return null;
+  return { areaId: String(row.area_id), areaName: String(row.area_name ?? "") };
+}
+
 export const restaurantsSupabaseApi = {
   /**
    * Fetch all real restaurants from Supabase
@@ -69,6 +106,22 @@ export const restaurantsSupabaseApi = {
       }
 
       const mapped = (data || []).map((row: any) => mapRowToRestaurant(row));
+
+      // Merge service areas; a failure here must not break the page
+      try {
+        const areas = await getRestaurantAreas();
+        const byId = new Map(areas.map((a) => [a.restaurantId, a]));
+        for (const r of mapped) {
+          const a = byId.get(r.id);
+          r.areaKnown = true;
+          r.areaId = a?.areaId ?? null;
+          r.areaName = a?.areaName ?? null;
+        }
+      } catch (areaErr) {
+        console.warn("admin_restaurant_areas failed:", areaErr);
+        for (const r of mapped) r.areaKnown = false;
+      }
+
       return { data: mapped, error: null };
     } catch (err) {
       console.error("Exception fetching restaurants from Supabase:", err);

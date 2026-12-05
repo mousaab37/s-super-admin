@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Polygon as LPolygon, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import { MapPin, Navigation, Loader2, CheckCircle2, Compass } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { Badge } from "../../../components/ui/badge";
+import { useZones } from "../../zones/hooks/useZones";
+import { zoneColor } from "../../zones/zoneColors";
+import { getServiceAreaAt } from "../api/restaurantsSupabaseApi";
 
 interface RestaurantLocationPickerProps {
   latitude: number;
@@ -11,6 +14,8 @@ interface RestaurantLocationPickerProps {
   onChange: (coords: { latitude: number; longitude: number }) => void;
   onAddressDetected?: (address: string) => void;
   currentAddress?: string;
+  /** Saved area of the restaurant being edited (shown until the preview answers). */
+  currentAreaName?: string | null;
 }
 
 // Major locations focused primarily on Deir ez-Zor (دير الزور) and key Syrian hubs
@@ -146,7 +151,14 @@ export const RestaurantLocationPicker: React.FC<RestaurantLocationPickerProps> =
   onChange,
   onAddressDetected,
   currentAddress,
+  currentAreaName,
 }) => {
+  const zonesQ = useZones();
+  const activeZones = (zonesQ.data ?? []).filter((z) => z.isActive);
+  const [areaPreview, setAreaPreview] = useState<
+    { status: "loading" } | { status: "error" } | { status: "in"; name: string } | { status: "out" }
+  >({ status: "loading" });
+
   // Ensure default coordinates default to Deir ez-Zor
   const validLat =
     latitude && latitude >= 31.5 && latitude <= 37.5 ? latitude : DEIR_ALZOR_COORDS.lat;
@@ -167,6 +179,25 @@ export const RestaurantLocationPicker: React.FC<RestaurantLocationPickerProps> =
       }
     }
   }, [latitude, longitude]);
+
+  // Preview which service area contains the pin (debounced). The server decides on save.
+  useEffect(() => {
+    let cancelled = false;
+    setAreaPreview({ status: "loading" });
+    const timer = setTimeout(async () => {
+      try {
+        const res = await getServiceAreaAt(markerPos[0], markerPos[1]);
+        if (cancelled) return;
+        setAreaPreview(res ? { status: "in", name: res.areaName } : { status: "out" });
+      } catch {
+        if (!cancelled) setAreaPreview({ status: "error" });
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [markerPos]);
 
   // Enhanced Reverse Geocoding in Arabic: Extracts street, neighborhood, landmark and city
   const reverseGeocode = useCallback(
@@ -386,6 +417,22 @@ export const RestaurantLocationPicker: React.FC<RestaurantLocationPickerProps> =
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
 
+          {activeZones.map((z, i) =>
+            z.parts.map((part, pi) => (
+              <LPolygon
+                key={`${z.id}-${pi}`}
+                positions={part}
+                interactive={false}
+                pathOptions={{
+                  color: zoneColor(i, true),
+                  weight: 2,
+                  fillColor: zoneColor(i, true),
+                  fillOpacity: 0.12,
+                }}
+              />
+            ))
+          )}
+
           <Marker
             position={markerPos}
             icon={createRestaurantPinIcon()}
@@ -418,6 +465,23 @@ export const RestaurantLocationPicker: React.FC<RestaurantLocationPickerProps> =
           </div>
         )}
       </div>
+
+      {/* Service area preview (informational only; the server enforces) */}
+      {areaPreview.status === "in" && (
+        <div className="p-2 rounded-lg border bg-success/5 border-success/20 text-xs font-semibold text-success">
+          داخل منطقة: {areaPreview.name}
+        </div>
+      )}
+      {areaPreview.status === "out" && (
+        <div className="p-2 rounded-lg border bg-warning/10 border-warning/30 text-xs font-semibold text-warning">
+          خارج كل مناطق الخدمة
+        </div>
+      )}
+      {areaPreview.status === "loading" && currentAreaName && (
+        <div className="p-2 rounded-lg border bg-muted/30 text-xs text-muted-foreground">
+          المنطقة: {currentAreaName}
+        </div>
+      )}
 
       {/* Confirmation and Address Feedback - Clean Arabic format, NO coordinates shown to front end */}
       <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg border bg-success/5 border-success/20 text-xs">
