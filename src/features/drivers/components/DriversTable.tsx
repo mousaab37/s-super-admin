@@ -26,6 +26,15 @@ import { useBlockedDriverIds } from "../../finance/hooks/useBlockedDrivers";
 import { useAuthStore } from "../../../store/authStore";
 import { formatDate } from "../../../lib/utils";
 import { hasPermission } from "../../../lib/roles";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../../components/ui/select";
+import type { VehicleType } from "../../vehicles/api/vehicleTypesApi";
+import { useVehicleTypes } from "../../vehicles/hooks/useVehicleTypes";
 import { driversApi, type DriverAcceptance, type DriverRating, type DriverRow } from "../api/driversApi";
 
 interface DriversTableProps {
@@ -110,6 +119,49 @@ const DetailRow: React.FC<{ label: string; children: React.ReactNode }> = ({ lab
   </div>
 );
 
+const VehicleTypeCell: React.FC<{
+  driver: DriverRow;
+  types: VehicleType[];
+  canEdit: boolean;
+  saving: boolean;
+  onChange: (typeId: string) => void;
+}> = ({ driver, types, canEdit, saving, onChange }) => {
+  const current = driver.vehicleTypeId ? types.find((t) => t.id === driver.vehicleTypeId) : undefined;
+  const label = current?.name ?? driver.vehicleType ?? "—";
+  const options = types.filter((t) => t.isActive || t.id === driver.vehicleTypeId);
+  const badge = driver.vehicleTypeId ? (
+    current && !current.isActive ? <Badge variant="warning">معطّل</Badge> : null
+  ) : driver.vehicleType ? (
+    <Badge variant="warning">غير موحّد</Badge>
+  ) : null;
+
+  return (
+    <span className="inline-flex flex-wrap items-center justify-end gap-2">
+      {canEdit ? (
+        <Select
+          value={driver.vehicleTypeId ?? ""}
+          onValueChange={onChange}
+          disabled={saving || options.length === 0}
+        >
+          <SelectTrigger className="h-8 w-44 text-xs">
+            <SelectValue placeholder={label} />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((t) => (
+              <SelectItem key={t.id} value={t.id}>
+                {t.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : (
+        <span>{label}</span>
+      )}
+      {badge}
+    </span>
+  );
+};
+
 export const DriversTable: React.FC<DriversTableProps> = ({
   drivers,
   isLoading,
@@ -134,6 +186,27 @@ export const DriversTable: React.FC<DriversTableProps> = ({
   const canToggleActive = hasPermission(currentAdmin, "drivers.toggle_active");
   const canResetPassword = hasPermission(currentAdmin, "drivers.reset_password");
   const canViewLog = hasPermission(currentAdmin, "audit.view");
+  const canEditDriver = hasPermission(currentAdmin, "drivers.edit");
+  const { data: vehicleTypes } = useVehicleTypes();
+  const [isSavingVehicle, setIsSavingVehicle] = useState(false);
+
+  const changeVehicleType = async (driver: DriverRow, typeId: string) => {
+    if (isSavingVehicle || typeId === driver.vehicleTypeId) return;
+    setIsSavingVehicle(true);
+    try {
+      await driversApi.setDriverVehicleType(driver.id, typeId);
+      const name = vehicleTypes?.find((t) => t.id === typeId)?.name ?? driver.vehicleType;
+      setViewingDriver((cur) =>
+        cur && cur.id === driver.id ? { ...cur, vehicleTypeId: typeId, vehicleType: name } : cur,
+      );
+      toast.success("تم تغيير نوع المركبة");
+      await reload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "تعذّر تغيير نوع المركبة");
+    } finally {
+      setIsSavingVehicle(false);
+    }
+  };
   const navigate = useNavigate();
   const blockedDriverIds = useBlockedDriverIds();
 
@@ -340,7 +413,15 @@ export const DriversTable: React.FC<DriversTableProps> = ({
                   <span dir="ltr">{viewingDriver.username ?? "—"}</span>
                 </DetailRow>
                 <DetailRow label="تاريخ التسجيل">{formatDate(viewingDriver.createdAt)}</DetailRow>
-                <DetailRow label="نوع المركبة">{viewingDriver.vehicleType ?? "—"}</DetailRow>
+                <DetailRow label="نوع المركبة">
+                  <VehicleTypeCell
+                    driver={viewingDriver}
+                    types={vehicleTypes ?? []}
+                    canEdit={canEditDriver}
+                    saving={isSavingVehicle}
+                    onChange={(id) => void changeVehicleType(viewingDriver, id)}
+                  />
+                </DetailRow>
                 <DetailRow label="رقم اللوحة">{viewingDriver.plateNumber ?? "—"}</DetailRow>
                 <DetailRow label="الحالة الميدانية">
                   {viewingDriver.activeOrderNumber

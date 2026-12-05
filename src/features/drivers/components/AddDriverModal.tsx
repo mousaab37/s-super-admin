@@ -22,6 +22,7 @@ import {
 import { SyrianPhoneInput, extractSyriaLocalDigits } from "../../../components/shared/SyrianPhoneInput";
 import { createDriverAccount } from "../../restaurants/api/accountsApi";
 import { generatePassword } from "../../../lib/password";
+import { useVehicleTypes } from "../../vehicles/hooks/useVehicleTypes";
 
 interface AddDriverModalProps {
   isOpen: boolean;
@@ -33,7 +34,7 @@ const INITIAL_FORM = {
   phone: "",
   username: "",
   password: "",
-  vehicleType: "دراجة نارية",
+  vehicleType: "",
   vehiclePlate: "",
 };
 
@@ -48,6 +49,11 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [created, setCreated] = useState<CreatedInfo | null>(null);
   const [copied, setCopied] = useState(false);
+  const { data: allTypes, isLoading: typesLoading } = useVehicleTypes();
+  const activeTypes = (allTypes ?? []).filter((t) => t.isActive);
+  const noActiveTypes = !typesLoading && activeTypes.length === 0;
+  const selectedType =
+    activeTypes.find((t) => t.name === formData.vehicleType)?.name ?? activeTypes[0]?.name ?? "";
 
   const resetAndClose = () => {
     setFormData(INITIAL_FORM);
@@ -86,6 +92,10 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
       toast.error("كلمة المرور 8 أحرف على الأقل");
       return;
     }
+    if (!selectedType) {
+      toast.error("أضف نوع مركبة من الإعدادات أولاً");
+      return;
+    }
     if (!formData.vehiclePlate.trim()) {
       toast.error("يرجى إدخال رقم لوحة المركبة.");
       return;
@@ -98,7 +108,7 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
         password: formData.password,
         full_name: formData.fullName.trim(),
         phone: formData.phone.trim(),
-        vehicle_type: formData.vehicleType,
+        vehicle_type: selectedType,
         plate_number: formData.vehiclePlate.trim(),
       });
       setCreated({
@@ -260,19 +270,24 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
               <div className="space-y-1.5">
                 <Label className="text-xs">نوع وسيلة النقل</Label>
                 <Select
-                  value={formData.vehicleType}
+                  value={selectedType}
                   onValueChange={(val) => setFormData({ ...formData, vehicleType: val })}
+                  disabled={activeTypes.length === 0}
                 >
                   <SelectTrigger className="text-xs border-border h-9">
-                    <SelectValue />
+                    <SelectValue placeholder={typesLoading ? "جارٍ التحميل..." : "—"} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="دراجة نارية">دراجة نارية (Motorcycle)</SelectItem>
-                    <SelectItem value="سيارة صغيرة">سيارة صغيرة (Compact Car)</SelectItem>
-                    <SelectItem value="سكوتر">سكوتر كهربائي (Scooter)</SelectItem>
-                    <SelectItem value="شاحنة خفيفة">فان / نقل خفيف</SelectItem>
+                    {activeTypes.map((t) => (
+                      <SelectItem key={t.id} value={t.name}>
+                        {t.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
+                {noActiveTypes && (
+                  <p className="text-xs text-destructive">أضف نوع مركبة من الإعدادات أولاً</p>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -307,7 +322,7 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
               <Button
                 type="submit"
                 size="sm"
-                disabled={isSubmitting}
+                disabled={isSubmitting || typesLoading || noActiveTypes}
                 className="text-xs bg-primary text-primary-foreground font-medium"
               >
                 {isSubmitting ? "جارٍ الإنشاء…" : "تأكيد وإضافة الكابتن"}

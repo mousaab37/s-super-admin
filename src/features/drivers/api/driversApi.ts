@@ -13,6 +13,7 @@ export type DriverRow = {
   isOnline: boolean;
   onlineSince: string | null;
   vehicleType: string | null;
+  vehicleTypeId: string | null;
   plateNumber: string | null;
   completedDeliveries: number;
   activeOrderNumber: string | null;
@@ -135,7 +136,7 @@ export const driversApi = {
     const [dpRes, ordersRes, posRes, accRes, ratingRes] = await Promise.all([
       supabase
         .from("driver_profiles")
-        .select("driver_id, is_online, online_since, vehicle_type, plate_number")
+        .select("driver_id, is_online, online_since, vehicle_type, vehicle_type_id, plate_number")
         .in("driver_id", ids),
       supabase
         .from("orders")
@@ -188,6 +189,7 @@ export const driversApi = {
           isOnline: Boolean(dp?.is_online),
           onlineSince: dp?.online_since || null,
           vehicleType: dp?.vehicle_type || null,
+          vehicleTypeId: dp?.vehicle_type_id ? String(dp.vehicle_type_id) : null,
           plateNumber: dp?.plate_number || null,
           completedDeliveries: deliveredById.get(id) || 0,
           activeOrderNumber: activeById.get(id) ?? null,
@@ -199,6 +201,19 @@ export const driversApi = {
         if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
         return a.fullName.localeCompare(b.fullName, "ar");
       });
+  },
+
+  /** تغيير نوع مركبة الكابتن (drivers.edit). النتيجة الفارغة = لا صلاحية */
+  async setDriverVehicleType(driverId: string, typeId: string): Promise<void> {
+    const { data, error } = await supabase
+      .from("driver_profiles")
+      .update({ vehicle_type_id: typeId })
+      .eq("driver_id", driverId)
+      .select("driver_id");
+    if (error) {
+      throw new Error(error.code === "42501" ? "ليست لديك صلاحية لهذه العملية." : "تعذّر تغيير نوع المركبة");
+    }
+    if (!data || data.length === 0) throw new Error("ليست لديك صلاحية لهذه العملية.");
   },
 
   async setDriverActive(id: string, isActive: boolean, reason: string): Promise<void> {
