@@ -41,6 +41,7 @@ import {
   Smartphone,
   Sliders,
   Globe,
+  BarChart3,
 } from "lucide-react";
 import { useUIStore } from "../../store/uiStore";
 import { useAuthStore } from "../../store/authStore";
@@ -282,6 +283,42 @@ const NAV_ITEMS: NavItemConfig[] = [
     path: "/users",
     iconName: "Headphones",
   },
+  // Reports Group
+  {
+    id: "reports-group",
+    titleKey: "nav.reportsGroup",
+    iconName: "BarChart3",
+    children: [
+      {
+        id: "report-customers",
+        permission: "customers.view",
+        titleKey: "nav.reportCustomers",
+        path: "/reports/customers",
+        iconName: "Users",
+      },
+      {
+        id: "report-drivers",
+        permission: "drivers.view",
+        titleKey: "nav.reportDrivers",
+        path: "/reports/drivers",
+        iconName: "Bike",
+      },
+      {
+        id: "report-restaurants",
+        permission: "restaurants.view",
+        titleKey: "nav.reportRestaurants",
+        path: "/reports/restaurants",
+        iconName: "Store",
+      },
+      {
+        id: "report-finance",
+        permission: "finance.view",
+        titleKey: "nav.reportFinance",
+        path: "/reports/finance",
+        iconName: "TrendingUp",
+      },
+    ],
+  },
   // 9. Finances & Settlements Group (مفصل إلى 3 أزرار مخصصة)
   {
     id: "finance-group",
@@ -372,6 +409,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Smartphone,
   Sliders,
   Globe,
+  BarChart3,
 };
 
 interface SidebarContentProps {
@@ -424,6 +462,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
       "offers-group": true,
       "client-app-group": true,
       "finance-group": true,
+      "reports-group": true,
     };
     return initial;
   });

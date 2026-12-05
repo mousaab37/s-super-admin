@@ -40,6 +40,10 @@ const ZonesPage = lazy(() => import("./pages/ZonesPage").then((m) => ({ default:
 const ClientPolicyPage = lazy(() => import("./pages/ClientPolicyPage").then((m) => ({ default: m.ClientPolicyPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const SupportTicketsPage = lazy(() => import("./pages/SupportTicketsPage").then((m) => ({ default: m.SupportTicketsPage })));
+const CustomersReportPage = lazy(() => import("./pages/reports/CustomersReportPage").then((m) => ({ default: m.CustomersReportPage })));
+const DriversReportPage = lazy(() => import("./pages/reports/DriversReportPage").then((m) => ({ default: m.DriversReportPage })));
+const RestaurantsReportPage = lazy(() => import("./pages/reports/RestaurantsReportPage").then((m) => ({ default: m.RestaurantsReportPage })));
+const FinanceReportPage = lazy(() => import("./pages/reports/FinanceReportPage").then((m) => ({ default: m.FinanceReportPage })));
 const PlaceholderPage = lazy(() => import("./pages/PlaceholderPage").then((m) => ({ default: m.PlaceholderPage })));
 
 export default function App() {
@@ -134,6 +138,10 @@ export default function App() {
           <Route path="policy" element={<Navigate to="/app-content/policies" replace />} />
           <Route path="system-guardrails" element={<Navigate to="/settings?tab=promo" replace />} />
           <Route path="promo-settings" element={<Navigate to="/settings?tab=promo" replace />} />
+          <Route path="reports/customers" element={<RoleGuard permission="customers.view"><CustomersReportPage /></RoleGuard>} />
+          <Route path="reports/drivers" element={<RoleGuard permission="drivers.view"><DriversReportPage /></RoleGuard>} />
+          <Route path="reports/restaurants" element={<RoleGuard permission="restaurants.view"><RestaurantsReportPage /></RoleGuard>} />
+          <Route path="reports/finance" element={<RoleGuard permission="finance.view"><FinanceReportPage /></RoleGuard>} />
           <Route path="support" element={<RoleGuard permission="complaints.view"><SupportTicketsPage /></RoleGuard>} />
           <Route path="*" element={<NotFound />} />
         </Route>
