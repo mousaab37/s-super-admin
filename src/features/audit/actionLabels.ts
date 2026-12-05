@@ -21,6 +21,8 @@ export const ACTION_LABELS_AR: Record<string, string> = {
   "order.payment_collected": "تأكيد تحصيل الدفع",
   "driver.acceptance_reset": "تصفير نسبة قبول كابتن",
   "driver.rating_unblocked": "رفع حظر تقييم كابتن",
+  "support.reply": "رد على تذكرة دعم",
+  "support.status": "تغيير حالة تذكرة دعم",
 };
 
 const TABLE_LABELS_AR: Record<string, string> = {
@@ -41,6 +43,7 @@ const TABLE_LABELS_AR: Record<string, string> = {
   ordering_exceptions: "استثناء إيقاف الطلبات",
   faqs: "سؤال شائع",
   app_policies: "سياسة خصوصية",
+  support_tickets: "تذكرة دعم",
 };
 
 const VERB_LABELS_AR: Record<string, string> = {

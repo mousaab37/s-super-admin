@@ -12,6 +12,7 @@ import {
   MapPin,
   Tag,
   Headphones,
+  LifeBuoy,
   ShieldCheck,
   Settings,
   ChevronLeft,
@@ -237,6 +238,13 @@ const NAV_ITEMS: NavItemConfig[] = [
     path: "/ratings",
     iconName: "Star",
   },
+  {
+    id: "support",
+    permission: "complaints.view",
+    titleKey: "nav.support",
+    path: "/support",
+    iconName: "LifeBuoy",
+  },
   // 10. Client App Content Group (FAQ & Policy pages)
   {
     id: "client-app-group",
@@ -331,6 +339,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   MapPin,
   Tag,
   Headphones,
+  LifeBuoy,
   ShieldCheck,
   Settings,
   Layers,

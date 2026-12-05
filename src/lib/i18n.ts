@@ -51,7 +51,7 @@ export const resources = {
         clientAppGroup: "إدارة التطبيق",
         clientFaq: "الأسئلة الشائعة",
         clientPolicy: "سياسات الخصوصية",
-        support: "تذاكر الدعم",
+        support: "الدعم والتذاكر",
         auditLogs: "سجل الإدارة",
         settings: "إعدادات النظام",
       },

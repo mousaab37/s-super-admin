@@ -38,6 +38,7 @@ const ClientFaqPage = lazy(() => import("./pages/ClientFaqPage").then((m) => ({ 
 const ZonesPage = lazy(() => import("./pages/ZonesPage").then((m) => ({ default: m.ZonesPage })));
 const ClientPolicyPage = lazy(() => import("./pages/ClientPolicyPage").then((m) => ({ default: m.ClientPolicyPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const SupportTicketsPage = lazy(() => import("./pages/SupportTicketsPage").then((m) => ({ default: m.SupportTicketsPage })));
 const PlaceholderPage = lazy(() => import("./pages/PlaceholderPage").then((m) => ({ default: m.PlaceholderPage })));
 
 export default function App() {
@@ -131,7 +132,7 @@ export default function App() {
           <Route path="policy" element={<Navigate to="/app-content/policies" replace />} />
           <Route path="system-guardrails" element={<Navigate to="/settings?tab=promo" replace />} />
           <Route path="promo-settings" element={<Navigate to="/settings?tab=promo" replace />} />
-          <Route path="support" element={<PlaceholderPage title="تذاكر الدعم والنزاعات المباشرة" />} />
+          <Route path="support" element={<RoleGuard permission="complaints.view"><SupportTicketsPage /></RoleGuard>} />
           <Route path="*" element={<NotFound />} />
         </Route>
 
