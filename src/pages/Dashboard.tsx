@@ -1,239 +1,237 @@
 import React from "react";
-import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import {
+  Bike,
   DollarSign,
-  TrendingUp,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  Coins,
-  ArrowUpRight,
-  Sparkles,
   RefreshCw,
-  Plus,
+  ShoppingBag,
   Store,
+  TrendingUp,
+  UtensilsCrossed,
+  Users,
 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { Button } from "../components/ui/button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { MetricCard } from "../components/shared/MetricCard";
-import { SalesOrdersChart } from "../features/dashboard/components/SalesOrdersChart";
-import { TopRestaurantsWidget } from "../features/dashboard/components/TopRestaurantsWidget";
-import { TopMenuItemsWidget } from "../features/dashboard/components/TopMenuItemsWidget";
-import { CashCollectionSummary } from "../features/dashboard/components/CashCollectionSummary";
-import { useLiveOrders, useOrderArchive } from "../features/orders/hooks/useOrders";
-import { formatCurrency, formatTime } from "../lib/utils";
-import { OrderStatusBadge } from "../features/orders/components/OrderStatusBadge";
-import { toast } from "sonner";
+import { ProfitRangeFilter } from "../features/finance/components/ProfitRangeFilter";
+import {
+  isRangeComplete,
+  resolveProfitRange,
+  type RangeSelection,
+} from "../features/finance/profitRange";
+import { useDashboard, type DashboardTopEntry } from "../features/dashboard/api/dashboardApi";
+import { ORDER_STATUS_LABELS_AR } from "../features/orders/statusLabels";
+import { formatCurrency } from "../lib/utils";
+
+const TODAY_SELECTION: RangeSelection = { preset: "today", customFrom: "", customTo: "" };
+const STATUS_KEYS = Object.keys(ORDER_STATUS_LABELS_AR) as Array<keyof typeof ORDER_STATUS_LABELS_AR>;
+
+const TopList: React.FC<{
+  title: string;
+  entries: DashboardTopEntry[];
+  linkBase: string;
+}> = ({ title, entries, linkBase }) => (
+  <Card className="border">
+    <CardHeader className="pb-3">
+      <CardTitle className="text-base font-semibold">{title}</CardTitle>
+    </CardHeader>
+    <CardContent>
+      {entries.length === 0 ? (
+        <div className="py-8 text-center text-muted-foreground text-xs">
+          لا طلبات مسلَّمة في هذه الفترة.
+        </div>
+      ) : (
+        <ol className="divide-y text-sm">
+          {entries.map((entry, index) => (
+            <li key={entry.id} className="py-2.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-muted-foreground font-mono w-5 shrink-0">{index + 1}</span>
+                <Link
+                  to={`${linkBase}?search=${encodeURIComponent(entry.name)}`}
+                  className="truncate font-medium hover:underline"
+                >
+                  {entry.name}
+                </Link>
+              </div>
+              <span className="text-xs text-muted-foreground shrink-0">{entry.delivered} طلب مسلَّم</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </CardContent>
+  </Card>
+);
 
 export const Dashboard: React.FC = () => {
-  const { t } = useTranslation();
+  const [selection, setSelection] = React.useState<RangeSelection>(TODAY_SELECTION);
+  const complete = isRangeComplete(selection);
+  const range = React.useMemo(() => resolveProfitRange(selection), [selection]);
+  const { data, isLoading, isError, error, refetch, isFetching } = useDashboard(range, complete);
 
-  const { data: liveOrders = [], refetch, isFetching } = useLiveOrders();
-  const { data: archiveData } = useOrderArchive({
-    page: 1,
-    pageSize: 100,
-    status: "all",
-    paymentStatus: "all",
-    restaurantId: "all",
-  });
-  const archiveOrders = archiveData?.data || [];
-  const allOrders = React.useMemo(() => [...liveOrders, ...archiveOrders], [liveOrders, archiveOrders]);
-
-  // Compute live / dashboard stats strictly from real Supabase orders
-  const stats = React.useMemo(() => {
-    const activeCount = liveOrders.length;
-    const deliveredCount = allOrders.filter((o) => o.status === "delivered").length;
-    const cancelledCount = allOrders.filter(
-      (o) => o.status === "cancelled" || o.status === "rejected" || o.status === "no_driver_found"
-    ).length;
-    const todayOrdersCount = allOrders.length;
-
-    const totalSalesToday = allOrders.reduce(
-      (sum, o) => sum + (o.subtotal_amount || 0),
-      0
-    );
-
-    const totalCommissionToday = allOrders.reduce(
-      (sum, o) => sum + (o.platform_commission_amount || 0),
-      0
-    );
-
-    // Cash collection tracking
-    const collectedCash = allOrders.reduce(
-      (sum, o) => (o.payment_status === "collected" ? sum + (o.total_amount || 0) : sum),
-      0
-    );
-    const pendingCash = allOrders.reduce(
-      (sum, o) => (o.payment_status === "pending" ? sum + (o.total_amount || 0) : sum),
-      0
-    );
-    const collectedCount = allOrders.filter((o) => o.payment_status === "collected").length;
-    const pendingCount = allOrders.filter((o) => o.payment_status === "pending").length;
-
-    return {
-      todayOrdersCount,
-      activeCount,
-      deliveredCount,
-      cancelledCount,
-      totalSalesToday,
-      totalCommissionToday,
-      collectedCash,
-      pendingCash,
-      collectedCount,
-      pendingCount,
-    };
-  }, [liveOrders, allOrders]);
+  const finance = data?.finance ?? null;
+  const pieData = finance
+    ? [
+        { name: "عمولات المطاعم", value: finance.restaurantCommissions, color: "var(--color-primary)" },
+        { name: "حصة المنصة من التوصيل", value: finance.deliveryCommissions, color: "var(--color-success)" },
+      ]
+    : [];
+  const hasProfit = pieData.some((p) => p.value !== 0);
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
       <PageHeader
-        title="لوحة العمليات والتحليلات المباشرة"
+        title="لوحة المعلومات"
         actions={
           <Button
             variant="outline"
             size="sm"
-            onClick={() => {
-              refetch();
-              toast.success("تم تحديث المؤشرات والبيانات المباشرة.");
-            }}
-            disabled={isFetching}
+            onClick={() => refetch()}
+            disabled={isFetching || !complete}
             className="gap-1.5"
           >
             <RefreshCw className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`} />
-            <span>تحديث البيانات</span>
+            <span>تحديث</span>
           </Button>
         }
       />
 
-      {/* KPI Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1: Total Sales */}
-        <MetricCard
-          title="إجمالي مبيعات اليوم"
-          value={formatCurrency(stats.totalSalesToday)}
-          icon={DollarSign}
-          trend={{
-            value: `${stats.todayOrdersCount} طلب`,
-            isPositive: stats.totalSalesToday > 0,
-            label: "مبيعات حقيقية مباشرة",
-          }}
-        />
+      <ProfitRangeFilter value={selection} onChange={setSelection} />
 
-        {/* Metric 2: Platform Commission */}
-        <MetricCard
-          title="عمولة المنصة المكتسبة"
-          value={formatCurrency(stats.totalCommissionToday)}
-          icon={TrendingUp}
-          trend={{
-            value: "مباشر",
-            isPositive: stats.totalCommissionToday > 0,
-            label: "نسبة عمولة المطاعم",
-          }}
-        />
-
-        {/* Metric 3: Active Orders */}
-        <MetricCard
-          title="الطلبات النشطة حالياً"
-          value={stats.activeCount}
-          icon={Clock}
-          trend={{
-            value: `${stats.todayOrdersCount} طلب`,
-            isPositive: true,
-            label: "إجمالي طلبات اليوم",
-          }}
-        />
-
-        {/* Metric 4: Delivered vs Cancelled */}
-        <MetricCard
-          title="الطلبات المسلمة اليوم"
-          value={stats.deliveredCount}
-          icon={CheckCircle2}
-          trend={{
-            value: `${stats.todayOrdersCount > 0 ? Math.round((stats.deliveredCount / stats.todayOrdersCount) * 100) : 0}%`,
-            isPositive: stats.deliveredCount >= stats.cancelledCount,
-            label: "معدل الإنجاز",
-          }}
-        />
-      </div>
-
-      {/* Recharts Analytics: Trends over 7 / 30 / 90 days */}
-      <SalesOrdersChart />
-
-      {/* Cash Collection & Quick Live Orders */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Cash collection tracker */}
-        <div className="lg:col-span-1">
-          <CashCollectionSummary
-            collectedAmount={stats.collectedCash}
-            pendingAmount={stats.pendingCash}
-            collectedCount={stats.collectedCount}
-            pendingCount={stats.pendingCount}
-          />
+      {!complete ? (
+        <div className="py-12 text-center text-muted-foreground text-sm">اختر التاريخين.</div>
+      ) : isLoading ? (
+        <div className="py-12 text-center text-muted-foreground text-sm">جارٍ التحميل...</div>
+      ) : isError || !data ? (
+        <div className="py-12 text-center space-y-3">
+          <p className="text-sm text-destructive">
+            {error instanceof Error ? error.message : "تعذّر تحميل لوحة المعلومات"}
+          </p>
+          <Button variant="outline" size="sm" onClick={() => refetch()}>
+            إعادة المحاولة
+          </Button>
         </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <MetricCard title="الطلبات" value={data.totals.orders} icon={ShoppingBag}>
+              <p className="text-xs text-muted-foreground">في الفترة المختارة</p>
+            </MetricCard>
+            <MetricCard title="المطاعم" value={data.totals.restaurants} icon={Store}>
+              <p className="text-xs text-muted-foreground">
+                نشط: {data.totals.activeRestaurants} · الإجمالي الحالي
+              </p>
+            </MetricCard>
+            <MetricCard title="الكباتن" value={data.totals.drivers} icon={Bike}>
+              <p className="text-xs text-muted-foreground">
+                نشط: {data.totals.activeDrivers} · الإجمالي الحالي
+              </p>
+            </MetricCard>
+            <MetricCard title="الأصناف" value={data.totals.menuItems} icon={UtensilsCrossed}>
+              <p className="text-xs text-muted-foreground">الإجمالي الحالي</p>
+            </MetricCard>
+            <MetricCard title="الزبائن" value={data.totals.customers} icon={Users}>
+              <p className="text-xs text-muted-foreground">
+                جدد في الفترة: {data.totals.newCustomers}
+              </p>
+            </MetricCard>
+          </div>
 
-        {/* Live Orders Glimpse */}
-        <div className="lg:col-span-2">
-          <Card className="border h-full flex flex-col">
-            <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="text-base font-semibold">
-                  الطلبات النشطة في الميدان الآن
-                </CardTitle>
-                <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                  أحدث الطلبات الجارية ومتابعة الكباتن وحالة التحضير
-                </CardDescription>
-              </div>
-            </CardHeader>
-
-            <CardContent className="flex-1">
-              {liveOrders.length === 0 ? (
-                <div className="py-12 text-center text-muted-foreground text-xs">
-                  لا توجد طلبات جارية في الوقت الحالي.
-                </div>
-              ) : (
-                <div className="divide-y text-xs">
-                  {liveOrders.slice(0, 4).map((order) => (
-                    <div
-                      key={order.id}
-                      className="py-3 flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-foreground">
-                            {order.order_number}
-                          </span>
-                          <OrderStatusBadge status={order.status} />
-                        </div>
-                        <p className="text-muted-foreground truncate mt-0.5">
-                          {order.restaurant?.restaurant_name || "مطعم"} ·{" "}
-                          {order.customer?.full_name || "العميل"}
-                        </p>
-                      </div>
-
-                      <div className="text-end shrink-0">
-                        <p className="font-mono font-bold text-foreground">
-                          {formatCurrency(order.total_amount)}
-                        </p>
-                        <p className="text-xs text-muted-foreground font-mono mt-0.5">
-                          {formatTime(order.created_at)}
-                        </p>
-                      </div>
+          {finance && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <MetricCard title="المبيعات" value={formatCurrency(finance.sales)} icon={DollarSign}>
+                <p className="text-xs text-muted-foreground">ما دفعه الزبائن للطلبات المسلَّمة</p>
+              </MetricCard>
+              <MetricCard
+                title="صافي الأرباح"
+                value={formatCurrency(finance.netProfit)}
+                valueClassName={finance.netProfit < 0 ? "text-warning" : undefined}
+                icon={TrendingUp}
+              >
+                <p className="text-xs text-muted-foreground">
+                  صافي ربح المنصة، كما في صفحة المالية.{" "}
+                  <Link to="/finance" className="text-primary hover:underline">
+                    التفاصيل
+                  </Link>
+                </p>
+              </MetricCard>
+              <Card className="border">
+                <CardHeader className="pb-1">
+                  <CardTitle className="text-base font-semibold">مصادر الربح</CardTitle>
+                  <CardDescription className="text-xs">عمولات المطاعم وحصة المنصة من التوصيل</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {!hasProfit ? (
+                    <div className="py-8 text-center text-muted-foreground text-xs">
+                      لا أرباح في هذه الفترة.
                     </div>
-                  ))}
-                </div>
-              )}
+                  ) : (
+                    <div className="flex items-center gap-4">
+                      <div className="h-32 w-32 shrink-0">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={pieData}
+                              dataKey="value"
+                              nameKey="name"
+                              innerRadius={30}
+                              outerRadius={60}
+                              stroke="none"
+                            >
+                              {pieData.map((p) => (
+                                <Cell key={p.name} fill={p.color} />
+                              ))}
+                            </Pie>
+                            <Tooltip formatter={(value) => formatCurrency(Number(value))} />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                      <ul className="space-y-2 text-xs min-w-0">
+                        {pieData.map((p) => (
+                          <li key={p.name} className="flex items-start gap-2">
+                            <span
+                              className="mt-1 h-2.5 w-2.5 rounded-full shrink-0"
+                              style={{ backgroundColor: p.color }}
+                            />
+                            <span>
+                              <span className="block text-muted-foreground">{p.name}</span>
+                              <span className="font-mono font-semibold text-foreground">
+                                {formatCurrency(p.value)}
+                              </span>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          <Card className="border">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base font-semibold">الطلبات حسب الحالة</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                {STATUS_KEYS.map((status) => (
+                  <div key={status} className="rounded-lg border p-3">
+                    <p className="text-xs text-muted-foreground">{ORDER_STATUS_LABELS_AR[status]}</p>
+                    <p className="text-xl font-bold font-mono mt-1">{data.statusCounts[status] ?? 0}</p>
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
-        </div>
-      </div>
 
-      {/* Top Performing Restaurants & Top Selling Menu Items */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <TopRestaurantsWidget />
-        <TopMenuItemsWidget />
-      </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <TopList title="أفضل المطاعم" entries={data.topRestaurants} linkBase="/restaurants" />
+            <TopList title="أفضل الكباتن" entries={data.topDrivers} linkBase="/drivers" />
+          </div>
+        </>
+      )}
     </div>
   );
 };
