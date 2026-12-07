@@ -19,6 +19,7 @@ export interface SupabaseRestaurantRow {
   preparation_time_minutes?: number | null;
   is_open?: boolean | null;
   is_featured?: boolean | null;
+  is_familiar_brand?: boolean | null;
   is_active?: boolean | null;
   created_at?: string | null;
   owner_id?: string | null;
@@ -46,6 +47,7 @@ export function mapRowToRestaurant(row: SupabaseRestaurantRow): Restaurant {
     preparationTimeMinutes: Number(row.preparation_time_minutes) || 25,
     isOpen: row.is_open ?? true,
     isFeatured: row.is_featured ?? false,
+    isFamiliarBrand: row.is_familiar_brand ?? false,
     isActive: row.is_active ?? true,
     isApproved: true,
     createdAt: row.created_at || new Date().toISOString(),
@@ -155,6 +157,7 @@ export const restaurantsSupabaseApi = {
         preparation_time_minutes: payload.preparationTimeMinutes ?? 25,
         is_open: payload.isOpen ?? true,
         is_featured: payload.isFeatured ?? false,
+        is_familiar_brand: payload.isFamiliarBrand ?? false,
         is_active: payload.isActive ?? true,
       };
 
@@ -201,6 +204,8 @@ export const restaurantsSupabaseApi = {
       if (updates.preparationTimeMinutes !== undefined) updateData.preparation_time_minutes = updates.preparationTimeMinutes;
       if (updates.isOpen !== undefined) updateData.is_open = updates.isOpen;
       if (updates.isFeatured !== undefined) updateData.is_featured = updates.isFeatured;
+      if (updates.isFamiliarBrand !== undefined)
+        updateData.is_familiar_brand = updates.isFamiliarBrand;
       if (updates.isActive !== undefined) updateData.is_active = updates.isActive;
 
       const { data, error } = await supabase

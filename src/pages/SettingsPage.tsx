@@ -17,6 +17,7 @@ import {
   Smartphone,
   Database,
   CalendarClock,
+  LayoutGrid,
   type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
@@ -75,6 +76,10 @@ const FIELD_LABELS: Record<PlatformSettingField, string> = {
   ratingBlock: "حد إيقاف العروض بالتقييم (نجوم)",
   ratingMinCount: "أقل عدد تقييمات قبل التطبيق",
   ratingGraceCount: "فرصة بعد رفع الحظر (تقييمات)",
+  nearbyRadiusKm: "مسافة لبابك (كم)",
+  trendingMinOrders: "الحد الأدنى للطلبات",
+  trendingRatingMinCount: "حد المقيّمين",
+  trendingMinRating: "الحد الأدنى للتقييم (نجوم)",
 };
 
 interface FieldRule {
@@ -111,6 +116,10 @@ const FIELD_RULES: Record<PlatformSettingField, FieldRule> = {
   ratingBlock: { min: 1, max: 5, integer: false, step: 0.1 },
   ratingMinCount: { min: 1, max: 50, integer: true, step: 1 },
   ratingGraceCount: { min: 1, max: 100, integer: true, step: 1 },
+  nearbyRadiusKm: { min: 0.1, max: 50, integer: false, step: 0.1 },
+  trendingMinOrders: { min: 1, max: 10000, integer: true, step: 1 },
+  trendingRatingMinCount: { min: 1, max: 10000, integer: true, step: 1 },
+  trendingMinRating: { min: 1, max: 5, integer: false, step: 0.1 },
 };
 
 interface FieldHint {
@@ -121,6 +130,8 @@ interface FieldHint {
 
 interface FieldGroup {
   title?: string;
+  /** سطر ثابت يُعرض تحت الحقول */
+  note?: string;
   fields: FieldHint[];
 }
 
@@ -246,6 +257,15 @@ const TABS: TabConfig[] = [
         ],
       },
       {
+        title: "لبابك بـ30 دقيقة",
+        fields: [
+          {
+            field: "nearbyRadiusKm",
+            hint: "المسافة المستقيمة من عنوان الزبون. المطاعم ضمنها تظهر في قسم لبابك في تطبيق الزبون. لا يُطبَّق عليها معامل المسافة.",
+          },
+        ],
+      },
+      {
         title: "الزبائن",
         fields: [
           { field: "customerRefusalsBeforeBlock", hint: "يستطيع الأدمن فك المنع لاحقاً" },
@@ -266,6 +286,34 @@ const TABS: TabConfig[] = [
             field: "restaurantResponseTimeoutMinutes",
             hint: "من لحظة إنشاء الطلب",
             icon: Clock,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "home-sections",
+    label: "أقسام الشاشة الرئيسية",
+    title: "أقسام الشاشة الرئيسية",
+    description:
+      "شروط ظهور المطاعم في أقسام الشاشة الرئيسية لتطبيق الزبون. تُطبَّق فوراً دون تحديث التطبيق.",
+    icon: LayoutGrid,
+    groups: [
+      {
+        title: "شائع على سُمبس",
+        note: "المدة 30 يوماً ثابتة. الترتيب بعدد الطلبات المُسلَّمة، ويُعرض أعلى 10 مطاعم.",
+        fields: [
+          {
+            field: "trendingMinOrders",
+            hint: "عدد الطلبات المُسلَّمة للمطعم خلال آخر 30 يوماً ليدخل القسم",
+          },
+          {
+            field: "trendingRatingMinCount",
+            hint: "دون هذا العدد من المقيّمين لا يُنظر إلى تقييم المطعم",
+          },
+          {
+            field: "trendingMinRating",
+            hint: "المتوسط المطلوب عندما يبلغ المطعم حد المقيّمين",
           },
         ],
       },
@@ -562,8 +610,15 @@ export const SettingsPage: React.FC = () => {
         const isRls = failed.some(
           (f) => f.error?.code === "42501" || f.error?.message?.includes("row-level security")
         );
+        const isInvalidHome = failed.some(
+          (f) =>
+            f.error?.code === "23514" ||
+            f.error?.message?.includes("INVALID_HOME_SECTION_SETTING")
+        );
         toast.error(
-          isRls
+          isInvalidHome
+            ? "قيمة غير صالحة لإعداد أقسام الشاشة الرئيسية. راجع الحدود المسموحة."
+            : isRls
             ? "ليست لديك صلاحية لهذه العملية."
             : `فشل حفظ: ${failed.map((f) => FIELD_LABELS[f.field]).join("، ")}`
         );
@@ -729,6 +784,9 @@ export const SettingsPage: React.FC = () => {
                               />
                             ))}
                           </div>
+                          {group.note && (
+                            <p className="text-xs text-muted-foreground">{group.note}</p>
+                          )}
                         </div>
                       ))
                     )}

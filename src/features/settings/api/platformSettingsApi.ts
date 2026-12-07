@@ -24,6 +24,10 @@ export const PLATFORM_SETTING_KEYS = {
   ratingBlock: "rating_block",
   ratingMinCount: "rating_min_count",
   ratingGraceCount: "rating_grace_count",
+  nearbyRadiusKm: "nearby_radius_km",
+  trendingMinOrders: "trending_min_orders",
+  trendingRatingMinCount: "trending_rating_min_count",
+  trendingMinRating: "trending_min_rating",
 } as const;
 
 export type PlatformSettingField = keyof typeof PLATFORM_SETTING_KEYS;
@@ -59,6 +63,10 @@ export interface PlatformSettings {
   ratingBlock: number;
   ratingMinCount: number;
   ratingGraceCount: number;
+  nearbyRadiusKm: number;
+  trendingMinOrders: number;
+  trendingRatingMinCount: number;
+  trendingMinRating: number;
   updatedAt: string | null;
   updatedBy: string | null;
 }
@@ -87,6 +95,10 @@ const DEFAULTS: PlatformSettings = {
   ratingBlock: 0,
   ratingMinCount: 0,
   ratingGraceCount: 0,
+  nearbyRadiusKm: 0,
+  trendingMinOrders: 0,
+  trendingRatingMinCount: 0,
+  trendingMinRating: 0,
   updatedAt: null,
   updatedBy: null,
 };

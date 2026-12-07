@@ -48,6 +48,7 @@ export const restaurantFormSchema = z.object({
   isOpen: z.boolean(),
   isActive: z.boolean(),
   isFeatured: z.boolean(),
+  isFamiliarBrand: z.boolean(),
 });
 
 export type RestaurantFormData = z.infer<typeof restaurantFormSchema>;

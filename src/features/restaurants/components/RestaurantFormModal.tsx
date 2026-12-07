@@ -139,6 +139,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
       isOpen: true,
       isActive: true,
       isFeatured: false,
+      isFamiliarBrand: false,
     },
   });
 
@@ -146,6 +147,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
   const watchIsOpen = watch("isOpen");
   const watchIsActive = watch("isActive");
   const watchIsFeatured = watch("isFeatured");
+  const watchIsFamiliarBrand = watch("isFamiliarBrand");
   const watchLatitude = watch("latitude") || DEIR_ALZOR_DEFAULT.latitude;
   const watchLongitude = watch("longitude") || DEIR_ALZOR_DEFAULT.longitude;
   const watchAddress = watch("address");
@@ -214,6 +216,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
         isOpen: restaurantToEdit.isOpen,
         isActive: restaurantToEdit.isActive,
         isFeatured: restaurantToEdit.isFeatured,
+        isFamiliarBrand: restaurantToEdit.isFamiliarBrand,
       });
       setImagePreview(restaurantToEdit.logoUrl || "");
       setCreatedVendorInfo(null);
@@ -245,6 +248,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
         isOpen: true,
         isActive: true,
         isFeatured: false,
+        isFamiliarBrand: false,
       });
       setImagePreview("");
     }
@@ -383,6 +387,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
         };
         if (canEditRestaurant) {
           payloadUpdates.isFeatured = data.isFeatured;
+          payloadUpdates.isFamiliarBrand = data.isFamiliarBrand;
         }
 
         const { data: updatedSupabase, error: updateError } =
@@ -394,9 +399,12 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
             toast.error(areaMsg);
             return;
           }
+          if (String(updateError?.message || "").includes("PRIVILEGED_COLUMNS_LOCKED")) {
+            toast.error("ليست لديك صلاحية تعديل هذه الصفة");
+            return;
+          }
           const isDenied =
             updateError?.code === "42501" ||
-            String(updateError?.message || "").includes("PRIVILEGED_COLUMNS_LOCKED") ||
             String(updateError?.message || "").includes("row-level security");
           toast.error(
             isDenied
@@ -434,6 +442,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
           isOpen: data.isOpen,
           isActive: data.isActive,
           isFeatured: data.isFeatured,
+          isFamiliarBrand: data.isFamiliarBrand,
           ownerId: createdVendorUserId,
           ownerName: vendorFullName || "التاجر المعتمد",
         };
@@ -918,7 +927,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                 </div>
 
                 {/* Status Toggles */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 w-full min-w-0">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 w-full min-w-0">
                   <div className="flex items-center justify-between p-2.5 rounded-lg border bg-background min-w-0">
                     <div>
                       <p className="text-xs font-semibold">استقبال الطلبات</p>
@@ -949,6 +958,17 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                     <Switch
                       checked={watchIsFeatured}
                       onCheckedChange={(val) => setValue("isFeatured", val)}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between p-2.5 rounded-lg border bg-background min-w-0">
+                    <div>
+                      <p className="text-xs font-semibold">علامة مألوفة</p>
+                      <p className="text-xs text-muted-foreground">تظهر في قسم علامات مألوفة</p>
+                    </div>
+                    <Switch
+                      checked={watchIsFamiliarBrand}
+                      onCheckedChange={(val) => setValue("isFamiliarBrand", val)}
                     />
                   </div>
                 </div>

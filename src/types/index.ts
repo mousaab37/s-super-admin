@@ -127,6 +127,7 @@ export interface Restaurant {
   preparationTimeMinutes: number;
   isOpen: boolean;
   isFeatured: boolean;
+  isFamiliarBrand: boolean;
   isActive: boolean;
   isApproved: boolean;
   createdAt: string;

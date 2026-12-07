@@ -78,6 +78,7 @@ export const RestaurantsPage: React.FC = () => {
   const [areaFilter, setAreaFilter] = useState<string>("all");
   const zonesQ = useZones();
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [homeFilter, setHomeFilter] = useState<"all" | "featured" | "familiar">("all");
 
   // Modals state
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
@@ -246,6 +247,8 @@ export const RestaurantsPage: React.FC = () => {
     }
     if (statusFilter === "active" && !r.isActive) return false;
     if (statusFilter === "inactive" && r.isActive) return false;
+    if (homeFilter === "featured" && !r.isFeatured) return false;
+    if (homeFilter === "familiar" && !r.isFamiliarBrand) return false;
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
@@ -352,6 +355,17 @@ export const RestaurantsPage: React.FC = () => {
               { id: "inactive", label: "المعطلة", count: totalCount - activeCount },
             ]}
           />
+
+          {/* Featured / familiar brand filter */}
+          <FilterBar
+            value={homeFilter}
+            onChange={(val) => setHomeFilter(val as "all" | "featured" | "familiar")}
+            options={[
+              { id: "all", label: "كل المطاعم" },
+              { id: "featured", label: "مميزة" },
+              { id: "familiar", label: "علامات مألوفة" },
+            ]}
+          />
         </div>
       </div>
 
@@ -400,12 +414,12 @@ export const RestaurantsPage: React.FC = () => {
             </div>
             <div className="space-y-1.5">
               <h3 className="font-bold text-base text-foreground">
-                {searchQuery || categoryFilter !== "all" || areaFilter !== "all" || statusFilter !== "all"
+                {searchQuery || categoryFilter !== "all" || areaFilter !== "all" || statusFilter !== "all" || homeFilter !== "all"
                   ? "لا توجد نتائج مطابقة لخيارات البحث أو التصفية"
                   : "لا توجد مطاعم بعد"}
               </h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                {searchQuery || categoryFilter !== "all" || areaFilter !== "all" || statusFilter !== "all"
+                {searchQuery || categoryFilter !== "all" || areaFilter !== "all" || statusFilter !== "all" || homeFilter !== "all"
                   ? "جرّب تغيير كلمات البحث أو إعادة ضبط فلاتر الحالة والتصنيفات."
                   : "يمكنك الآن إنشاء وإدارة مطاعمك الحقيقية الأولى."}
               </p>
@@ -459,6 +473,11 @@ export const RestaurantsPage: React.FC = () => {
                         {rst.isFeatured && (
                           <span className="text-xs px-1.5 py-0.2 rounded bg-warning/15 text-warning font-semibold shrink-0">
                             مميز
+                          </span>
+                        )}
+                        {rst.isFamiliarBrand && (
+                          <span className="text-xs px-1.5 py-0.2 rounded bg-info/15 text-info font-semibold shrink-0">
+                            علامة مألوفة
                           </span>
                         )}
                       </div>
