@@ -78,6 +78,22 @@ const NAV_ITEMS: NavItemConfig[] = [
     path: "/orders",
     iconName: "ShoppingBag",
   },
+  // 8. Support Team & Staff (Unique Standalone)
+  {
+    id: "users",
+    permission: "staff.manage",
+    titleKey: "nav.users",
+    path: "/users",
+    iconName: "Headphones",
+  },
+  // 8. Customers / Clients (Unique Standalone)
+  {
+    id: "clients",
+    permission: "customers.view",
+    titleKey: "nav.customers",
+    path: "/clients",
+    iconName: "Users",
+  },
   // 3. Restaurants & Menus (Dropdown Group - includes manage, categories, commissions, coupons)
   {
     id: "restaurants-group",
@@ -193,146 +209,6 @@ const NAV_ITEMS: NavItemConfig[] = [
       },
     ],
   },
-  // 6. Logs Group (سجل الإدارة، قصة الطلب، سجل الكباتن، سجل المطاعم)
-  {
-    id: "logs-group",
-    titleKey: "nav.logsGroup",
-    iconName: "ScrollText",
-    children: [
-      {
-        id: "audit-log",
-        permission: "audit.view",
-        titleKey: "nav.auditLogs",
-        path: "/audit-log",
-        iconName: "ShieldCheck",
-      },
-      {
-        id: "order-timeline",
-        permission: "audit.view",
-        titleKey: "nav.orderTimeline",
-        path: "/logs/order",
-        iconName: "Workflow",
-      },
-      {
-        id: "driver-log",
-        permission: "audit.view",
-        titleKey: "nav.driverLog",
-        path: "/logs/drivers",
-        iconName: "Bike",
-      },
-      {
-        id: "restaurant-log",
-        permission: "audit.view",
-        titleKey: "nav.restaurantLog",
-        path: "/logs/restaurants",
-        iconName: "Store",
-      },
-    ],
-  },
-  // 7. Push Notifications (Standalone Tab)
-  {
-    id: "notifications",
-    permission: "notifications.view",
-    titleKey: "nav.notifications",
-    path: "/notifications",
-    iconName: "Bell",
-  },
-  // 8. Customers / Clients (Unique Standalone)
-  {
-    id: "clients",
-    permission: "customers.view",
-    titleKey: "nav.customers",
-    path: "/clients",
-    iconName: "Users",
-  },
-  // 9. Ratings Management (Unique Standalone - 5 stars only)
-  {
-    id: "ratings",
-    permission: "ratings.view",
-    titleKey: "nav.ratings",
-    path: "/ratings",
-    iconName: "Star",
-  },
-  {
-    id: "support",
-    permission: "complaints.view",
-    titleKey: "nav.support",
-    path: "/support",
-    iconName: "LifeBuoy",
-  },
-  // 10. Client App Content Group (privacy / terms / about documents)
-  {
-    id: "client-app-group",
-    titleKey: "nav.clientAppGroup",
-    iconName: "Smartphone",
-    children: [
-      {
-        id: "client-policy",
-        permission: "settings.view",
-        titleKey: "nav.clientPolicy",
-        path: "/app-content/privacy",
-        iconName: "FileText",
-      },
-      {
-        id: "client-terms",
-        permission: "settings.view",
-        titleKey: "nav.clientTerms",
-        path: "/app-content/terms",
-        iconName: "FileText",
-      },
-      {
-        id: "client-about",
-        permission: "settings.view",
-        titleKey: "nav.clientAbout",
-        path: "/app-content/about",
-        iconName: "FileText",
-      },
-    ],
-  },
-  // 8. Support Team & Staff (Unique Standalone)
-  {
-    id: "users",
-    permission: "staff.manage",
-    titleKey: "nav.users",
-    path: "/users",
-    iconName: "Headphones",
-  },
-  // Reports Group
-  {
-    id: "reports-group",
-    titleKey: "nav.reportsGroup",
-    iconName: "BarChart3",
-    children: [
-      {
-        id: "report-customers",
-        permission: "customers.view",
-        titleKey: "nav.reportCustomers",
-        path: "/reports/customers",
-        iconName: "Users",
-      },
-      {
-        id: "report-drivers",
-        permission: "drivers.view",
-        titleKey: "nav.reportDrivers",
-        path: "/reports/drivers",
-        iconName: "Bike",
-      },
-      {
-        id: "report-restaurants",
-        permission: "restaurants.view",
-        titleKey: "nav.reportRestaurants",
-        path: "/reports/restaurants",
-        iconName: "Store",
-      },
-      {
-        id: "report-finance",
-        permission: "finance.view",
-        titleKey: "nav.reportFinance",
-        path: "/reports/finance",
-        iconName: "TrendingUp",
-      },
-    ],
-  },
   // 9. Finances & Settlements Group (مفصل إلى 3 أزرار مخصصة)
   {
     id: "finance-group",
@@ -375,6 +251,130 @@ const NAV_ITEMS: NavItemConfig[] = [
         iconName: "AlertTriangle",
       },
     ],
+  },
+  // 10. Client App Content Group (privacy / terms / about documents)
+  {
+    id: "client-app-group",
+    titleKey: "nav.clientAppGroup",
+    iconName: "Smartphone",
+    children: [
+      {
+        id: "client-policy",
+        permission: "settings.view",
+        titleKey: "nav.clientPolicy",
+        path: "/app-content/privacy",
+        iconName: "FileText",
+      },
+      {
+        id: "client-terms",
+        permission: "settings.view",
+        titleKey: "nav.clientTerms",
+        path: "/app-content/terms",
+        iconName: "FileText",
+      },
+      {
+        id: "client-about",
+        permission: "settings.view",
+        titleKey: "nav.clientAbout",
+        path: "/app-content/about",
+        iconName: "FileText",
+      },
+    ],
+  },
+  // 6. Logs Group (سجل الإدارة، قصة الطلب، سجل الكباتن، سجل المطاعم)
+  {
+    id: "logs-group",
+    titleKey: "nav.logsGroup",
+    iconName: "ScrollText",
+    children: [
+      {
+        id: "audit-log",
+        permission: "audit.view",
+        titleKey: "nav.auditLogs",
+        path: "/audit-log",
+        iconName: "ShieldCheck",
+      },
+      {
+        id: "order-timeline",
+        permission: "audit.view",
+        titleKey: "nav.orderTimeline",
+        path: "/logs/order",
+        iconName: "Workflow",
+      },
+      {
+        id: "driver-log",
+        permission: "audit.view",
+        titleKey: "nav.driverLog",
+        path: "/logs/drivers",
+        iconName: "Bike",
+      },
+      {
+        id: "restaurant-log",
+        permission: "audit.view",
+        titleKey: "nav.restaurantLog",
+        path: "/logs/restaurants",
+        iconName: "Store",
+      },
+    ],
+  },
+  // Reports Group
+  {
+    id: "reports-group",
+    titleKey: "nav.reportsGroup",
+    iconName: "BarChart3",
+    children: [
+      {
+        id: "report-customers",
+        permission: "customers.view",
+        titleKey: "nav.reportCustomers",
+        path: "/reports/customers",
+        iconName: "Users",
+      },
+      {
+        id: "report-drivers",
+        permission: "drivers.view",
+        titleKey: "nav.reportDrivers",
+        path: "/reports/drivers",
+        iconName: "Bike",
+      },
+      {
+        id: "report-restaurants",
+        permission: "restaurants.view",
+        titleKey: "nav.reportRestaurants",
+        path: "/reports/restaurants",
+        iconName: "Store",
+      },
+      {
+        id: "report-finance",
+        permission: "finance.view",
+        titleKey: "nav.reportFinance",
+        path: "/reports/finance",
+        iconName: "TrendingUp",
+      },
+    ],
+  },
+  // 7. Push Notifications (Standalone Tab)
+  {
+    id: "notifications",
+    permission: "notifications.view",
+    titleKey: "nav.notifications",
+    path: "/notifications",
+    iconName: "Bell",
+  },
+  // 9. Ratings Management (Unique Standalone - 5 stars only)
+  {
+    id: "ratings",
+    permission: "ratings.view",
+    titleKey: "nav.ratings",
+    path: "/ratings",
+    iconName: "Star",
+  },
+  {
+    id: "support",
+    permission: "complaints.view",
+    titleKey: "nav.support",
+    path: "/support",
+    iconName: "LifeBuoy",
   },
   // 11. System Settings (Unique Standalone)
   {
@@ -469,17 +469,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
   };
 
   // State for expanded accordion dropdowns
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
-    const initial: Record<string, boolean> = {
-      "restaurants-group": true,
-      "delivery-group": true,
-      "offers-group": true,
-      "client-app-group": true,
-      "finance-group": true,
-      "reports-group": true,
-    };
-    return initial;
-  });
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
   // Keep active group opened automatically upon route change
   useEffect(() => {
