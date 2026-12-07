@@ -1,6 +1,6 @@
 import { MapContainer, Polygon as LPolygon, TileLayer, Tooltip } from "react-leaflet";
 import type { Zone } from "../types";
-import { zoneColor } from "../zoneColors";
+import { INACTIVE_COLOR, zoneColor } from "../zoneColors";
 import { DEFAULT_CENTER, FitBounds, InvalidateOnResize } from "./mapHelpers";
 
 interface Props {
@@ -23,9 +23,10 @@ export function ZonesOverviewMap({ zones, selectedId, onSelect }: Props) {
       <InvalidateOnResize />
       <FitBounds parts={fitParts} fitKey={fitKey} />
       {zones.map((z, i) => {
-        const color = zoneColor(i, z.isActive);
         const isSel = z.id === selectedId;
-        return z.parts.map((part, pi) => (
+        return z.parts.map((part, pi) => {
+          const color = z.isActive ? z.partMeta[pi]?.color ?? zoneColor(i, true) : INACTIVE_COLOR;
+          return (
           <LPolygon
             key={`${z.id}-${pi}`}
             positions={part}
@@ -38,9 +39,14 @@ export function ZonesOverviewMap({ zones, selectedId, onSelect }: Props) {
             }}
             eventHandlers={{ click: () => onSelect(z.id) }}
           >
-            <Tooltip sticky>{z.name}{z.isActive ? "" : " (معطّلة)"}</Tooltip>
+            <Tooltip sticky>
+              {z.name}
+              {z.partMeta[pi]?.name ? ` – ${z.partMeta[pi].name}` : ""}
+              {z.isActive ? "" : " (معطّلة)"}
+            </Tooltip>
           </LPolygon>
-        ));
+          );
+        });
       })}
     </MapContainer>
   );

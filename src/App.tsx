@@ -35,9 +35,8 @@ const DriverLogPage = lazy(() => import("./pages/DriverLogPage").then((m) => ({ 
 const RestaurantLogPage = lazy(() => import("./pages/RestaurantLogPage").then((m) => ({ default: m.RestaurantLogPage })));
 const AuditLogsPage = lazy(() => import("./pages/AuditLogsPage").then((m) => ({ default: m.AuditLogsPage })));
 const RatingsPage = lazy(() => import("./pages/RatingsPage").then((m) => ({ default: m.RatingsPage })));
-const ClientFaqPage = lazy(() => import("./pages/ClientFaqPage").then((m) => ({ default: m.ClientFaqPage })));
 const ZonesPage = lazy(() => import("./pages/ZonesPage").then((m) => ({ default: m.ZonesPage })));
-const ClientPolicyPage = lazy(() => import("./pages/ClientPolicyPage").then((m) => ({ default: m.ClientPolicyPage })));
+const AppDocumentPage = lazy(() => import("./pages/AppDocumentPage").then((m) => ({ default: m.AppDocumentPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const SupportTicketsPage = lazy(() => import("./pages/SupportTicketsPage").then((m) => ({ default: m.SupportTicketsPage })));
 const CustomersReportPage = lazy(() => import("./pages/reports/CustomersReportPage").then((m) => ({ default: m.CustomersReportPage })));
@@ -130,12 +129,14 @@ export default function App() {
           <Route path="audit" element={<RoleGuard permission="audit.view"><AuditLogsPage /></RoleGuard>} />
           <Route path="settings" element={<RoleGuard permission="settings.view"><SettingsPage /></RoleGuard>} />
           <Route path="zones" element={<RoleGuard permission="settings.view"><ZonesPage /></RoleGuard>} />
-          <Route path="app-content/faq" element={<RoleGuard permission="settings.view"><ClientFaqPage /></RoleGuard>} />
-          <Route path="client-app/faq" element={<Navigate to="/app-content/faq" replace />} />
-          <Route path="faq" element={<Navigate to="/app-content/faq" replace />} />
-          <Route path="app-content/policies" element={<RoleGuard permission="settings.view"><ClientPolicyPage /></RoleGuard>} />
-          <Route path="client-app/policy" element={<Navigate to="/app-content/policies" replace />} />
-          <Route path="policy" element={<Navigate to="/app-content/policies" replace />} />
+          <Route path="app-content/privacy" element={<RoleGuard permission="settings.view"><AppDocumentPage kind="privacy" /></RoleGuard>} />
+          <Route path="app-content/terms" element={<RoleGuard permission="settings.view"><AppDocumentPage kind="terms" /></RoleGuard>} />
+          <Route path="app-content/about" element={<RoleGuard permission="settings.view"><AppDocumentPage kind="about" /></RoleGuard>} />
+          <Route path="app-content/policies" element={<Navigate to="/app-content/privacy" replace />} />
+          <Route path="client-app/faq" element={<Navigate to="/app-content/policies" replace />} />
+          <Route path="faq" element={<Navigate to="/app-content/policies" replace />} />
+          <Route path="client-app/policy" element={<Navigate to="/app-content/privacy" replace />} />
+          <Route path="policy" element={<Navigate to="/app-content/privacy" replace />} />
           <Route path="system-guardrails" element={<Navigate to="/settings?tab=promo" replace />} />
           <Route path="promo-settings" element={<Navigate to="/settings?tab=promo" replace />} />
           <Route path="reports/customers" element={<RoleGuard permission="customers.view"><CustomersReportPage /></RoleGuard>} />

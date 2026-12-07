@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   MapContainer,
   Marker,
@@ -6,17 +6,36 @@ import {
   Polyline,
   Popup,
   TileLayer,
+  Tooltip,
   useMapEvents,
 } from "react-leaflet";
 import L from "leaflet";
-import { Check, Pencil, Plus, Trash2, Undo2, X } from "lucide-react";
+import { Check, Plus, Trash2, Undo2, X } from "lucide-react";
+import { Input } from "../../../components/ui/input";
 import { Button } from "../../../components/ui/button";
 import { ConfirmDialog } from "../../../components/shared/ConfirmDialog";
 import { cn } from "../../../lib/utils";
-import { MAX_PARTS, MAX_POINTS_PER_PART, MIN_POINTS, type LatLng, type Polygon, type Zone } from "../types";
+import {
+  MAX_PARTS,
+  MAX_PART_NAME,
+  MAX_POINTS_PER_PART,
+  MIN_POINTS,
+  type LatLng,
+  type PartMeta,
+  type Polygon,
+  type Zone,
+} from "../types";
+import { ZONE_COLORS, defaultPartMeta, nextPartColor } from "../zoneColors";
 import { DEFAULT_CENTER, FitBounds, InvalidateOnResize } from "./mapHelpers";
 
 const EDIT_COLOR = "#ff5a1f";
+
+const startIcon = L.divIcon({
+  className: "",
+  html: '<div style="width:20px;height:20px;border-radius:9999px;background:#fff;border:4px solid #ff5a1f;box-shadow:0 0 0 3px rgba(255,90,31,.3),0 1px 4px rgba(0,0,0,.4);cursor:pointer"></div>',
+  iconSize: [20, 20],
+  iconAnchor: [10, 10],
+});
 
 const vertexIcon = L.divIcon({
   className: "",
@@ -48,26 +67,51 @@ function ClickCatcher({ onClick }: { onClick: (p: LatLng) => void }) {
 
 interface Props {
   parts: Polygon[];
-  onChange: (parts: Polygon[]) => void;
+  partMeta: PartMeta[];
+  onChange: (parts: Polygon[], partMeta: PartMeta[]) => void;
   /** Other zones shown faintly for reference. */
   otherZones: Zone[];
   fitKey: string;
 }
 
-export function PolygonEditor({ parts, onChange, otherZones, fitKey }: Props) {
+export function PolygonEditor({ parts, partMeta, onChange, otherZones, fitKey }: Props) {
   const [selected, setSelected] = useState<number | null>(parts.length > 0 ? 0 : null);
   const [drawing, setDrawing] = useState<LatLng[] | null>(null);
   const [deleteIdx, setDeleteIdx] = useState<number | null>(null);
 
+  const [focusIdx, setFocusIdx] = useState<number | null>(null);
+  const nameRefs = useRef<Record<number, HTMLInputElement | null>>({});
+
   const sel = selected !== null && selected < parts.length ? selected : null;
+  const metaOf = (i: number): PartMeta => partMeta[i] ?? defaultPartMeta(i);
+  const fullMeta = () => parts.map((_, i) => metaOf(i));
+
+  useEffect(() => {
+    if (focusIdx === null) return;
+    const el = nameRefs.current[focusIdx];
+    if (el) {
+      el.focus();
+      el.select();
+      setFocusIdx(null);
+    }
+  }, [focusIdx, parts.length]);
 
   const finishDrawing = useCallback(() => {
     if (!drawing) return;
     if (drawing.length < MIN_POINTS) return;
-    onChange([...parts, drawing]);
-    setSelected(parts.length);
+    const idx = parts.length;
+    const newMeta: PartMeta = {
+      name: `جزء ${idx + 1}`,
+      color: nextPartColor(fullMeta().map((m) => m.color)),
+    };
+    onChange(
+      [...parts, drawing],
+      [...fullMeta(), newMeta],
+    );
+    setSelected(idx);
+    setFocusIdx(idx);
     setDrawing(null);
-  }, [drawing, onChange, parts]);
+  }, [drawing, onChange, parts, partMeta]);
 
   const cancelDrawing = useCallback(() => setDrawing(null), []);
 
@@ -92,7 +136,11 @@ export function PolygonEditor({ parts, onChange, otherZones, fitKey }: Props) {
   };
 
   const updatePart = (idx: number, next: Polygon) => {
-    onChange(parts.map((p, i) => (i === idx ? next : p)));
+    onChange(parts.map((p, i) => (i === idx ? next : p)), fullMeta());
+  };
+
+  const updateMeta = (idx: number, patch: Partial<PartMeta>) => {
+    onChange(parts, fullMeta().map((m, i) => (i === idx ? { ...m, ...patch } : m)));
   };
 
   const movePoint = (partIdx: number, ptIdx: number, pos: LatLng) => {
@@ -113,7 +161,10 @@ export function PolygonEditor({ parts, onChange, otherZones, fitKey }: Props) {
   };
 
   const removePart = (idx: number) => {
-    onChange(parts.filter((_, i) => i !== idx));
+    onChange(
+      parts.filter((_, i) => i !== idx),
+      fullMeta().filter((_, i) => i !== idx),
+    );
     setSelected(null);
   };
 
@@ -139,7 +190,7 @@ export function PolygonEditor({ parts, onChange, otherZones, fitKey }: Props) {
           <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 space-y-2">
             <p className="text-sm font-semibold text-foreground">رسم جزء جديد ({drawing.length} نقطة)</p>
             <p className="text-xs text-muted-foreground">
-              انقر على الخريطة لإضافة نقطة. Enter للإنهاء، Esc للإلغاء. يلزم {MIN_POINTS} نقاط على الأقل.
+              انقر على الخريطة لإضافة نقطة. لإغلاق الجزء اضغط على النقطة الأولى (الكبيرة) أو Enter. Esc للإلغاء. يلزم {MIN_POINTS} نقاط على الأقل.
             </p>
             <div className="flex flex-wrap gap-2">
               <Button type="button" size="sm" variant="outline" onClick={undoPoint} disabled={drawing.length === 0}>
@@ -169,43 +220,83 @@ export function PolygonEditor({ parts, onChange, otherZones, fitKey }: Props) {
           {parts.length === 0 && (
             <p className="p-3 text-sm text-muted-foreground">لم تُرسم حدودها بعد. ابدأ برسم جزء جديد.</p>
           )}
-          {parts.map((p, i) => (
-            <div
-              key={i}
-              className={cn(
-                "flex items-center justify-between gap-2 p-2.5 text-sm",
-                sel === i && "bg-primary/5"
-              )}
-            >
-              <span className="font-medium text-foreground">
-                جزء {i + 1} <span className="text-muted-foreground font-normal">({p.length} نقطة)</span>
-              </span>
-              <div className="flex items-center gap-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={sel === i ? "default" : "outline"}
-                  className="h-7 px-2"
-                  disabled={drawing !== null}
-                  onClick={() => setSelected(i)}
-                >
-                  <Pencil className="w-3.5 h-3.5" /> {sel === i ? "قيد التعديل" : "تعديل"}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 px-2 text-destructive"
-                  disabled={drawing !== null}
-                  onClick={() => setDeleteIdx(i)}
-                  aria-label="حذف الجزء"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </Button>
+          {parts.map((p, i) => {
+            const m = metaOf(i);
+            return (
+              <div
+                key={i}
+                onClick={() => !drawing && setSelected(i)}
+                className={cn(
+                  "p-2.5 text-sm space-y-2",
+                  !drawing && "cursor-pointer",
+                  sel === i && "bg-primary/5"
+                )}
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    className="w-3.5 h-3.5 rounded-full shrink-0 border border-black/10"
+                    style={{ background: m.color }}
+                  />
+                  <Input
+                    ref={(el) => {
+                      nameRefs.current[i] = el;
+                    }}
+                    value={m.name}
+                    maxLength={MAX_PART_NAME}
+                    disabled={drawing !== null}
+                    onClick={(e) => e.stopPropagation()}
+                    onFocus={() => setSelected(i)}
+                    onChange={(e) => updateMeta(i, { name: e.target.value })}
+                    className="h-8 text-sm"
+                    aria-label="اسم الجزء"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 px-2 text-destructive"
+                    disabled={drawing !== null}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDeleteIdx(i);
+                    }}
+                    aria-label="حذف الجزء"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+                <div className="flex items-center gap-1 flex-wrap" onClick={(e) => e.stopPropagation()}>
+                  {ZONE_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      disabled={drawing !== null}
+                      onClick={() => updateMeta(i, { color: c })}
+                      className={cn(
+                        "w-5 h-5 rounded-full border-2",
+                        m.color.toLowerCase() === c ? "border-foreground" : "border-transparent"
+                      )}
+                      style={{ background: c }}
+                      aria-label={`لون ${c}`}
+                    />
+                  ))}
+                  <input
+                    type="color"
+                    value={m.color}
+                    disabled={drawing !== null}
+                    onChange={(e) => updateMeta(i, { color: e.target.value.toLowerCase() })}
+                    className="w-6 h-6 p-0 border-0 bg-transparent cursor-pointer"
+                    aria-label="لون حر"
+                  />
+                  <span className="text-xs text-muted-foreground ms-auto">{p.length} نقطة</span>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
+        {parts.length > 0 && (
+          <p className="text-xs text-muted-foreground">أسماء الأجزاء للإدارة فقط ولا تظهر في التطبيقات.</p>
+        )}
         {sel !== null && !drawing && (
           <p className="text-xs text-muted-foreground">
             اسحب النقاط لتحريكها. الدوائر الباهتة على الأضلاع تضيف نقطة جديدة. نقرة يمنى (أو ضغطة مطوّلة) على نقطة لحذفها.
@@ -252,22 +343,48 @@ export function PolygonEditor({ parts, onChange, otherZones, fitKey }: Props) {
               positions={p}
               interactive={!drawing}
               pathOptions={{
-                color: EDIT_COLOR,
-                weight: sel === i ? 3 : 2,
-                fillColor: EDIT_COLOR,
-                fillOpacity: sel === i ? 0.25 : 0.12,
+                color: metaOf(i).color,
+                weight: sel === i ? 4 : 2,
+                fillColor: metaOf(i).color,
+                fillOpacity: sel === i ? 0.3 : 0.15,
               }}
               eventHandlers={{ click: () => !drawing && setSelected(i) }}
-            />
+            >
+              <Tooltip sticky>{metaOf(i).name}</Tooltip>
+            </LPolygon>
           ))}
 
           {/* Draw mode preview */}
           {drawing && drawing.length > 1 && (
-            <Polyline positions={drawing} pathOptions={{ color: EDIT_COLOR, weight: 3, dashArray: "6 6" }} interactive={false} />
+            <Polyline positions={drawing} pathOptions={{ color: EDIT_COLOR, weight: 3 }} interactive={false} />
           )}
-          {drawing?.map((p, i) => (
-            <Marker key={`d-${i}`} position={p} icon={drawIcon} interactive={false} />
-          ))}
+          {drawing && drawing.length > 2 && (
+            <Polyline
+              positions={[drawing[drawing.length - 1], drawing[0]]}
+              pathOptions={{ color: EDIT_COLOR, weight: 2, dashArray: "6 6" }}
+              interactive={false}
+            />
+          )}
+          {drawing?.map((p, i) =>
+            i === 0 ? (
+              <Marker
+                key="d-start"
+                position={p}
+                icon={startIcon}
+                zIndexOffset={1000}
+                interactive
+                bubblingMouseEvents={false}
+                eventHandlers={{
+                  click: (e) => {
+                    L.DomEvent.stopPropagation(e.originalEvent);
+                    if (drawing.length >= MIN_POINTS) finishDrawing();
+                  },
+                }}
+              />
+            ) : (
+              <Marker key={`d-${i}`} position={p} icon={drawIcon} interactive={false} />
+            )
+          )}
 
           {/* Edit handles */}
           {!drawing && sel !== null && (
@@ -334,7 +451,7 @@ export function PolygonEditor({ parts, onChange, otherZones, fitKey }: Props) {
         open={deleteIdx !== null}
         onOpenChange={(o) => !o && setDeleteIdx(null)}
         title="حذف الجزء"
-        description={deleteIdx !== null ? `حذف جزء ${deleteIdx + 1} من المنطقة؟ لن يُحفظ هذا إلا بعد الضغط على «حفظ المنطقة».` : ""}
+        description={deleteIdx !== null ? `حذف «${metaOf(deleteIdx).name}» من المنطقة؟ لن يُحفظ هذا إلا بعد الضغط على «حفظ المنطقة».` : ""}
         confirmLabel="حذف الجزء"
         onConfirm={() => {
           if (deleteIdx !== null) removePart(deleteIdx);

@@ -19,7 +19,7 @@ import { ZonesOverviewMap } from "../features/zones/components/ZonesOverviewMap"
 import { PolygonEditor } from "../features/zones/components/PolygonEditor";
 import { useUnsavedChangesGuard } from "../features/zones/hooks/useUnsavedChangesGuard";
 import { zoneColor } from "../features/zones/zoneColors";
-import type { Polygon, Zone } from "../features/zones/types";
+import type { PartMeta, Polygon, Zone } from "../features/zones/types";
 import { getServiceAreasEnforced, setServiceAreasEnforced } from "../features/settings/api/platformSettingsApi";
 import { restaurantsSupabaseApi } from "../features/restaurants/api/restaurantsSupabaseApi";
 
@@ -28,6 +28,7 @@ type Draft = {
   name: string;
   isActive: boolean;
   parts: Polygon[];
+  partMeta: PartMeta[];
   session: number;
 };
 
@@ -75,7 +76,7 @@ export function ZonesPage() {
 
   const startEdit = (z: Zone) => {
     setSelectedId(z.id);
-    setDraft({ zoneId: z.id, name: z.name, isActive: z.isActive, parts: z.parts, session: Date.now() });
+    setDraft({ zoneId: z.id, name: z.name, isActive: z.isActive, parts: z.parts, partMeta: z.partMeta, session: Date.now() });
     setDirty(false);
   };
 
@@ -98,7 +99,7 @@ export function ZonesPage() {
     setNewOpen(false);
     setNewName("");
     setSelectedId(null);
-    setDraft({ zoneId: null, name, isActive: true, parts: [], session: Date.now() });
+    setDraft({ zoneId: null, name, isActive: true, parts: [], partMeta: [], session: Date.now() });
     setDirty(true);
   };
 
@@ -110,12 +111,12 @@ export function ZonesPage() {
     }
     try {
       if (draft.zoneId === null) {
-        const z = await createM.mutateAsync({ name: draft.name, parts: draft.parts, isActive: draft.isActive });
+        const z = await createM.mutateAsync({ name: draft.name, parts: draft.parts, partMeta: draft.partMeta, isActive: draft.isActive });
         setSelectedId(z.id);
       } else {
         await updateM.mutateAsync({
           id: draft.zoneId,
-          patch: { name: draft.name, parts: draft.parts, isActive: draft.isActive },
+          patch: { name: draft.name, geometry: { parts: draft.parts, partMeta: draft.partMeta }, isActive: draft.isActive },
         });
       }
       toast.success("تم حفظ المنطقة");
@@ -248,7 +249,8 @@ export function ZonesPage() {
           <PolygonEditor
             key={draft.session}
             parts={draft.parts}
-            onChange={(parts) => patchDraft({ parts })}
+            partMeta={draft.partMeta}
+            onChange={(parts, partMeta) => patchDraft({ parts, partMeta })}
             otherZones={zones.filter((z) => z.id !== draft.zoneId)}
             fitKey={String(draft.session)}
           />

@@ -253,24 +253,31 @@ const NAV_ITEMS: NavItemConfig[] = [
     path: "/support",
     iconName: "LifeBuoy",
   },
-  // 10. Client App Content Group (FAQ & Policy pages)
+  // 10. Client App Content Group (privacy / terms / about documents)
   {
     id: "client-app-group",
     titleKey: "nav.clientAppGroup",
     iconName: "Smartphone",
     children: [
       {
-        id: "client-faq",
-        permission: "settings.view",
-        titleKey: "nav.clientFaq",
-        path: "/app-content/faq",
-        iconName: "HelpCircle",
-      },
-      {
         id: "client-policy",
         permission: "settings.view",
         titleKey: "nav.clientPolicy",
-        path: "/app-content/policies",
+        path: "/app-content/privacy",
+        iconName: "FileText",
+      },
+      {
+        id: "client-terms",
+        permission: "settings.view",
+        titleKey: "nav.clientTerms",
+        path: "/app-content/terms",
+        iconName: "FileText",
+      },
+      {
+        id: "client-about",
+        permission: "settings.view",
+        titleKey: "nav.clientAbout",
+        path: "/app-content/about",
         iconName: "FileText",
       },
     ],

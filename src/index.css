@@ -228,3 +228,12 @@ a.leaflet-popup-close-button:hover {
   color: var(--foreground) !important;
   background-color: var(--muted) !important;
 }
+
+/* Rich-text document editor (TipTap) */
+.md-editor-content h1 { font-size: 1.5rem; font-weight: 700; margin: 0.75rem 0 0.5rem; }
+.md-editor-content h2 { font-size: 1.25rem; font-weight: 700; margin: 0.75rem 0 0.5rem; }
+.md-editor-content h3 { font-size: 1.1rem; font-weight: 700; margin: 0.5rem 0 0.4rem; }
+.md-editor-content p { margin: 0.4rem 0; }
+.md-editor-content ul { list-style: disc; padding-inline-start: 1.5rem; margin: 0.4rem 0; }
+.md-editor-content ol { list-style: decimal; padding-inline-start: 1.5rem; margin: 0.4rem 0; }
+.md-editor-content a { color: var(--color-primary, #ff5a1f); text-decoration: underline; }
