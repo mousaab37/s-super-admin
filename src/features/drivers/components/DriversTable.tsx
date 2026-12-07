@@ -24,7 +24,7 @@ import { ResetPasswordModal } from "../../../components/shared/ResetPasswordModa
 import { DebtBlockedBadge } from "../../finance/components/DebtBlockedBadge";
 import { useBlockedDriverIds } from "../../finance/hooks/useBlockedDrivers";
 import { useAuthStore } from "../../../store/authStore";
-import { formatDate } from "../../../lib/utils";
+import { APP_LOCALE, formatDate } from "../../../lib/utils";
 import { hasPermission } from "../../../lib/roles";
 import {
   Select,
@@ -59,7 +59,7 @@ const LEVEL_TEXT: Record<DriverAcceptance["level"], string> = {
 };
 
 function rateText(rate: number | null): string {
-  return rate === null ? "—" : `${rate.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
+  return rate === null ? "—" : `${rate.toLocaleString(APP_LOCALE, { maximumFractionDigits: 1 })}%`;
 }
 
 const AcceptanceCell: React.FC<{ a: DriverAcceptance | null; minOffers: number }> = ({

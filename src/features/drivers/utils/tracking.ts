@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { STALE_LOCATION_MINUTES, type DriverPosition } from "../api/driversApi";
+import { APP_LOCALE } from "../../../lib/utils";
 
 export type TrackingKind = "busy" | "available" | "stale" | "offline";
 
@@ -41,7 +42,7 @@ export function useNow(intervalMs = 5_000): number {
 }
 
 export function damascusTime(ms: number): string {
-  return new Intl.DateTimeFormat("ar-SY", {
+  return new Intl.DateTimeFormat(APP_LOCALE, {
     timeZone: "Asia/Damascus",
     hour: "2-digit",
     minute: "2-digit",

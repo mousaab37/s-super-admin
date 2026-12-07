@@ -128,6 +128,13 @@ const NAV_ITEMS: NavItemConfig[] = [
         iconName: "Navigation",
       },
       {
+        id: "vehicle-types",
+        permission: "settings.view",
+        titleKey: "nav.vehicleTypes",
+        path: "/vehicle-types",
+        iconName: "Truck",
+      },
+      {
         id: "delivery-zones",
         permission: "settings.view",
         titleKey: "nav.deliveryZones",

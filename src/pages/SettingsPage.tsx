@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import {
   Settings,
   Percent,
@@ -17,7 +17,6 @@ import {
   Smartphone,
   Database,
   CalendarClock,
-  Truck,
   type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
@@ -47,7 +46,6 @@ import {
 } from "../features/settings/api/platformSettingsApi";
 import { ContactSettingsTab } from "../features/settings/components/ContactSettingsTab";
 import { AppVersionsTab } from "../features/settings/components/AppVersionsTab";
-import { VehicleTypesTab } from "../features/vehicles/components/VehicleTypesTab";
 import { OrderingSettingsTab } from "../features/ordering/components/OrderingSettingsTab";
 
 type FormState = Record<PlatformSettingField, string>;
@@ -321,7 +319,6 @@ const CUSTOM_TABS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: "contact", label: "التواصل والروابط", icon: Contact },
   { id: "versions", label: "إصدارات التطبيقات", icon: Smartphone },
   { id: "ordering", label: "ساعات العمل وإيقاف الطلبات", icon: CalendarClock },
-  { id: "vehicles", label: "أنواع المركبات", icon: Truck },
 ];
 
 /** تبويب يظهر في آخر الشريط، بعد التبويبات المستقلة */
@@ -586,6 +583,8 @@ export const SettingsPage: React.FC = () => {
     ? tabFields(confirmTab).filter((f) => f in getTabChanges(confirmTab))
     : [];
 
+  if (tabParam === "vehicles") return <Navigate to="/vehicle-types" replace />;
+
   return (
     <div className="space-y-6">
       {/* Top Header */}
@@ -771,9 +770,6 @@ export const SettingsPage: React.FC = () => {
             userId={currentAdmin?.id ?? null}
             onDirtyChange={setOrderingDirty}
           />
-        </TabsContent>
-        <TabsContent value="vehicles">
-          <VehicleTypesTab canEdit={canEdit} />
         </TabsContent>
       </Tabs>
 

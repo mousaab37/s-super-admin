@@ -112,12 +112,37 @@ export function entityTypeLabel(type: string | null): string | null {
 
 const text = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
+/** "مدة التحضير N دقيقة" when prep_minutes is a finite number > 0, else null. */
+function prepMinutesText(details: Record<string, unknown>): string | null {
+  const raw = details.prep_minutes;
+  if (raw == null || raw === "") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? `مدة التحضير ${n} دقيقة` : null;
+}
+
+const CANCELLER_LABELS_AR: Record<string, string> = { customer: "الزبون", vendor: "المطعم", driver: "الكابتن" };
+
 /** Arabic sentence for one timeline event. */
 export function timelineSentence(e: TimelineEvent): string {
   const d = e.details;
   if (e.kind === "order") return "أنشأ الزبون الطلب";
+  if (e.kind === "restaurant") {
+    if (e.event === "accepted") {
+      const name = text(d.restaurant_name);
+      const base = name ? `قبل المطعم ${name} الطلب` : "قبل المطعم الطلب";
+      const prep = prepMinutesText(d);
+      return prep ? `${base} · ${prep}` : base;
+    }
+    return e.event;
+  }
   if (e.kind === "status") {
-    if (e.event === "preparing" && e.actor_role === "vendor") return "قبل المطعم الطلب وبدأ التحضير";
+    if (e.event === "preparing") return "اكتمل التأكيد (المطعم والكابتن) وبدأ التحضير";
+    if (e.event === "no_driver_found") return "لم يُعثر على كابتن";
+    if (e.event === "ready_for_pickup" && e.actor_role === "vendor") return "جهّز المطعم الطلب للاستلام";
+    if (e.event === "cancelled") {
+      if (!e.actor_name && !e.actor_id) return "أُلغي الطلب تلقائياً";
+      return `ألغى ${CANCELLER_LABELS_AR[e.actor_role ?? ""] ?? "الإدارة"} الطلب`;
+    }
     if (e.event === "rejected" && !e.actor_name && d.failure_reason === "restaurant_timeout") {
       return "رُفض تلقائياً: المطعم لم يرد";
     }
@@ -187,7 +212,7 @@ export function driverEventReason(details: Record<string, unknown>): string | nu
 }
 
 const RESTAURANT_EVENT_LABELS_AR: Record<string, string> = {
-  order_accepted: "قبل الطلب وبدأ التحضير",
+  order_accepted: "قبل الطلب",
   order_rejected: "رفض الطلب",
   order_timeout: "لم يرد في المهلة فرُفض الطلب تلقائياً",
   order_ready: "جهّز الطلب",
@@ -212,6 +237,9 @@ export function restaurantEventLabel(event: string): string {
 
 /** Short reason text of a restaurant-log event, if any. */
 export function restaurantEventReason(event: string, details: Record<string, unknown>): string | null {
+  if (event === "order_accepted") {
+    return prepMinutesText(details);
+  }
   if (event === "order_rejected") return text(details.reject_reason);
   if (event === "order_cancelled") return text(details.cancel_reason);
   if (event === "menu_items.price_changed") {

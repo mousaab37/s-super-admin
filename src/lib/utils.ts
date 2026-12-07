@@ -5,6 +5,25 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+// لغة العرض الموحّدة: عربي سوري بأرقام لاتينية 0-9
+export const APP_LOCALE = "ar-SY-u-nu-latn";
+
+const ARABIC_INDIC_ZERO = 0x0660;
+const PERSIAN_ZERO = 0x06f0;
+
+/** يحوّل الأرقام العربية المشرقية (٠-٩) والفارسية (۰-۹) إلى 0-9. */
+export function toLatinDigits(value: string): string {
+  return value.replace(/[٠-٩۰-۹]/g, (ch) => {
+    const code = ch.charCodeAt(0);
+    return String(code >= PERSIAN_ZERO ? code - PERSIAN_ZERO : code - ARABIC_INDIC_ZERO);
+  });
+}
+
+/** رقم بفواصل آلاف وأرقام لاتينية (للمحاور والعدّادات). */
+export function formatNumber(n: number): string {
+  return new Intl.NumberFormat(APP_LOCALE, { notation: "compact", maximumFractionDigits: 1 }).format(n);
+}
+
 type Currency = "SYP" | "USD" | "LYD";
 
 function formatMoney(amount: number, maxFractionDigits: number, currency: Currency, locale: string): string {
@@ -16,16 +35,16 @@ function formatMoney(amount: number, maxFractionDigits: number, currency: Curren
       maximumFractionDigits: maxFractionDigits,
     }).format(amount);
   } catch {
-    return `${amount.toLocaleString("ar-SY", { maximumFractionDigits: maxFractionDigits })} ل.س`;
+    return `${amount.toLocaleString(APP_LOCALE, { maximumFractionDigits: maxFractionDigits })} ل.س`;
   }
 }
 
-export function formatCurrency(amount: number, currency: Currency = "SYP", locale = "ar-SY"): string {
+export function formatCurrency(amount: number, currency: Currency = "SYP", locale = APP_LOCALE): string {
   return formatMoney(amount, 0, currency, locale);
 }
 
 // للمبالغ الدقيقة فقط (العمولات)، وقد تحمل كسوراً مثل 7.5
-export function formatCurrencyExact(amount: number, currency: Currency = "SYP", locale = "ar-SY"): string {
+export function formatCurrencyExact(amount: number, currency: Currency = "SYP", locale = APP_LOCALE): string {
   return formatMoney(amount, 2, currency, locale);
 }
 
@@ -33,7 +52,7 @@ export function formatDate(date: string | Date, locale = "ar"): string {
   if (!date) return "—";
   const d = typeof date === "string" ? new Date(date) : date;
   if (isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-SY" : "en-US", {
+  return new Intl.DateTimeFormat(locale === "ar" ? APP_LOCALE : "en-US", {
     timeZone: "Asia/Damascus",
     year: "numeric",
     month: "short",
@@ -47,7 +66,7 @@ export function formatDamascusDate(date: string | Date): string {
   if (!date) return "—";
   const d = typeof date === "string" ? new Date(date) : date;
   if (isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("ar-SY", {
+  return new Intl.DateTimeFormat(APP_LOCALE, {
     timeZone: "Asia/Damascus",
     year: "numeric",
     month: "short",
@@ -59,7 +78,7 @@ export function formatTime(date: string | Date, locale = "ar"): string {
   if (!date) return "—";
   const d = typeof date === "string" ? new Date(date) : date;
   if (isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-SY" : "en-US", {
+  return new Intl.DateTimeFormat(locale === "ar" ? APP_LOCALE : "en-US", {
     timeZone: "Asia/Damascus",
     hour: "2-digit",
     minute: "2-digit",

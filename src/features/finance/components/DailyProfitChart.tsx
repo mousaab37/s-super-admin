@@ -11,7 +11,7 @@ import {
 } from "recharts";
 import { EmptyState } from "../../../components/shared/EmptyState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../../components/ui/card";
-import { formatCurrencyExact } from "../../../lib/utils";
+import { APP_LOCALE, formatCurrencyExact, formatNumber } from "../../../lib/utils";
 import type { PlatformProfitDailyPoint } from "../types";
 
 interface DailyProfitChartProps {
@@ -23,7 +23,7 @@ interface ChartPoint extends PlatformProfitDailyPoint {
 }
 
 const dayLabel = (day: string): string =>
-  new Date(`${day}T12:00:00+03:00`).toLocaleDateString("ar-SY", {
+  new Date(`${day}T12:00:00+03:00`).toLocaleDateString(APP_LOCALE, {
     month: "numeric",
     day: "numeric",
     timeZone: "Asia/Damascus",
@@ -55,7 +55,7 @@ export const DailyProfitChart: React.FC<DailyProfitChartProps> = ({ daily }) => 
                   tickMargin={8}
                   className="text-xs fill-muted-foreground"
                 />
-                <YAxis tickLine={false} axisLine={false} tickMargin={8} className="text-xs fill-muted-foreground" />
+                <YAxis tickFormatter={formatNumber} tickLine={false} axisLine={false} tickMargin={8} className="text-xs fill-muted-foreground" />
                 <Tooltip
                   content={({ active, payload }) => {
                     if (!active || !payload || payload.length === 0) return null;

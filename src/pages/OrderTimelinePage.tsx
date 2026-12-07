@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { CircleDot, Search, ShoppingBag, ShieldCheck, Truck, UserRound, Workflow } from "lucide-react";
+import { CircleDot, Search, ShoppingBag, ShieldCheck, Store, Truck, UserRound, Workflow } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { EmptyState, ErrorState } from "../components/shared/EmptyState";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Badge } from "../components/ui/badge";
 import { Card } from "../components/ui/card";
-import { cn, formatCurrency } from "../lib/utils";
+import { APP_LOCALE, cn, formatCurrency } from "../lib/utils";
 import { useOrderTimeline } from "../features/audit/hooks/useAudit";
 import { roleLabel, timelineReason, timelineSentence } from "../features/audit/actionLabels";
 import type { TimelineEvent } from "../features/audit/types";
@@ -17,13 +17,14 @@ import type { OrderStatus } from "../features/orders/types";
 const KIND_STYLE: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string }> = {
   order: { icon: ShoppingBag, color: "bg-primary/10 text-primary" },
   status: { icon: Workflow, color: "bg-blue-500/10 text-blue-600" },
+  restaurant: { icon: Store, color: "bg-orange-500/10 text-orange-600" },
   driver_offer: { icon: Truck, color: "bg-amber-500/10 text-amber-600" },
   driver: { icon: Truck, color: "bg-emerald-500/10 text-emerald-600" },
   admin: { icon: ShieldCheck, color: "bg-purple-500/10 text-purple-600" },
 };
 
 const damascusDateTime = (iso: string) =>
-  new Intl.DateTimeFormat("ar-SY", {
+  new Intl.DateTimeFormat(APP_LOCALE, {
     timeZone: "Asia/Damascus",
     year: "numeric",
     month: "short",

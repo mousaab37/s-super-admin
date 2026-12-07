@@ -1,5 +1,5 @@
 import React, { useId } from "react";
-import { cn } from "../../lib/utils";
+import { cn, toLatinDigits } from "../../lib/utils";
 
 interface SyrianPhoneInputProps {
   label?: string;
@@ -19,7 +19,7 @@ interface SyrianPhoneInputProps {
  */
 export function extractSyriaLocalDigits(phone?: string): string {
   if (!phone) return "";
-  let p = phone.trim();
+  let p = toLatinDigits(phone).trim();
   p = p.replace(/^(\+963|00963|963|\+218|00218|218)/, "");
   p = p.replace(/\D/g, "");
   if (p.startsWith("0")) {
@@ -53,7 +53,7 @@ export const SyrianPhoneInput: React.FC<SyrianPhoneInputProps> = ({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     // Only accept numeric digits
-    let cleaned = e.target.value.replace(/\D/g, "");
+    let cleaned = toLatinDigits(e.target.value).replace(/\D/g, "");
     if (cleaned.startsWith("0")) {
       cleaned = cleaned.substring(1);
     }

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Contact, Loader2, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { toLatinDigits } from "../../../lib/utils";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
@@ -84,7 +85,7 @@ export const ContactSettingsTab: React.FC<Props> = ({ canEdit, userId, onDirtyCh
     if (!saved || !form) return changes;
     const email = form.email.trim() === "" ? null : form.email.trim();
     if (email !== saved.supportEmail) changes.supportEmail = email;
-    const phones = form.phones.map((p) => p.trim());
+    const phones = form.phones.map((p) => toLatinDigits(p).trim());
     if (JSON.stringify(phones) !== JSON.stringify(saved.supportPhones)) {
       changes.supportPhones = phones;
     }
@@ -110,7 +111,7 @@ export const ContactSettingsTab: React.FC<Props> = ({ canEdit, userId, onDirtyCh
       return "صيغة بريد الدعم غير صحيحة";
     }
     for (const p of form.phones) {
-      if (!PHONE_PATTERN.test(p.trim())) {
+      if (!PHONE_PATTERN.test(toLatinDigits(p).trim())) {
         return `الرقم «${p || "فارغ"}» يجب أن يكون بصيغة +963 ثم 8 إلى 9 أرقام`;
       }
     }
