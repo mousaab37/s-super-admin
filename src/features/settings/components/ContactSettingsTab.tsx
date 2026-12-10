@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Contact, Loader2, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { toLatinDigits } from "../../../lib/utils";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
@@ -22,6 +21,8 @@ import {
   SelectValue,
 } from "../../../components/ui/select";
 import {
+  EMAIL_PATTERN,
+  HTTPS_PATTERN,
   PHONE_PATTERN,
   SOCIAL_PLATFORMS,
   SOCIAL_PLATFORM_LABELS,
@@ -33,24 +34,20 @@ import {
   type ContactSettings,
   type SocialLink,
 } from "../api/contactSettingsApi";
+import {
+  ContactInfoRow,
+  INFO_FIELDS,
+  JOIN_FIELDS,
+  SUPPORT_FIELDS,
+  SupportContactRow,
+} from "./ContactFields";
+import { describeChanges, toForm, toValues, type FormState, type Values } from "./contactForm";
 
 interface Props {
   canEdit: boolean;
   userId: string | null;
   onDirtyChange: (dirty: boolean) => void;
 }
-
-interface FormState {
-  email: string;
-  phones: string[];
-  links: SocialLink[];
-}
-
-const toForm = (s: ContactSettings): FormState => ({
-  email: s.supportEmail ?? "",
-  phones: [...s.supportPhones],
-  links: s.socialLinks.map((l) => ({ ...l })),
-});
 
 const linkLabel = (l: SocialLink) =>
   `${l.platform ? SOCIAL_PLATFORM_LABELS[l.platform] : "—"}: ${l.url}`;
@@ -83,15 +80,11 @@ export const ContactSettingsTab: React.FC<Props> = ({ canEdit, userId, onDirtyCh
   const getChanges = (): ContactChanges => {
     const changes: ContactChanges = {};
     if (!saved || !form) return changes;
-    const email = form.email.trim() === "" ? null : form.email.trim();
-    if (email !== saved.supportEmail) changes.supportEmail = email;
-    const phones = form.phones.map((p) => toLatinDigits(p).trim());
-    if (JSON.stringify(phones) !== JSON.stringify(saved.supportPhones)) {
-      changes.supportPhones = phones;
-    }
-    const links = form.links.map((l) => ({ platform: l.platform, url: l.url.trim() }));
-    if (JSON.stringify(links) !== JSON.stringify(saved.socialLinks)) {
-      changes.socialLinks = links;
+    const values = toValues(form);
+    for (const key of Object.keys(values) as (keyof Values)[]) {
+      if (JSON.stringify(values[key]) !== JSON.stringify(saved[key])) {
+        (changes as Record<string, unknown>)[key] = values[key];
+      }
     }
     return changes;
   };
@@ -106,14 +99,26 @@ export const ContactSettingsTab: React.FC<Props> = ({ canEdit, userId, onDirtyCh
 
   const validate = (): string | null => {
     if (!form) return "لا بيانات";
-    const email = form.email.trim();
-    if (email !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return "صيغة بريد الدعم غير صحيحة";
-    }
-    for (const p of form.phones) {
-      if (!PHONE_PATTERN.test(toLatinDigits(p).trim())) {
-        return `الرقم «${p || "فارغ"}» يجب أن يكون بصيغة +963 ثم 8 إلى 9 أرقام`;
+    const v = toValues(form);
+    for (const { field, label } of INFO_FIELDS) {
+      const { phone, email } = v[field];
+      if (phone && !PHONE_PATTERN.test(phone)) {
+        return `رقم ${label} يجب أن يكون بصيغة +963 ثم 8 إلى 9 أرقام`;
       }
+      if (email && !EMAIL_PATTERN.test(email)) return `صيغة بريد ${label} غير صحيحة`;
+    }
+    for (const { field, label } of SUPPORT_FIELDS) {
+      const sc = v[field];
+      if (!sc) continue;
+      if (sc.type === "form") {
+        if (!HTTPS_PATTERN.test(sc.value)) return `رابط زر الدعم (${label}) يجب أن يبدأ بـ https://`;
+      } else if (!PHONE_PATTERN.test(sc.value)) {
+        return `رقم زر الدعم (${label}) يجب أن يكون بصيغة +963 ثم 8 إلى 9 أرقام`;
+      }
+    }
+    for (const { field, label } of JOIN_FIELDS) {
+      const url = v[field];
+      if (url && !HTTPS_PATTERN.test(url)) return `رابط «${label}» يجب أن يبدأ بـ https://`;
     }
     for (const l of form.links) {
       if (!l.platform) return "اختر المنصة لكل رابط";
@@ -156,8 +161,8 @@ export const ContactSettingsTab: React.FC<Props> = ({ canEdit, userId, onDirtyCh
     }
   };
 
-  const setPhone = (i: number, v: string) =>
-    setForm((f) => (f ? { ...f, phones: f.phones.map((p, j) => (j === i ? v : p)) } : f));
+  const setGroup = <K extends "info" | "support" | "join">(group: K, field: keyof FormState[K], v: unknown) =>
+    setForm((f) => (f ? { ...f, [group]: { ...f[group], [field]: v } } : f));
   const setLink = (i: number, patch: Partial<SocialLink>) =>
     setForm((f) =>
       f ? { ...f, links: f.links.map((l, j) => (j === i ? { ...l, ...patch } : l)) } : f
@@ -174,7 +179,8 @@ export const ContactSettingsTab: React.FC<Props> = ({ canEdit, userId, onDirtyCh
             <div>
               <CardTitle className="text-base font-semibold">التواصل والروابط</CardTitle>
               <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                تظهر في صفحة "تواصل معنا" في تطبيقات الزبون والمطعم والكابتن
+                رقم وبريد كل تطبيق، وزر «تواصل مع الدعم» للزبون والسائق، وروابط الانضمام في تطبيق
+                الزبون، وروابط السوشيال
               </CardDescription>
             </div>
           </div>
@@ -197,68 +203,53 @@ export const ContactSettingsTab: React.FC<Props> = ({ canEdit, userId, onDirtyCh
           ) : (
             form && (
               <>
-                <div className="space-y-1.5 max-w-md">
-                  <Label className="text-xs">بريد الدعم</Label>
-                  <Input
-                    type="email"
-                    dir="ltr"
-                    disabled={disabled}
-                    value={form.email}
-                    placeholder="support@example.com"
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    className="font-mono text-xs"
-                  />
-                  <p className="text-xs text-muted-foreground">اتركه فارغاً لإخفائه</p>
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold">رقم وبريد التواصل</Label>
+                  {INFO_FIELDS.map(({ field, label }) => (
+                    <ContactInfoRow
+                      key={field}
+                      label={label}
+                      value={form.info[field]}
+                      disabled={disabled}
+                      onChange={(v) => setGroup("info", field, v)}
+                    />
+                  ))}
+                  <p className="text-muted-foreground">الحقل الفارغ يُخفى من التطبيق</p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs">أرقام الدعم</Label>
-                  {form.phones.length === 0 && (
-                    <p className="text-muted-foreground">لا توجد أرقام</p>
-                  )}
-                  {form.phones.map((p, i) => (
-                    <div key={i} className="flex items-center gap-2 max-w-md">
+                  <Label className="text-xs font-semibold">زر «تواصل مع الدعم»</Label>
+                  {SUPPORT_FIELDS.map(({ field, label }) => (
+                    <SupportContactRow
+                      key={field}
+                      label={label}
+                      value={form.support[field]}
+                      disabled={disabled}
+                      onChange={(v) => setGroup("support", field, v)}
+                    />
+                  ))}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold">روابط في تطبيق الزبون</Label>
+                  {JOIN_FIELDS.map(({ field, label }) => (
+                    <div key={field} className="flex flex-col sm:flex-row sm:items-center gap-2 max-w-2xl">
+                      <Label className="text-xs sm:w-20 shrink-0">{label}</Label>
                       <Input
                         dir="ltr"
+                        aria-label={label}
                         disabled={disabled}
-                        value={p}
-                        placeholder="+963912345678"
-                        onChange={(e) => setPhone(i, e.target.value)}
+                        value={form.join[field]}
+                        placeholder="https://"
+                        onChange={(e) => setGroup("join", field, e.target.value)}
                         className="font-mono text-xs"
                       />
-                      {canEdit && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          disabled={disabled}
-                          aria-label="حذف الرقم"
-                          onClick={() =>
-                            setForm({ ...form, phones: form.phones.filter((_, j) => j !== i) })
-                          }
-                        >
-                          <Trash2 className="w-4 h-4 text-destructive" />
-                        </Button>
-                      )}
                     </div>
                   ))}
-                  {canEdit && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={disabled}
-                      className="gap-1.5 text-xs"
-                      onClick={() => setForm({ ...form, phones: [...form.phones, "+963"] })}
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>إضافة رقم</span>
-                    </Button>
-                  )}
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs">روابط التواصل</Label>
+                  <Label className="text-xs font-semibold">روابط السوشيال</Label>
                   {form.links.length === 0 && (
                     <p className="text-muted-foreground">لا توجد روابط</p>
                   )}
@@ -342,29 +333,16 @@ export const ContactSettingsTab: React.FC<Props> = ({ canEdit, userId, onDirtyCh
           <DialogHeader>
             <DialogTitle className="text-base font-bold">تأكيد تعديل «التواصل والروابط»</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              ستظهر هذه التغييرات في تطبيقات الزبون والمطعم والكابتن.
+              ستظهر هذه التغييرات في تطبيقات الزبون والمطعم والسائق.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 pt-2 text-xs">
-            {"supportEmail" in changes && saved && (
-              <div className="p-2 rounded-lg border bg-muted/20 space-y-1">
-                <p className="text-muted-foreground">بريد الدعم</p>
-                <p className="font-mono" dir="ltr">
-                  {saved.supportEmail ?? "—"} ← {changes.supportEmail ?? "—"}
+            {saved &&
+              describeChanges(saved, changes).map((line) => (
+                <p key={line} className="p-2 rounded-lg border bg-muted/20 break-all">
+                  {line}
                 </p>
-              </div>
-            )}
-            {"supportPhones" in changes && saved && (
-              <div className="p-2 rounded-lg border bg-muted/20 space-y-1">
-                <p className="text-muted-foreground">أرقام الدعم</p>
-                <p className="font-mono" dir="ltr">
-                  قبل: {saved.supportPhones.join("، ") || "—"}
-                </p>
-                <p className="font-mono" dir="ltr">
-                  بعد: {changes.supportPhones?.join("، ") || "—"}
-                </p>
-              </div>
-            )}
+              ))}
             {"socialLinks" in changes && saved && (
               <div className="p-2 rounded-lg border bg-muted/20 space-y-1">
                 <p className="text-muted-foreground">روابط التواصل</p>

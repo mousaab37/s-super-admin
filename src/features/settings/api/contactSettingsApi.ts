@@ -23,42 +23,87 @@ export interface SocialLink {
 }
 
 export const CONTACT_KEYS = {
-  supportEmail: "support_email",
-  supportPhones: "support_phones",
+  contactCustomer: "contact_info_customer",
+  contactRestaurant: "contact_info_restaurant",
+  contactDriver: "contact_info_driver",
+  supportContactCustomer: "support_contact_customer",
+  supportContactDriver: "support_contact_driver",
+  joinDriverUrl: "join_driver_url",
+  joinRestaurantUrl: "join_restaurant_url",
   socialLinks: "social_links",
 } as const;
 
 export type ContactField = keyof typeof CONTACT_KEYS;
 
+export interface ContactInfo {
+  phone: string | null;
+  email: string | null;
+}
+
+export type SupportContactType = "whatsapp" | "phone" | "form";
+
+export interface SupportContact {
+  type: SupportContactType;
+  value: string;
+}
+
+export const SUPPORT_CONTACT_TYPE_LABELS: Record<SupportContactType, string> = {
+  whatsapp: "واتساب",
+  phone: "اتصال هاتفي",
+  form: "نموذج (رابط)",
+};
+
 export interface ContactSettings {
-  supportEmail: string | null;
-  supportPhones: string[];
+  contactCustomer: ContactInfo;
+  contactRestaurant: ContactInfo;
+  contactDriver: ContactInfo;
+  supportContactCustomer: SupportContact | null;
+  supportContactDriver: SupportContact | null;
+  joinDriverUrl: string | null;
+  joinRestaurantUrl: string | null;
   socialLinks: SocialLink[];
   updatedAt: string | null;
   updatedBy: string | null;
 }
 
-export interface ContactChanges {
-  supportEmail?: string | null;
-  supportPhones?: string[];
-  socialLinks?: SocialLink[];
-}
+export type ContactChanges = Partial<Omit<ContactSettings, "updatedAt" | "updatedBy">>;
 
 export interface FailedContactSetting {
   field: ContactField;
   error: any;
 }
 
+const EMPTY_INFO: ContactInfo = { phone: null, email: null };
+
 const EMPTY: ContactSettings = {
-  supportEmail: null,
-  supportPhones: [],
+  contactCustomer: EMPTY_INFO,
+  contactRestaurant: EMPTY_INFO,
+  contactDriver: EMPTY_INFO,
+  supportContactCustomer: null,
+  supportContactDriver: null,
+  joinDriverUrl: null,
+  joinRestaurantUrl: null,
   socialLinks: [],
   updatedAt: null,
   updatedBy: null,
 };
 
 export const PHONE_PATTERN = /^\+963[0-9]{8,9}$/;
+export const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+export const HTTPS_PATTERN = /^https:\/\/\S+$/;
 export const URL_PATTERN = /^https?:\/\//i;
+
+const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
+
+const parseInfo = (v: any): ContactInfo =>
+  v && typeof v === "object" && !Array.isArray(v)
+    ? { phone: str(v.phone), email: str(v.email) }
+    : EMPTY_INFO;
+
+const parseSupport = (v: any): SupportContact | null =>
+  v && typeof v === "object" && Object.hasOwn(SUPPORT_CONTACT_TYPE_LABELS, v.type) && str(v.value)
+    ? { type: v.type, value: v.value }
+    : null;
 
 export async function getContactSettings(): Promise<{ data: ContactSettings; error: any }> {
   try {
@@ -69,15 +114,20 @@ export async function getContactSettings(): Promise<{ data: ContactSettings; err
 
     if (error || !data) return { data: EMPTY, error: error || new Error("no data") };
 
-    const result: ContactSettings = { ...EMPTY, supportPhones: [], socialLinks: [] };
+    const result: ContactSettings = { ...EMPTY };
     let latest: { updated_at: string | null; updated_by: string | null } | null = null;
 
     for (const row of data) {
-      if (row.key === CONTACT_KEYS.supportEmail) {
-        result.supportEmail = typeof row.value === "string" && row.value ? row.value : null;
-      } else if (row.key === CONTACT_KEYS.supportPhones) {
-        result.supportPhones = Array.isArray(row.value) ? row.value.map(String) : [];
-      } else if (row.key === CONTACT_KEYS.socialLinks) {
+      if (row.key === CONTACT_KEYS.contactCustomer) result.contactCustomer = parseInfo(row.value);
+      else if (row.key === CONTACT_KEYS.contactRestaurant) result.contactRestaurant = parseInfo(row.value);
+      else if (row.key === CONTACT_KEYS.contactDriver) result.contactDriver = parseInfo(row.value);
+      else if (row.key === CONTACT_KEYS.supportContactCustomer) {
+        result.supportContactCustomer = parseSupport(row.value);
+      } else if (row.key === CONTACT_KEYS.supportContactDriver) {
+        result.supportContactDriver = parseSupport(row.value);
+      } else if (row.key === CONTACT_KEYS.joinDriverUrl) result.joinDriverUrl = str(row.value);
+      else if (row.key === CONTACT_KEYS.joinRestaurantUrl) result.joinRestaurantUrl = str(row.value);
+      else if (row.key === CONTACT_KEYS.socialLinks) {
         result.socialLinks = Array.isArray(row.value)
           ? row.value.map((l: any) => ({ platform: l?.platform ?? "", url: String(l?.url ?? "") }))
           : [];
@@ -127,8 +177,11 @@ export async function updateContactSettings(
 /** يحوّل خطأ الخادم إلى رسالة عربية */
 export function contactErrorMessage(error: any): string {
   const msg: string = error?.message ?? "";
-  if (msg.includes("INVALID_SUPPORT_EMAIL")) return "صيغة بريد الدعم غير صحيحة.";
-  if (msg.includes("INVALID_SUPPORT_PHONES")) return "أحد أرقام الدعم ليس بصيغة +963.";
+  if (msg.includes("INVALID_CONTACT_INFO")) return "الرقم يجب أن يكون بصيغة +963 والبريد بصيغة صحيحة.";
+  if (msg.includes("INVALID_SUPPORT_CONTACT")) {
+    return "وجهة الدعم غير صحيحة: رقم بصيغة +963 أو رابط يبدأ بـ https://.";
+  }
+  if (msg.includes("INVALID_JOIN_URL")) return "رابط الانضمام يجب أن يبدأ بـ https://.";
   if (msg.includes("INVALID_SOCIAL_LINKS")) return "منصة غير معروفة أو رابط لا يبدأ بـ http.";
   if (error?.code === "42501" || msg.includes("row-level security")) {
     return "ليست لديك صلاحية لهذه العملية.";
