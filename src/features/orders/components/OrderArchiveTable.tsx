@@ -173,7 +173,7 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
       <Card>
         <CardHeader className="p-4 pb-3 flex flex-row items-center justify-between space-y-0">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+            <div className="text-primary">
               <Archive className="w-5 h-5" />
             </div>
             <div>

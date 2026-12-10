@@ -596,7 +596,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                         className={cn(
                           "flex items-center justify-center h-10 w-10 mx-auto rounded-lg transition-all relative group cursor-pointer",
                           isGroupActive
-                            ? "bg-primary/15 text-primary font-semibold ring-1 ring-primary/30"
+                            ? "bg-primary-light text-primary font-semibold"
                             : "text-muted-foreground hover:bg-accent hover:text-foreground"
                         )}
                       >
@@ -609,7 +609,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                     <DropdownMenuContent
                       side={isRtl ? "left" : "right"}
                       align="start"
-                      className="min-w-[12rem] p-1.5 shadow-lg border bg-card"
+                      className="min-w-[12rem] p-1.5 border bg-card"
                     >
                       <DropdownMenuLabel className="font-bold text-xs text-foreground px-2 py-1.5 flex items-center gap-2">
                         <Icon className="h-4 w-4 text-primary" />
@@ -756,7 +756,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                       ? "justify-center h-9 w-9 mx-auto px-0"
                       : "gap-3 px-3 py-2",
                     isActive
-                      ? "bg-primary text-primary-foreground shadow-primary/20 font-semibold"
+                      ? "bg-primary text-primary-foreground font-semibold"
                       : "text-muted-foreground hover:bg-accent hover:text-foreground"
                   )
                 }
@@ -784,7 +784,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                           isActive
                             ? "bg-white/20 text-white"
                             : typeof badge === "number"
-                            ? "bg-primary/15 text-primary dark:bg-primary/25"
+                            ? "bg-primary-light text-primary"
                             : "bg-success/15 text-success"
                         )}
                       >

@@ -231,7 +231,7 @@ export function DataTable<TData, TValue>({
               </TableRow>
             ) : isLoading ? (
               Array.from({ length: 5 }).map((_, idx) => (
-                <TableRow key={`skeleton_${idx}`} className="animate-pulse">
+                <TableRow key={`skeleton_${idx}`} className="animate-pulse motion-reduce:animate-none">
                   {columns.map((_, colIdx) => (
                     <TableCell key={`cell_${colIdx}`} className="py-4">
                       <div className="h-4 bg-muted/60 rounded w-4/5" />

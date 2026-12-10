@@ -317,7 +317,7 @@ export const CategoriesPage: React.FC = () => {
         title="التصنيفات العامة للمنصة"
         badge={
           <Badge variant="secondary" className="gap-1.5">
-            <Radio className="h-3 w-3 text-success animate-pulse" />
+            <Radio className="h-3 w-3 text-success animate-pulse motion-reduce:animate-none" />
             <span>{categories.length} تصنيف</span>
           </Badge>
         }
@@ -334,7 +334,7 @@ export const CategoriesPage: React.FC = () => {
       {/* DataTable */}
       <Card className="p-4 sm:p-6">
         {isLoading ? (
-          <div className="py-12 text-center text-xs text-muted-foreground animate-pulse">
+          <div className="py-12 text-center text-xs text-muted-foreground animate-pulse motion-reduce:animate-none">
             جارٍ تحميل التصنيفات...
           </div>
         ) : (

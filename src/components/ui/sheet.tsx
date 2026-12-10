@@ -25,20 +25,20 @@ const SheetOverlay = React.forwardRef<
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 
 const sheetVariants = cva(
-  "fixed z-50 gap-4 bg-card p-6 text-card-foreground shadow-lg transition ease-in-out duration-300 text-start focus:outline-none",
+  "fixed z-50 gap-4 bg-card p-6 text-card-foreground transition ease-in-out duration-300 text-start focus:outline-none",
   {
     variants: {
       side: {
         top: "inset-x-0 top-0 border-b border-border",
         bottom: "inset-x-0 bottom-0 border-t border-border",
         start:
-          "inset-y-0 start-0 h-full w-3/4 max-w-sm border-e border-border shadow-lg",
+          "inset-y-0 start-0 h-full w-3/4 max-w-sm border-e border-border",
         end:
-          "inset-y-0 end-0 h-full w-3/4 max-w-sm border-s border-border shadow-lg",
+          "inset-y-0 end-0 h-full w-3/4 max-w-sm border-s border-border",
         left:
-          "inset-y-0 start-0 h-full w-3/4 max-w-sm border-e border-border shadow-lg",
+          "inset-y-0 start-0 h-full w-3/4 max-w-sm border-e border-border",
         right:
-          "inset-y-0 end-0 h-full w-3/4 max-w-sm border-s border-border shadow-lg",
+          "inset-y-0 end-0 h-full w-3/4 max-w-sm border-s border-border",
       },
     },
     defaultVariants: {

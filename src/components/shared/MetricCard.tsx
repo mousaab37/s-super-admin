@@ -34,7 +34,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     <Card
       onClick={onClick}
       className={cn(
-        "border border-border bg-card rounded-lg shadow-none",
+        "border border-border bg-card rounded-lg",
         onClick && "cursor-pointer hover:border-primary/50",
         className
       )}

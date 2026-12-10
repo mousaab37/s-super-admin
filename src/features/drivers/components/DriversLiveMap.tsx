@@ -1,3 +1,4 @@
+import { CallPill } from "../../../components/shared/CallPill";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
@@ -271,9 +272,10 @@ export const DriversLiveMap: React.FC<DriversLiveMapProps> = ({
                     <div className="space-y-1 text-muted-foreground">
                       <div className="flex items-center justify-between gap-3">
                         <span>الهاتف</span>
-                        <a href={`tel:${d.phone}`} className="font-mono text-foreground" dir="ltr">
-                          {d.phone}
-                        </a>
+                        <span className="flex items-center gap-2">
+                          <span className="font-mono text-foreground" dir="ltr">{d.phone}</span>
+                          <CallPill phone={d.phone} />
+                        </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
                         <span>المركبة</span>

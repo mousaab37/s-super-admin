@@ -120,14 +120,14 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
       {/* Top Banner & Control Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg border bg-card text-card-foreground">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-lg bg-primary/10 text-primary">
+          <div className="text-primary">
             <Flame className="w-5 h-5" />
           </div>
           <div>
             <h2 className="text-base font-bold flex items-center gap-2">
               <span>غرفة العمليات ومتابعة الطلبات المباشرة</span>
               <Badge variant="success">
-                <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse motion-reduce:animate-none" />
                 متصل بالوقت الفعلي
               </Badge>
             </h2>
@@ -181,7 +181,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Card key={i} className="animate-pulse overflow-hidden">
+            <Card key={i} className="animate-pulse motion-reduce:animate-none overflow-hidden">
               <CardHeader className="h-16 bg-muted/30" />
               <CardContent className="h-32 bg-muted/20" />
             </Card>
@@ -197,7 +197,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
         </div>
       ) : filteredOrders.length === 0 ? (
         <div className="p-12 text-center border rounded-lg bg-card space-y-3">
-          <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mx-auto text-muted-foreground">
+          <div className="flex items-center justify-center mx-auto text-muted-foreground">
             <ShoppingBag className="w-6 h-6" />
           </div>
           <h3 className="font-semibold text-base">لا توجد طلبات نشطة الآن</h3>

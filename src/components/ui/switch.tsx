@@ -32,7 +32,7 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
         )}
       >
         <span
-          className="pointer-events-none block h-5 w-5 rounded-full bg-white shadow-sm transition-all duration-200"
+          className="pointer-events-none block h-5 w-5 rounded-full bg-white border border-border transition-all duration-200"
         />
       </button>
     );

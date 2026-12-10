@@ -1,3 +1,4 @@
+import { BRAND_MUTED, BRAND_RED, BRAND_RED_RGB } from "../../../lib/brand";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   MapContainer,
@@ -28,30 +29,30 @@ import {
 import { ZONE_COLORS, defaultPartMeta, nextPartColor } from "../zoneColors";
 import { DEFAULT_CENTER, FitBounds, InvalidateOnResize } from "./mapHelpers";
 
-const EDIT_COLOR = "#ff5a1f";
+const EDIT_COLOR = BRAND_RED;
 
 const startIcon = L.divIcon({
   className: "",
-  html: '<div style="width:20px;height:20px;border-radius:9999px;background:#fff;border:4px solid #ff5a1f;box-shadow:0 0 0 3px rgba(255,90,31,.3),0 1px 4px rgba(0,0,0,.4);cursor:pointer"></div>',
+  html: `<div style="width:20px;height:20px;border-radius:9999px;background:#fff;border:4px solid ${BRAND_RED};box-shadow:0 0 0 3px rgba(${BRAND_RED_RGB},.3),0 1px 4px rgba(0,0,0,.4);cursor:pointer"></div>`,
   iconSize: [20, 20],
   iconAnchor: [10, 10],
 });
 
 const vertexIcon = L.divIcon({
   className: "",
-  html: '<div style="width:14px;height:14px;border-radius:9999px;background:#fff;border:3px solid #ff5a1f;box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:grab"></div>',
+  html: `<div style="width:14px;height:14px;border-radius:9999px;background:#fff;border:3px solid ${BRAND_RED};box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:grab"></div>`,
   iconSize: [14, 14],
   iconAnchor: [7, 7],
 });
 const midIcon = L.divIcon({
   className: "",
-  html: '<div style="width:10px;height:10px;border-radius:9999px;background:rgba(255,90,31,.35);border:2px solid rgba(255,90,31,.7);cursor:pointer"></div>',
+  html: `<div style="width:10px;height:10px;border-radius:9999px;background:rgba(${BRAND_RED_RGB},.35);border:2px solid rgba(${BRAND_RED_RGB},.7);cursor:pointer"></div>`,
   iconSize: [10, 10],
   iconAnchor: [5, 5],
 });
 const drawIcon = L.divIcon({
   className: "",
-  html: '<div style="width:12px;height:12px;border-radius:9999px;background:#ff5a1f;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)"></div>',
+  html: `<div style="width:12px;height:12px;border-radius:9999px;background:${BRAND_RED};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)"></div>`,
   iconSize: [12, 12],
   iconAnchor: [6, 6],
 });
@@ -331,7 +332,7 @@ export function PolygonEditor({ parts, partMeta, onChange, otherZones, fitKey }:
                 key={`o-${z.id}-${i}`}
                 positions={p}
                 interactive={false}
-                pathOptions={{ color: "#6b7280", weight: 1, fillOpacity: 0.06, dashArray: "4 4" }}
+                pathOptions={{ color: BRAND_MUTED, weight: 1, fillOpacity: 0.06, dashArray: "4 4" }}
               />
             ))
           )}

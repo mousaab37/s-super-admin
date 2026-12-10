@@ -29,13 +29,14 @@ export const AppLayout: React.FC = () => {
       {/* Main Layout Content Area - Logical start margin */}
       <div
         className={cn(
-          "flex flex-col min-h-screen transition-all duration-300 ease-in-out",
+          "flex flex-col min-h-screen bg-primary transition-all duration-300 ease-in-out",
           isSidebarCollapsed ? "lg:ps-20" : "lg:ps-64"
         )}
       >
         <Header onMobileMenuToggle={() => setMobileDrawerOpen(true)} />
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-16 max-w-7xl w-full mx-auto">
+        <main className="flex-1 overflow-hidden rounded-t-[32px] bg-background px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-16">
+          <div className="mx-auto w-full max-w-7xl">
           <Suspense
             fallback={
               <div className="flex items-center justify-center py-24">
@@ -45,6 +46,7 @@ export const AppLayout: React.FC = () => {
           >
             <Outlet />
           </Suspense>
+          </div>
         </main>
       </div>
     </div>

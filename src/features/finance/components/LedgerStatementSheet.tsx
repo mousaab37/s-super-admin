@@ -284,7 +284,7 @@ export const LedgerStatementSheet: React.FC<LedgerStatementSheetProps> = ({
           ) : statement.isLoading ? (
             <div className="space-y-2" aria-busy="true">
               {Array.from({ length: 5 }).map((_, idx) => (
-                <div key={idx} className="h-10 animate-pulse rounded-lg bg-muted/60" />
+                <div key={idx} className="h-10 animate-pulse motion-reduce:animate-none rounded-lg bg-muted/60" />
               ))}
             </div>
           ) : rows.length === 0 ? (

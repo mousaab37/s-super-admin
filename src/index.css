@@ -1,10 +1,8 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
-@custom-variant dark (&:where(.dark, .dark *));
-
 @theme {
-  --font-sans: "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -17,6 +15,10 @@
 
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-dark: var(--primary-dark);
+  --color-primary-light: var(--primary-light);
+  --color-text-muted: var(--text-muted);
+  --color-rating: var(--rating);
 
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -29,6 +31,7 @@
 
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
 
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
@@ -51,81 +54,47 @@
 
 @layer base {
   :root {
-    /* Stitch Warm Culinary Modern: Crisp light canvas with high contrast cards */
-    --background: #f7f9ff;
-    --foreground: #181c20;
+    --background: #FCFCFC;
+    --foreground: #1A1A1A;
 
-    --card: #ffffff;
-    --card-foreground: #181c20;
+    --card: #FCFCFC;
+    --card-foreground: #1A1A1A;
 
-    --popover: #ffffff;
-    --popover-foreground: #181c20;
+    --popover: #FCFCFC;
+    --popover-foreground: #1A1A1A;
 
-    /* Warm Culinary Modern Primary (#ae3200 / #ff5a1f) */
-    --primary: #ff5a1f;
-    --primary-foreground: #ffffff;
+    --primary: #E94B4B;
+    --primary-foreground: #FFFFFF;
+    --primary-dark: #D13A3A;
+    --primary-light: #FDE8E8;
 
-    --secondary: #ebeef3;
-    --secondary-foreground: #181c20;
+    --secondary: #F3F4F6;
+    --secondary-foreground: #1A1A1A;
 
-    --muted: #f1f4f9;
-    --muted-foreground: #5f6670;
+    --muted: #F3F4F6;
+    --muted-foreground: #6B7280;
+    --text-muted: #9CA3AF;
 
-    --accent: #f1f4f9;
-    --accent-foreground: #181c20;
+    --accent: #FDE8E8;
+    --accent-foreground: #1A1A1A;
 
-    --destructive: #ba1a1a;
-    --destructive-foreground: #ffffff;
+    --destructive: #B3261E;
+    --destructive-foreground: #FFFFFF;
+    --destructive-soft: #F9DEDC;
 
-    --success: #15803d;
-    --success-soft: #ecfdf3;
-    --warning: #b45309;
-    --warning-soft: #fffbeb;
+    --success: #10B981;
+    --success-soft: #ECFDF5;
+    --warning: #F59E0B;
+    --warning-soft: #FFFBEB;
     --info: #1d4ed8;
     --info-soft: #eff6ff;
+    --rating: #FFB800;
 
-    --border: #e0e3e8;
-    --input: #d7dadf;
-    --ring: #ff5a1f;
+    --border: #E5E7EB;
+    --input: #E5E7EB;
+    --ring: #E94B4B;
 
     --radius: 0.75rem;
-  }
-
-  .dark {
-    --background: #0b1120;
-    --foreground: #f8fafc;
-
-    --card: #0f172a;
-    --card-foreground: #f8fafc;
-
-    --popover: #0f172a;
-    --popover-foreground: #f8fafc;
-
-    --primary: #ff5a1f;
-    --primary-foreground: #ffffff;
-
-    --secondary: #1e293b;
-    --secondary-foreground: #f8fafc;
-
-    --muted: #1e293b;
-    --muted-foreground: #94a3b8;
-
-    --accent: #1e293b;
-    --accent-foreground: #f8fafc;
-
-    --destructive: #ef4444;
-    --destructive-foreground: #ffffff;
-
-    --success: #4ade80;
-    --success-soft: #052e16;
-    --warning: #fbbf24;
-    --warning-soft: #3a2500;
-    --info: #60a5fa;
-    --info-soft: #0b1e3f;
-
-    --border: #1e293b;
-    --input: #1e293b;
-    --ring: #ff5a1f;
   }
 
   * {
@@ -135,7 +104,7 @@
   body {
     background-color: var(--background);
     color: var(--foreground);
-    font-family: "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     min-height: 100vh;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
@@ -236,4 +205,4 @@ a.leaflet-popup-close-button:hover {
 .md-editor-content p { margin: 0.4rem 0; }
 .md-editor-content ul { list-style: disc; padding-inline-start: 1.5rem; margin: 0.4rem 0; }
 .md-editor-content ol { list-style: decimal; padding-inline-start: 1.5rem; margin: 0.4rem 0; }
-.md-editor-content a { color: var(--color-primary, #ff5a1f); text-decoration: underline; }
+.md-editor-content a { color: var(--color-primary); text-decoration: underline; }

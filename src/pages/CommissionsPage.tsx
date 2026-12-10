@@ -285,7 +285,7 @@ export const CommissionsPage: React.FC = () => {
       />
 
       {/* Audit Log Trail for Commission Changes */}
-      <Card className="border shadow-none">
+      <Card className="border">
         <CardHeader className="pb-3 border-b">
           <div className="flex items-center gap-2">
             <History className="w-4 h-4 text-primary" />

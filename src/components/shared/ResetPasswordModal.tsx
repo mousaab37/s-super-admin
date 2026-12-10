@@ -87,7 +87,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="h-9 w-9 rounded-lg border border-primary/30 flex items-center justify-center text-primary bg-primary/5">
+            <div className="flex items-center justify-center text-primary">
               <KeyRound className="w-5 h-5" />
             </div>
             <div>

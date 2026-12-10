@@ -308,7 +308,7 @@ export const WelcomeScreensPage: React.FC = () => {
       </p>
 
       {isLoading ? (
-        <div className="py-16 text-center text-xs text-muted-foreground animate-pulse border rounded-lg bg-card">
+        <div className="py-16 text-center text-xs text-muted-foreground animate-pulse motion-reduce:animate-none border rounded-lg bg-card">
           جارٍ تحميل شاشات الترحيب...
         </div>
       ) : isError ? (

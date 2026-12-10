@@ -4,8 +4,6 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
   Menu,
-  Sun,
-  Moon,
   Globe,
   Bell,
   LogOut,
@@ -21,7 +19,6 @@ import {
   Bike,
 } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
-import { useUIStore } from "../../store/uiStore";
 import { useNotificationsStore } from "../../store/notificationsStore";
 import { setAppLanguage } from "../../lib/i18n";
 import { Button } from "../ui/button";
@@ -53,7 +50,6 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
-  const { theme, toggleTheme } = useUIStore();
   const { isSoundMuted, toggleSoundMute } = useNotificationsStore();
   const orderingQ = useOrderingStatus();
   const ordering = orderingQ.isError ? undefined : orderingQ.data;
@@ -114,14 +110,14 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
   };
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between border-b border-border bg-card px-4 sm:px-6">
+    <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between bg-primary px-4 text-primary-foreground sm:px-6">
       {/* Left / Start Section: Hamburger & Search */}
       <div className="flex items-center gap-3">
         <Button
           variant="ghost"
           size="iconSm"
           onClick={onMobileMenuToggle}
-          className="lg:hidden text-muted-foreground hover:text-foreground"
+          className="h-10 w-10 lg:hidden text-primary-foreground hover:bg-white/10 hover:text-primary-foreground"
           aria-label="Toggle menu"
         >
           <Menu className="h-5 w-5" />
@@ -129,10 +125,10 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
 
         {/* Mobile Brand Logo */}
         <div className="flex items-center gap-2 lg:hidden">
-          <div className="h-8 w-8 rounded-lg overflow-hidden bg-white p-0.5 shrink-0">
+          <div className="h-8 w-8 rounded-md overflow-hidden bg-background border border-border p-0.5 shrink-0">
             <img src={sombsLogo} alt="Sombs Logo" className="w-full h-full object-contain" />
           </div>
-          <span className="font-bold text-sm tracking-tight text-foreground truncate">
+          <span className="font-bold text-sm tracking-tight text-primary-foreground truncate">
             {t("app.name")}
           </span>
         </div>
@@ -152,7 +148,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                 if (searchQuery.trim()) setIsSearchOpen(true);
               }}
               placeholder="بحث سريع (مطاعم، كباتن، طلبات)..."
-              className="h-9 w-full rounded-lg ps-9 pe-8 text-xs border-border hover:border-primary/40 focus:border-primary focus:ring-1 focus:ring-primary/20 text-foreground transition-all"
+              className="h-9 w-full rounded-lg bg-background ps-9 pe-8 text-xs border-border text-foreground transition-all"
             />
             {searchQuery && (
               <button
@@ -170,7 +166,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
 
           {/* Quick Search Popover Result Dropdown */}
           {isSearchOpen && trimmedQuery && (
-            <div className="absolute top-full start-0 mt-2 w-80 sm:w-96 rounded-lg border border-border bg-popover p-2 shadow-lg z-50 text-start">
+            <div className="absolute top-full start-0 mt-2 w-80 sm:w-96 rounded-lg border border-border bg-popover text-popover-foreground p-2 z-50 text-start">
               {trimmedQuery.length < QUICK_SEARCH_MIN_CHARS ? (
                 <div className="p-4 text-center text-xs text-muted-foreground">اكتب حرفين على الأقل</div>
               ) : quick.isError ? (
@@ -214,7 +210,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                           onClick={() => go(`/drivers?search=${encodeURIComponent(d.name)}`)}
                           className="flex w-full items-center gap-2.5 p-2 rounded-lg hover:bg-muted text-start transition-colors"
                         >
-                          <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
+                          <div className="w-7 h-7 text-primary flex items-center justify-center font-bold text-sm shrink-0">
                             {d.name.charAt(0)}
                           </div>
                           <div className="min-w-0 flex-1">
@@ -273,10 +269,10 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                 ? "المنصة تستقبل الطلبات"
                 : `${reasonText(ordering)}${ordering.message ? ` — ${ordering.message}` : ""} — ${untilText(ordering)}`
             }
-            className={`flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-medium border ${
+            className={`flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-medium border bg-background ${
               ordering.accepting
-                ? "border-success/30 bg-success-soft text-success"
-                : "border-destructive/30 bg-destructive/5 text-destructive"
+                ? "border-success/30 text-success"
+                : "border-destructive/30 text-destructive"
             } ${canViewSettings ? "cursor-pointer" : "cursor-default"}`}
           >
             <span className={`w-2 h-2 rounded-full ${ordering.accepting ? "bg-success" : "bg-destructive"}`} />
@@ -299,7 +295,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
             <Button
               variant="ghost"
               size="sm"
-              className="gap-1.5 px-2.5 h-9 text-xs font-medium text-muted-foreground hover:text-foreground"
+              className="gap-1.5 px-2.5 h-10 text-xs font-medium text-primary-foreground hover:bg-white/10 hover:text-primary-foreground"
             >
               <Globe className="h-4 w-4" />
               <span>{i18n.language === "ar" ? "العربية" : "English"}</span>
@@ -329,28 +325,13 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
           size="iconSm"
           onClick={toggleSoundMute}
           aria-label="Toggle Audio Alerts"
-          className="text-muted-foreground hover:text-foreground"
+          className="h-10 w-10 text-primary-foreground hover:bg-white/10 hover:text-primary-foreground"
           title={isSoundMuted ? "تفعيل التنبيه الصوتي للطلبات" : "كتم صوت تنبيهات الطلبات"}
         >
           {isSoundMuted ? (
-            <VolumeX className="h-4 w-4 text-muted-foreground" />
+            <VolumeX className="h-4 w-4" />
           ) : (
-            <Volume2 className="h-4 w-4 text-primary" />
-          )}
-        </Button>
-
-        {/* Theme Toggle Button */}
-        <Button
-          variant="ghost"
-          size="iconSm"
-          onClick={toggleTheme}
-          aria-label="Toggle Theme"
-          className="text-muted-foreground hover:text-foreground"
-        >
-          {theme === "dark" ? (
-            <Sun className="h-4 w-4 text-warning" />
-          ) : (
-            <Moon className="h-4 w-4 text-muted-foreground" />
+            <Volume2 className="h-4 w-4" />
           )}
         </Button>
 
@@ -360,7 +341,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
             <Button
               variant="ghost"
               size="iconSm"
-              className="relative text-muted-foreground hover:text-foreground"
+              className="relative h-10 w-10 text-primary-foreground hover:bg-white/10 hover:text-primary-foreground"
               aria-label="Notifications"
             >
               <Bell className="h-4 w-4" />
@@ -377,7 +358,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <div className="h-6 w-px bg-border/80 mx-1 hidden sm:block" />
+        <div className="h-6 w-px bg-white/30 mx-1 hidden sm:block" />
 
         {/* User Menu Dropdown */}
         {user && (
@@ -385,7 +366,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="flex items-center gap-2.5 rounded-lg p-1 hover:bg-accent/70 transition-colors cursor-pointer focus:outline-none"
+                className="flex items-center gap-2.5 rounded-lg p-1 hover:bg-white/10 transition-colors cursor-pointer focus:outline-none"
               >
                 <Avatar
                   src={user.avatarUrl}
@@ -393,10 +374,10 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                   size="sm"
                 />
                 <div className="hidden sm:flex flex-col text-start">
-                  <span className="text-xs font-semibold leading-tight text-foreground truncate max-w-[120px]">
+                  <span className="text-xs font-semibold leading-tight text-primary-foreground truncate max-w-[120px]">
                     {user.fullName}
                   </span>
-                  <span className="text-xs text-muted-foreground truncate">
+                  <span className="text-xs text-primary-foreground/80 truncate">
                     {ROLE_LABELS[user.role]}
                   </span>
                 </div>

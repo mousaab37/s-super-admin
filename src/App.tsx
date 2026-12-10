@@ -6,7 +6,6 @@ import { RoleGuard } from "./routes/RoleGuard";
 import { Login } from "./pages/Login";
 import { NotFound } from "./pages/NotFound";
 import { Toaster } from "./components/ui/sonner";
-import { useUIStore } from "./store/uiStore";
 import { useAuthStore } from "./store/authStore";
 
 const Dashboard = lazy(() => import("./pages/Dashboard").then((m) => ({ default: m.Dashboard })));
@@ -47,20 +46,12 @@ const FinanceReportPage = lazy(() => import("./pages/reports/FinanceReportPage")
 const PlaceholderPage = lazy(() => import("./pages/PlaceholderPage").then((m) => ({ default: m.PlaceholderPage })));
 
 export default function App() {
-  const { theme } = useUIStore();
   const { checkSession } = useAuthStore();
 
   useEffect(() => {
     // Check and restore real Supabase Auth session
     checkSession();
-
-    // Sync initial dark mode class
-    if (theme === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-  }, [theme, checkSession]);
+  }, [checkSession]);
 
   return (
     <BrowserRouter>

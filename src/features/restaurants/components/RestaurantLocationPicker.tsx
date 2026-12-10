@@ -1,3 +1,4 @@
+import { BRAND_RED } from "../../../lib/brand";
 import React, { useState, useEffect, useCallback } from "react";
 import { MapContainer, TileLayer, Marker, Polygon as LPolygon, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
@@ -86,7 +87,7 @@ function createRestaurantPinIcon() {
     html: `
       <div style="width: 40px; height: 48px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; cursor: grab;" class="active:cursor-grabbing">
         <!-- Pin circular head (40x40) -->
-        <div style="width: 40px; height: 40px; border-radius: 9999px; background-color: #ff5a1f; color: white; border: 2.5px solid #ffffff; box-shadow: 0 4px 14px rgba(0,0,0,0.25); display: flex; align-items: center; justify-content: center; z-index: 2;">
+        <div style="width: 40px; height: 40px; border-radius: 9999px; background-color: ${BRAND_RED}; color: white; border: 2.5px solid white; box-shadow: 0 4px 14px rgba(0,0,0,0.25); display: flex; align-items: center; justify-content: center; z-index: 2;">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 2h-3a3 3 0 0 0-3 3v14a3 3 0 0 0 3 3h3a3 3 0 0 0 3-3V5a3 3 0 0 0-3-3Z"/>
             <path d="M6 2v20"/>
@@ -94,7 +95,7 @@ function createRestaurantPinIcon() {
           </svg>
         </div>
         <!-- Pin needle tip pointing down to exactly y = 48px, x = 20px -->
-        <div style="width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 10px solid #ff5a1f; margin-top: -3px; z-index: 1;"></div>
+        <div style="width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 10px solid ${BRAND_RED}; margin-top: -3px; z-index: 1;"></div>
         <!-- Shadow contact dot directly under tip -->
         <div style="position: absolute; bottom: 0px; left: 17px; width: 6px; height: 2px; border-radius: 9999px; background-color: rgba(0,0,0,0.3); z-index: 0;"></div>
       </div>
@@ -453,7 +454,7 @@ export const RestaurantLocationPicker: React.FC<RestaurantLocationPickerProps> =
 
         {/* Floating guidance overlay */}
         <div className="absolute top-2.5 end-2.5 z-[400] bg-background/90 px-2.5 py-1 rounded-lg border text-xs text-foreground font-medium flex items-center gap-1.5 pointer-events-none">
-          <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-success animate-pulse motion-reduce:animate-none" />
           <span>انقر على الخريطة أو اسحب المؤشر لتحديد موقع المطعم</span>
         </div>
 

@@ -392,7 +392,7 @@ export const OffersDashboardTab: React.FC = () => {
         </div>
 
         {isLoading ? (
-          <div className="py-16 text-center text-xs text-muted-foreground animate-pulse border rounded-lg bg-card">
+          <div className="py-16 text-center text-xs text-muted-foreground animate-pulse motion-reduce:animate-none border rounded-lg bg-card">
             جارٍ تحميل العروض الترويجية...
           </div>
         ) : isError ? (
@@ -464,11 +464,11 @@ export const OffersDashboardTab: React.FC = () => {
 
                     {/* Target info on bottom of image */}
                     <div className="absolute bottom-2.5 start-2.5 end-2.5 text-white">
-                      <h4 className="text-sm font-bold leading-tight drop-shadow-sm line-clamp-1">
+                      <h4 className="text-sm font-bold leading-tight line-clamp-1">
                         {offer.title}
                       </h4>
                       {targetName(offer) && (
-                        <p className="text-xs text-white/90 drop-shadow-sm flex items-center gap-1 mt-0.5">
+                        <p className="text-xs text-white/90 flex items-center gap-1 mt-0.5">
                           <Store className="w-3 h-3 text-primary" />
                           <span>{targetName(offer)}</span>
                         </p>

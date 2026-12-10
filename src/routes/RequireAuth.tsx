@@ -14,7 +14,7 @@ export const RequireAuth: React.FC<{ children: React.ReactNode }> = ({
       <div className="min-h-screen w-full flex flex-col items-center justify-center bg-background p-4">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <p className="text-xs text-muted-foreground animate-pulse">
+          <p className="text-xs text-muted-foreground animate-pulse motion-reduce:animate-none">
             جاري التحقق من جلسة المشرف...
           </p>
         </div>
@@ -39,7 +39,7 @@ export const PublicOnly: React.FC<{ children: React.ReactNode }> = ({
       <div className="min-h-screen w-full flex flex-col items-center justify-center bg-background p-4">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <p className="text-xs text-muted-foreground animate-pulse">
+          <p className="text-xs text-muted-foreground animate-pulse motion-reduce:animate-none">
             جاري التحقق من الجلسة...
           </p>
         </div>

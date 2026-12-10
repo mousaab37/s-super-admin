@@ -1,3 +1,4 @@
+import { CallPill } from "../../../components/shared/CallPill";
 import { DEFAULT_RPC_ERROR } from "../../../lib/http/rpcErrorMap";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
@@ -158,9 +159,10 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
               <div dir="ltr" className="text-xs text-muted-foreground flex items-center gap-1">
                 <Phone className="w-3 h-3 text-muted-foreground" />
                 {order.customer?.phone ? (
-                  <a href={`tel:${order.customer.phone}`} className="hover:underline">
-                    {order.customer.phone}
-                  </a>
+                  <>
+                    <span>{order.customer.phone}</span>
+                    <CallPill phone={order.customer.phone} />
+                  </>
                 ) : (
                   <span>—</span>
                 )}

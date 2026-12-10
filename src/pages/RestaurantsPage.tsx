@@ -373,7 +373,7 @@ export const RestaurantsPage: React.FC = () => {
       {isLoading && (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {[1, 2, 3].map((n) => (
-            <Card key={n} className="border p-4 space-y-3 bg-card animate-pulse">
+            <Card key={n} className="border p-4 space-y-3 bg-card animate-pulse motion-reduce:animate-none">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-lg bg-muted shrink-0" />
                 <div className="space-y-1.5 flex-1">
@@ -463,7 +463,7 @@ export const RestaurantsPage: React.FC = () => {
                         "https://images.unsplash.com/photo-1550547660-d9450f859349?w=150&auto=format&fit=crop&q=80"
                       }
                       alt={rst.restaurantName}
-                      className="w-12 h-12 rounded-lg object-cover border shrink-0 bg-muted"
+                      className="w-12 h-12 rounded-md object-cover border border-border shrink-0 bg-muted"
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
