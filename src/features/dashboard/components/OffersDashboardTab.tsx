@@ -6,23 +6,14 @@ import {
   Plus,
   Pencil,
   Trash2,
-  Eye,
   Store,
-  Calendar,
-  CheckCircle2,
-  XCircle,
-  ExternalLink,
-  Layers,
-  Power,
   RefreshCw,
-  Database,
-  ArrowRight,
   Sparkles,
 } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { Badge } from "../../../components/ui/badge";
 import { FilterBar } from "../../../components/shared/FilterBar";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../../../components/ui/card";
+import { Card, CardContent } from "../../../components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -581,7 +572,7 @@ export const OffersDashboardTab: React.FC = () => {
               {/* Badge Text */}
               <div className="space-y-1.5">
                 <Label htmlFor="offer-badge" className="text-xs font-semibold">
-                  نص شارة العرض المميزة (Badge)
+                  نص شارة العرض المميزة
                 </Label>
                 <Input
                   id="offer-badge"

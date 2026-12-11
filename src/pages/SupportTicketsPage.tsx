@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
 import { Link, useSearchParams } from "react-router-dom";
-import { Bike, Inbox, RefreshCw, Send, Store, User } from "lucide-react";
+import { RefreshCw, Send } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "../components/shared/PageHeader";
-import { MetricCard } from "../components/shared/MetricCard";
 import { DataTable } from "../components/shared/DataTable";
 import { ErrorState } from "../components/shared/EmptyState";
 import { Badge } from "../components/ui/badge";
@@ -49,15 +48,9 @@ const StatusBadge: React.FC<{ status: string }> = ({ status }) => (
   </Badge>
 );
 
-const SenderBadge: React.FC<{ type: string }> = ({ type }) => {
-  const Icon = type === "driver" ? Bike : type === "restaurant" ? Store : User;
-  return (
-    <Badge variant="secondary" className="gap-1 text-xs">
-      <Icon className="w-3 h-3" />
-      {ticketSenderLabel(type)}
-    </Badge>
-  );
-};
+const SenderBadge: React.FC<{ type: string }> = ({ type }) => (
+  <span className="text-xs text-muted-foreground">{ticketSenderLabel(type)}</span>
+);
 
 const senderLabel = (t: SupportTicket) => t.sender_name || t.sender_phone || "—";
 
@@ -190,7 +183,7 @@ const TicketSheet: React.FC<{
                       {m.authorName || (m.is_staff ? "الدعم" : "المرسل")}
                     </p>
                     <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                    <p className="text-[10px] text-muted-foreground font-mono">{formatDate(m.created_at)}</p>
+                    <p className="text-xs text-muted-foreground">{formatDate(m.created_at)}</p>
                   </div>
                 </div>
               ))}
@@ -218,7 +211,7 @@ const TicketSheet: React.FC<{
                   </Select>
                 </div>
                 {ticket.status === "closed" && (
-                  <p className="text-xs text-warning">التذكرة مغلقة. الرد سيعيدها إلى «تم الرد».</p>
+                  <p className="text-xs text-warning-strong">التذكرة مغلقة. الرد سيعيدها إلى «تم الرد».</p>
                 )}
                 <Textarea
                   value={text}
@@ -296,7 +289,7 @@ export const SupportTicketsPage: React.FC = () => {
       header: "رقم التذكرة",
       enableSorting: false,
       cell: ({ row }) => (
-        <span className="font-mono text-xs font-bold" dir="ltr">#{row.original.ticket_number}</span>
+        <span className="text-sm tabular-nums text-muted-foreground" dir="ltr">#{row.original.ticket_number}</span>
       ),
     },
     {
@@ -304,25 +297,11 @@ export const SupportTicketsPage: React.FC = () => {
       header: "المرسل",
       enableSorting: false,
       cell: ({ row }) => (
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-1.5">
-            <span className="font-semibold text-xs">{senderLabel(row.original)}</span>
-            <SenderBadge type={row.original.sender_type} />
-          </div>
-          {row.original.sender_phone && (
-            <p className="font-mono text-xs text-muted-foreground" dir="ltr">{row.original.sender_phone}</p>
-          )}
-          {row.original.restaurant_name && (
-            <p className="text-xs text-muted-foreground">{row.original.restaurant_name}</p>
-          )}
+        <div>
+          <p className="font-medium">{senderLabel(row.original)}</p>
+          <SenderBadge type={row.original.sender_type} />
         </div>
       ),
-    },
-    {
-      id: "category",
-      header: "النوع",
-      enableSorting: false,
-      cell: ({ row }) => <span className="text-xs">{ticketCategoryLabel(row.original.category)}</span>,
     },
     {
       id: "subject",
@@ -330,8 +309,8 @@ export const SupportTicketsPage: React.FC = () => {
       enableSorting: false,
       cell: ({ row }) => (
         <div className="max-w-[280px] space-y-0.5">
-          <p className="text-xs font-semibold truncate">{row.original.subject}</p>
-          <p className="text-xs text-muted-foreground line-clamp-1 break-words">{row.original.body}</p>
+          <p className="font-medium truncate">{row.original.subject}</p>
+          <p className="text-xs text-muted-foreground">{ticketCategoryLabel(row.original.category)}</p>
         </div>
       ),
     },
@@ -342,17 +321,11 @@ export const SupportTicketsPage: React.FC = () => {
       cell: ({ row }) => <StatusBadge status={row.original.status} />,
     },
     {
-      id: "messages",
-      header: "الردود",
-      enableSorting: false,
-      cell: ({ row }) => <span className="font-mono text-xs">{row.original.message_count}</span>,
-    },
-    {
       id: "last",
       header: "آخر نشاط",
       enableSorting: false,
       cell: ({ row }) => (
-        <span className="text-muted-foreground font-mono text-xs whitespace-nowrap">
+        <span className="text-muted-foreground text-xs whitespace-nowrap">
           {formatDate(row.original.last_message_at ?? row.original.created_at)}
         </span>
       ),
@@ -363,6 +336,7 @@ export const SupportTicketsPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="الدعم والتذاكر"
+        badge={newCount.data ? <Badge>{newCount.data} جديدة</Badge> : undefined}
         actions={
           <Button
             variant="outline"
@@ -372,9 +346,9 @@ export const SupportTicketsPage: React.FC = () => {
               void newCount.refetch();
             }}
             disabled={isFetching}
-            className="gap-1.5 text-xs"
+            className="gap-1.5"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`} />
             <span>تحديث</span>
           </Button>
         }
@@ -434,9 +408,6 @@ export const SupportTicketsPage: React.FC = () => {
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <MetricCard title="جديدة" value={newCount.data ?? 0} icon={Inbox} />
-          </div>
           <DataTable
             columns={columns}
             data={rows}
@@ -447,7 +418,6 @@ export const SupportTicketsPage: React.FC = () => {
             onRowClick={(t) => setSelected(t)}
             getRowLabel={(t) => `تذكرة #${t.ticket_number}`}
             emptyTitle="لا تذاكر"
-            emptyDescription="لا نتائج مطابقة للفلاتر الحالية."
           />
           <LogPager
             total={total}

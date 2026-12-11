@@ -1,6 +1,5 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Banknote, Percent, Truck, TrendingUp } from "lucide-react";
 import { MetricCard } from "../../components/shared/MetricCard";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../components/ui/table";
@@ -34,16 +33,15 @@ export const FinanceReportPage: React.FC = () => {
       {report && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <MetricCard title="المبيعات" value={formatCurrency(report.gmv)} icon={Banknote}>
+            <MetricCard title="المبيعات" value={formatCurrency(report.gmv)}>
               <p className="mt-2 text-xs tabular-nums text-muted-foreground">{report.delivered_orders} طلب مسلَّم</p>
             </MetricCard>
-            <MetricCard title="عمولات المطاعم" value={formatCurrency(report.restaurant_commissions)} icon={Percent} />
-            <MetricCard title="حصة المنصة من التوصيل" value={formatCurrency(report.delivery_commissions)} icon={Truck} />
+            <MetricCard title="عمولات المطاعم" value={formatCurrency(report.restaurant_commissions)} />
+            <MetricCard title="حصة المنصة من التوصيل" value={formatCurrency(report.delivery_commissions)} />
             <MetricCard
               title="صافي الربح"
               value={formatCurrencyExact(report.net_profit)}
-              valueClassName={report.net_profit < 0 ? "text-destructive" : report.net_profit > 0 ? "text-success" : "text-foreground"}
-              icon={TrendingUp}
+              valueClassName={report.net_profit < 0 ? "text-destructive" : report.net_profit > 0 ? "text-success-strong" : "text-foreground"}
             />
           </div>
 

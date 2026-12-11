@@ -26,7 +26,6 @@ import {
   Power,
   UtensilsCrossed,
   Layers,
-  Database,
   RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -456,7 +455,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                           size="iconSm"
                           onClick={() => handleToggleAvailable(item)}
                           title={item.isAvailable ? "تعطيل الصنف" : "إتاحة الصنف"}
-                          className={item.isAvailable ? "text-success" : "text-muted-foreground"}
+                          className={item.isAvailable ? "text-success-strong" : "text-muted-foreground"}
                         >
                           <Power className="w-3.5 h-3.5" />
                         </Button>)}

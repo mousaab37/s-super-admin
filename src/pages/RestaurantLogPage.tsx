@@ -270,7 +270,6 @@ export const RestaurantLogPage: React.FC = () => {
       <div className="space-y-6">
         <PageHeader
           title="سجل المطاعم"
-          subtitle="قرارات المطاعم في الطلبات وتعديلاتها على المنيو والأسعار وساعات العمل والبيانات"
         />
 
         <div className="flex flex-wrap items-end gap-3">

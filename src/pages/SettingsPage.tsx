@@ -4,7 +4,6 @@ import {
   Settings,
   Percent,
   Clock,
-  ShieldAlert,
   Save,
   RefreshCw,
   Loader2,
@@ -635,30 +634,20 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
       <PageHeader
-        title="إعدادات المنصة والسياسات التشغيلية"
+        title="الإعدادات"
         actions={
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground font-mono">
-              آخر تحديث: {saved?.updatedAt ? formatDate(saved.updatedAt) : "—"} (
-              {updatedByName || "—"})
-            </span>
-          </div>
+          <span className="text-xs text-muted-foreground">
+            آخر تحديث: {saved?.updatedAt ? formatDate(saved.updatedAt) : "—"} · {updatedByName || "—"}
+          </span>
         }
       />
 
       {/* Read-only notice for users without settings.edit */}
       {!canEdit && (
-        <div className="p-3.5 rounded-lg border border-warning/30 bg-warning-soft/50 text-xs text-warning flex items-start gap-2.5">
-          <ShieldAlert className="w-4 h-4 shrink-0 text-warning mt-0.5" />
-          <div>
-            <p className="font-semibold">وضع القراءة فقط</p>
-            <p className="mt-0.5">
-              يمكنك معاينة قيم الإعدادات والسياسات، بينما يقتصر تعديلها على مدير النظام.
-            </p>
-          </div>
-        </div>
+        <p className="rounded-lg bg-warning-soft px-4 py-2.5 text-sm text-warning-strong">
+          للقراءة فقط: التعديل لمدير النظام.
+        </p>
       )}
 
       {loadError && (

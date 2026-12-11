@@ -163,7 +163,7 @@ export function DataTable<TData, TValue>({
                   setGlobalFilter(e.target.value);
                 }
               }}
-              className="ps-9 pe-3 h-9 text-xs rounded-lg border-border"
+              className="ps-9 pe-3 h-9 text-sm rounded-lg border-border"
             />
           </div>
         )}
@@ -188,12 +188,12 @@ export function DataTable<TData, TValue>({
                   return (
                     <TableHead
                       key={header.id}
-                      className={`whitespace-nowrap select-none text-xs font-medium text-muted-foreground ${cellClass(getColumnMeta(header.column.columnDef))}`}
+                      className={`select-none ${cellClass(getColumnMeta(header.column.columnDef))}`}
                     >
                       {header.isPlaceholder ? null : canSort ? (
                         <button
                           type="button"
-                          className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors group cursor-pointer focus:outline-none"
+                          className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors group cursor-pointer focus-visible:outline-none focus-visible:text-foreground"
                           onClick={header.column.getToggleSortingHandler()}
                         >
                           <span>
@@ -207,7 +207,7 @@ export function DataTable<TData, TValue>({
                           ) : isSorted === "desc" ? (
                             <ArrowDown className="h-3.5 w-3.5 text-primary shrink-0" />
                           ) : (
-                            <ArrowUpDown className="h-3.5 w-3.5 opacity-40 group-hover:opacity-100 transition-opacity shrink-0" />
+                            <ArrowUpDown className="h-3.5 w-3.5 opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60 transition-opacity shrink-0" />
                           )}
                         </button>
                       ) : (
@@ -234,7 +234,7 @@ export function DataTable<TData, TValue>({
                 <TableRow key={`skeleton_${idx}`} className="animate-pulse motion-reduce:animate-none">
                   {columns.map((_, colIdx) => (
                     <TableCell key={`cell_${colIdx}`} className="py-4">
-                      <div className="h-4 bg-muted/60 rounded w-4/5" />
+                      <div className="h-4 bg-muted rounded w-4/5" />
                     </TableCell>
                   ))}
                 </TableRow>
@@ -246,8 +246,8 @@ export function DataTable<TData, TValue>({
                   data-state={row.getIsSelected() && "selected"}
                   className={
                     onRowClick
-                      ? "cursor-pointer hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:bg-muted/60"
-                      : "hover:bg-muted/30 transition-colors"
+                      ? "cursor-pointer focus-visible:outline-none focus-visible:bg-muted/60"
+                      : undefined
                   }
                   {...(onRowClick
                     ? {
@@ -295,8 +295,8 @@ export function DataTable<TData, TValue>({
         </Table>
       </div>
 
-      {/* Pagination Footer with shadcn Select & Button */}
-      {!hidePagination && (
+      {/* Footer only when there is something to page through (smallest page size is 5). */}
+      {!hidePagination && totalRows > 5 && (
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground pt-1 px-1">
         <div className="text-start">
           {t("common.showingCount", {
@@ -330,7 +330,7 @@ export function DataTable<TData, TValue>({
           </div>
 
           {/* Page Counter */}
-          <div className="font-medium">
+          <div className="font-medium tabular-nums">
             {t("common.pageOf", { current: currentPage, total: pageCount })}
           </div>
 

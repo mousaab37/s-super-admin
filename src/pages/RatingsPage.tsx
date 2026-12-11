@@ -4,7 +4,6 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { Star, Store, Bike, RefreshCw, Award } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
-import { MetricCard } from "../components/shared/MetricCard";
 import { DataTable } from "../components/shared/DataTable";
 import { ErrorState } from "../components/shared/EmptyState";
 import { Badge } from "../components/ui/badge";
@@ -49,7 +48,7 @@ const StarDisplay: React.FC<{ value: number }> = ({ value }) => (
       <Star
         key={n}
         className={`w-3.5 h-3.5 ${
-          n <= value ? "fill-warning text-warning" : "fill-muted/40 text-muted-foreground/30"
+          n <= value ? "fill-warning text-warning-strong" : "fill-muted/40 text-muted-foreground/30"
         }`}
       />
     ))}
@@ -252,7 +251,7 @@ export const RatingsPage: React.FC = () => {
       cell: ({ row }) =>
         row.original.rating != null && row.original.total_reviews ? (
           <span className="inline-flex items-center gap-1 font-mono font-bold text-xs">
-            <Star className="w-3.5 h-3.5 fill-warning text-warning" />
+            <Star className="w-3.5 h-3.5 fill-warning text-warning-strong" />
             {row.original.rating.toFixed(1)}
           </span>
         ) : (
@@ -363,9 +362,7 @@ export const RatingsPage: React.FC = () => {
             />
           ) : (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <MetricCard title="عدد التقييمات (حسب الفلتر الحالي)" value={total} icon={Award} />
-              </div>
+              <p className="text-sm text-muted-foreground">{total} تقييم</p>
 
               <DataTable
                 columns={recordColumns}

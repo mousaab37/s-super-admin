@@ -22,7 +22,7 @@ const Row: React.FC<RowProps> = ({ label, value, hint, tone = "muted", emphasis 
     <div
       className={cn(
         "flex justify-between items-center",
-        tone === "success" ? "text-success font-medium" : "text-muted-foreground",
+        tone === "success" ? "text-success-strong font-medium" : "text-muted-foreground",
         emphasis && "pt-2 border-t text-sm font-bold text-foreground"
       )}
     >

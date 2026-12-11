@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { Button } from "../../../components/ui/button";
 import { Textarea } from "../../../components/ui/textarea";
 import { Label } from "../../../components/ui/label";
-import { Avatar } from "../../../components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -191,32 +190,11 @@ export const DriversTable: React.FC<DriversTableProps> = ({
         accessorFn: (d) =>
           [d.fullName, d.phone, d.username, d.plateNumber, d.vehicleType].filter(Boolean).join(" "),
         cell: ({ row }) => (
-          <div className="flex items-center gap-3 min-w-[11rem]">
-            <Avatar size="md" fallback={row.original.fullName.trim().charAt(0)} />
-            <div className="min-w-0">
-              <p className="font-medium text-foreground truncate">{row.original.fullName}</p>
-              <p className="text-xs text-muted-foreground" dir="ltr">
-                {row.original.phone || "—"}
-              </p>
-            </div>
-          </div>
-        ),
-      },
-      {
-        id: "vehicle",
-        header: "المركبة",
-        enableSorting: false,
-        enableGlobalFilter: false,
-        meta: { hideOnMobile: true },
-        accessorFn: (d) => [d.vehicleType, d.plateNumber].filter(Boolean).join("، ") || "—",
-        cell: ({ row }) => (
-          <div className="text-sm">
-            <p className="text-foreground">{row.original.vehicleType ?? "—"}</p>
-            {row.original.plateNumber && (
-              <p className="text-xs text-muted-foreground" dir="ltr">
-                {row.original.plateNumber}
-              </p>
-            )}
+          <div className="min-w-[10rem]">
+            <p className="font-medium text-foreground truncate">{row.original.fullName}</p>
+            <p className="text-xs text-muted-foreground">
+              <bdi dir="ltr">{row.original.phone || "—"}</bdi>
+            </p>
           </div>
         ),
       },
@@ -327,7 +305,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({
         searchPlaceholder="بحث بالاسم أو الهاتف أو اللوحة..."
         emptyTitle={
           drivers.length === 0
-            ? "لا يوجد كباتن بعد. أضف أول كابتن من زر (إضافة كابتن توصيل جديد)."
+            ? "لا يوجد كباتن بعد."
             : "لا يوجد كباتن مطابقون لشروط التصفية الحالية."
         }
         onRowClick={(d) => setViewingId(d.id)}

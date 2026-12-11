@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import {
   Card,
   CardHeader,
-  CardTitle,
   CardContent,
 } from "../../../components/ui/card";
 import { Button } from "../../../components/ui/button";
@@ -23,27 +22,14 @@ import { OrderStatusTransitionModal } from "./OrderStatusTransitionModal";
 import { AssignDriverModal } from "./AssignDriverModal";
 import type { Order, OrderStatus } from "../types";
 import { formatCurrency } from "../../../lib/utils";
-import {
-  Flame,
-  Search,
-  PlusCircle,
-  Clock,
-  MapPin,
-  UtensilsCrossed,
-  Bike,
-  Eye,
-  ArrowRightLeft,
-  RefreshCw,
-  ShoppingBag,
-} from "lucide-react";
-import { Badge } from "../../../components/ui/badge";
+import { Search, RefreshCw } from "lucide-react";
 
 const ACTIVE_TABS: Array<{ id: OrderStatus | "all"; label: string; countColor: string }> = [
-  { id: "all", label: "كافة الطلبات المباشرة", countColor: "bg-primary/10 text-primary" },
-  { id: "pending", label: "بانتظار التأكيد", countColor: "bg-warning/10 text-warning" },
+  { id: "all", label: "الكل", countColor: "bg-primary/10 text-primary" },
+  { id: "pending", label: "بانتظار التأكيد", countColor: "bg-warning/10 text-warning-strong" },
   { id: "preparing", label: "قيد التحضير", countColor: "bg-info/10 text-info" },
-  { id: "ready_for_pickup", label: "جاهزة للاستلام", countColor: "bg-success/10 text-success" },
-  { id: "out_for_delivery", label: "في الطريق للعميل", countColor: "bg-success/10 text-success" },
+  { id: "ready_for_pickup", label: "جاهزة", countColor: "bg-success/10 text-success-strong" },
+  { id: "out_for_delivery", label: "في الطريق", countColor: "bg-success/10 text-success-strong" },
 ];
 
 interface LiveOrdersBoardProps {
@@ -117,41 +103,6 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
 
   return (
     <div className="space-y-4">
-      {/* Top Banner & Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg border bg-card text-card-foreground">
-        <div className="flex items-center gap-3">
-          <div className="text-primary">
-            <Flame className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-base font-bold flex items-center gap-2">
-              <span>غرفة العمليات ومتابعة الطلبات المباشرة</span>
-              <Badge variant="success">
-                <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse motion-reduce:animate-none" />
-                متصل بالوقت الفعلي
-              </Badge>
-            </h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              تحديث فوري مع تنبيهات صوتية للطلبات الواردة.
-            </p>
-          </div>
-        </div>
-
-        {/* Action Controls */}
-        <div className="flex items-center gap-2">
-          {/* Manual Refresh */}
-          <Button
-            variant="ghost"
-            size="iconSm"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            title="تحديث البيانات"
-          >
-            <RefreshCw className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`} />
-          </Button>
-        </div>
-      </div>
-
       {/* Tabs and Search Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         {/* Status Filter Tabs - Reusable FilterBar */}
@@ -165,15 +116,27 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
           }))}
         />
 
-        {/* Search Input */}
-        <div className="relative w-full md:w-72 shrink-0">
+        <div className="flex w-full items-center gap-2 md:w-80 shrink-0">
+        <div className="relative flex-1">
           <Search className="absolute start-3 top-2.5 w-4 h-4 text-muted-foreground pointer-events-none" />
           <Input
             placeholder="بحث برقم الطلب أو الهاتف أو المطعم..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="ps-9 h-9 text-xs border-border hover:border-primary/40 focus:border-primary focus:ring-1 focus:ring-primary/20 text-foreground transition-all"
+            className="ps-9 h-9 text-sm"
           />
+        </div>
+          <Button
+            variant="outline"
+            size="iconSm"
+            className="h-9 w-9 shrink-0"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            title="تحديث"
+            aria-label="تحديث"
+          >
+            <RefreshCw className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`} />
+          </Button>
         </div>
       </div>
 
@@ -196,16 +159,8 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
           </Button>
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="p-12 text-center border rounded-lg bg-card space-y-3">
-          <div className="flex items-center justify-center mx-auto text-muted-foreground">
-            <ShoppingBag className="w-6 h-6" />
-          </div>
-          <h3 className="font-semibold text-base">لا توجد طلبات نشطة الآن</h3>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-            {searchQuery
-              ? "لم يتم العثور على طلبات تطابق معايير البحث. جرب تغيير كلمة البحث."
-              : "ستظهر هنا الطلبات الجديدة فور وصولها."}
-          </p>
+        <div className="py-16 text-center space-y-3">
+          <h3 className="font-semibold text-base">{searchQuery ? "لا نتائج" : "لا طلبات جارية الآن"}</h3>
           {searchQuery && (
             <Button variant="outline" size="sm" onClick={() => setSearchQuery("")}>
               مسح البحث
@@ -224,87 +179,44 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                 key={order.id}
                 dir="rtl"
                 className={`overflow-hidden rounded-lg border text-start bg-card ${
-                  isHighUrgency
-                    ? "border-warning/60 ring-1 ring-warning/20"
-                    : "border-border/80"
+                  isHighUrgency ? "border-warning" : "border-border"
                 }`}
               >
                 {/* Header with Order Number & Time Elapsed */}
-                <CardHeader className="p-4 pb-3 border-b border-border bg-card flex flex-row items-center justify-between space-y-0">
-                  <div className="space-y-0.5">
-                    <span dir="ltr" className="font-mono text-sm font-bold text-foreground">
+                <CardHeader className="p-4 pb-0 flex flex-row items-start justify-between space-y-0">
+                  <div>
+                    <span dir="ltr" className="text-base font-bold tabular-nums text-foreground">
                       #{order.order_number}
                     </span>
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Clock className="w-3.5 h-3.5 text-muted-foreground" />
-                      <span>{getElapsedMinutes(order.created_at)}</span>
-                    </div>
+                    <p className="text-xs text-muted-foreground">{getElapsedMinutes(order.created_at)}</p>
                   </div>
                   <OrderStatusBadge status={order.status} />
                 </CardHeader>
 
-                {/* Card Body */}
-                <CardContent className="p-4 space-y-3.5 text-xs">
-                  {/* Restaurant Info */}
-                  <div className="flex items-start gap-2.5">
-                    <div className="w-7 h-7 rounded-lg border border-primary/20 text-primary flex items-center justify-center shrink-0 mt-0.5 bg-transparent">
-                      <UtensilsCrossed className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-semibold text-foreground text-xs truncate">
-                        {order.restaurant?.restaurant_name}
-                      </div>
-                      <div className="text-muted-foreground text-xs truncate">
-                        {order.restaurant?.address}
-                      </div>
-                    </div>
+                <CardContent className="p-4 space-y-3 text-sm">
+                  <div className="space-y-1">
+                    <p className="font-semibold text-foreground truncate">{order.restaurant?.restaurant_name}</p>
+                    <p className="text-muted-foreground truncate">
+                      {order.customer?.full_name || "زبون غير معروف"}
+                    </p>
                   </div>
 
-                  {/* Customer Info */}
-                  <div className="flex items-start gap-2.5 pt-2.5 border-t border-border">
-                    <div className="w-7 h-7 rounded-lg border border-border text-muted-foreground flex items-center justify-center shrink-0 mt-0.5 bg-transparent">
-                      <MapPin className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-medium text-foreground text-xs">
-                        {order.customer?.full_name || "زبون غير معروف"}
-                      </div>
-                      <div dir="ltr" className="text-muted-foreground text-xs text-start font-mono">
-                        {order.customer?.phone || "—"}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Items Preview */}
-                  <div className="p-2.5 rounded-lg bg-card border border-border text-xs space-y-1">
-                    <div className="flex items-center justify-between text-muted-foreground font-medium">
-                      <span>الأصناف ({order.items?.length || 0}):</span>
-                      <span className="font-mono font-bold text-foreground">
-                        {formatCurrency(order.total_amount)} كاش
-                      </span>
-                    </div>
-                    <div className="text-foreground/80 font-medium truncate">
-                      {order.items?.map((it) => `${it.quantity}x ${it.item_name}`).join(" • ")}
-                    </div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="min-w-0 truncate text-muted-foreground">
+                      {order.items?.map((it) => `${it.quantity}× ${it.item_name}`).join("، ")}
+                    </p>
+                    <span className="shrink-0 font-semibold tabular-nums text-foreground">
+                      {formatCurrency(order.total_amount)}
+                    </span>
                   </div>
 
                   {/* Captain status and assignment */}
-                  <div className="flex items-center justify-between text-xs pt-1">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <Bike className={`w-3.5 h-3.5 shrink-0 ${order.driver ? "text-success" : "text-warning"}`} />
+                  <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+                    <div className="min-w-0 truncate">
                       {order.driver ? (
-                        <div className="flex items-center gap-1.5 truncate">
-                          <span className="font-semibold text-foreground truncate">
-                            {order.driver.full_name}
-                          </span>
-                          <Badge variant="success" className="shrink-0">
-                            معيَّن
-                          </Badge>
-                        </div>
+                        <span className="text-foreground">الكابتن: {order.driver.full_name}</span>
                       ) : (
-                        <span className="text-warning font-medium truncate">
-                          بانتظار كابتن (توزيع آلي)
-                        </span>
+                        <span className="font-medium text-warning-strong">بانتظار كابتن</span>
                       )}
                     </div>
 
@@ -312,7 +224,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-6 text-xs px-2 text-primary font-medium hover:bg-primary/10 shrink-0"
+                        className="h-7 px-2 text-primary shrink-0"
                         onClick={() => setSelectedOrderForDriver(order)}
                       >
                         {order.driver ? "تغيير الكابتن" : "تعيين كابتن"}
@@ -321,23 +233,21 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                   </div>
 
                   {/* Card Action Buttons */}
-                  <div className={`grid gap-2 pt-2.5 border-t border-border/60 ${canChangeStatus ? "grid-cols-2" : "grid-cols-1"}`}>
+                  <div className={`grid gap-2 ${canChangeStatus ? "grid-cols-2" : "grid-cols-1"}`}>
                     <Button
                       variant="outline"
                       size="sm"
-                      className="w-full text-xs h-8 bg-background hover:bg-muted font-medium"
+                      className="w-full"
                       onClick={() => setSelectedOrderForDetails(order)}
                     >
-                      <Eye className="w-3.5 h-3.5 me-1.5" />
                       التفاصيل
                     </Button>
                     {canChangeStatus && (
                       <Button
                         size="sm"
-                        className="w-full text-xs h-8 font-medium"
+                        className="w-full"
                         onClick={() => setSelectedOrderForTransition(order)}
                       >
-                        <ArrowRightLeft className="w-3.5 h-3.5 me-1.5" />
                         تحديث الحالة
                       </Button>
                     )}

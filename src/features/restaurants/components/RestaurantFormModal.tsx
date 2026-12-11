@@ -25,7 +25,6 @@ import {
   Store,
   UserCheck,
   UserPlus,
-  Key,
   ShieldCheck,
   Copy,
   Check,
@@ -51,7 +50,6 @@ import { RestaurantLocationPicker } from "./RestaurantLocationPicker";
 import { SyrianPhoneInput, extractSyriaLocalDigits } from "../../../components/shared/SyrianPhoneInput";
 import { useAuthStore } from "../../../store/authStore";
 import { supabase } from "../../../lib/supabase/client";
-import { cn } from "../../../lib/utils";
 import type { Restaurant, Category } from "../../../types";
 import { hasPermission } from "../../../lib/roles";
 
@@ -529,20 +527,20 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                   className={`flex items-center gap-2 p-2 rounded-lg border text-xs transition-colors ${
                     currentStep === 1
                       ? "border-primary bg-primary/10 text-primary font-bold"
-                      : "border-success/30 bg-success/5 text-success"
+                      : "border-success/30 bg-success/5 text-success-strong"
                   }`}
                 >
                   <div
                     className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                       currentStep === 1
                         ? "bg-primary text-primary-foreground"
-                        : "bg-success-soft text-success"
+                        : "bg-success-soft text-success-strong"
                     }`}
                   >
                     {createdVendorUserId ? "✓" : "1"}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold">1. حساب التاجر (Auth)</p>
+                    <p className="truncate text-xs font-semibold">1. حساب التاجر</p>
                     <p className="text-xs text-muted-foreground truncate">
                       {createdVendorUserId ? "تم الإنشاء بنجاح" : "اسم المستخدم وكلمة المرور"}
                     </p>
@@ -613,7 +611,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
 
                   {/* Vendor Username */}
                   <div className="space-y-1.5 min-w-0">
-                    <Label className="text-xs">اسم المستخدم للدخول (Username) *</Label>
+                    <Label className="text-xs">اسم المستخدم للدخول *</Label>
                     <Input
                       placeholder="مثال: vendor_forat"
                       value={vendorUsername}
@@ -700,9 +698,9 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
               {!restaurantToEdit && createdVendorUserId && (
                 <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-success/30 bg-success/5 text-xs w-full min-w-0">
                   <div className="flex items-center gap-2 min-w-0">
-                    <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-success-strong shrink-0" />
                     <div className="min-w-0">
-                      <p className="font-semibold text-success text-xs truncate">
+                      <p className="font-semibold text-success-strong text-xs truncate">
                         تم إنشاء حساب التاجر: {vendorFullName}{vendorUsername && ` (@${vendorUsername})`}
                       </p>
                       <p className="text-xs text-muted-foreground truncate">
@@ -865,7 +863,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                           (للقراءة — تُعدَّل من زر العمولة)
                         </span>
                       ) : !canEditCommission ? (
-                        <span className="text-xs text-warning font-medium">
+                        <span className="text-xs text-warning-strong font-medium">
                           (لا تملك صلاحية تعديل العمولة)
                         </span>
                       ) : null}
@@ -913,7 +911,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                           />
                         </label>
                         {imageFile && (
-                          <span className="text-xs text-success font-medium truncate">
+                          <span className="text-xs text-success-strong font-medium truncate">
                             ✓ {imageFile.name}
                           </span>
                         )}
@@ -1033,7 +1031,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
           <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-md max-h-[90vh] overflow-y-auto overflow-x-hidden p-4 sm:p-6 box-border text-start">
             <DialogHeader>
               <div className="flex items-center gap-2">
-                <div className="w-10 h-10 rounded-full bg-success/10 text-success flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-full bg-success/10 text-success-strong flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
@@ -1097,7 +1095,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                 onClick={handleCopyCredentials}
                 className="gap-1.5 text-xs"
               >
-                {copiedCredentials ? <Check className="w-4 h-4 text-success" /> : <Copy className="w-4 h-4" />}
+                {copiedCredentials ? <Check className="w-4 h-4 text-success-strong" /> : <Copy className="w-4 h-4" />}
                 <span>{copiedCredentials ? "تم النسخ بنجاح!" : "نسخ بيانات الدخول"}</span>
               </Button>
 

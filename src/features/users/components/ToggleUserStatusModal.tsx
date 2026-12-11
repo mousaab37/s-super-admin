@@ -80,7 +80,7 @@ export const ToggleUserStatusModal: React.FC<ToggleUserStatusModalProps> = ({
             <div
               className={`p-2 rounded-lg ${
                 nextActive
-                  ? "bg-success-soft text-success"
+                  ? "bg-success-soft text-success-strong"
                   : "bg-destructive/10 text-destructive"
               }`}
             >
@@ -122,7 +122,7 @@ export const ToggleUserStatusModal: React.FC<ToggleUserStatusModalProps> = ({
               </div>
               <div className="flex justify-between text-muted-foreground">
                 <span>الحالة بعد الإجراء:</span>
-                <span className={`font-semibold ${nextActive ? "text-success" : "text-destructive"}`}>
+                <span className={`font-semibold ${nextActive ? "text-success-strong" : "text-destructive"}`}>
                   {nextActive ? "نشط ومفعل" : "معطل وموقوف"}
                 </span>
               </div>

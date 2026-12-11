@@ -1,13 +1,10 @@
 import React, { useState, useEffect } from "react";
 import {
   FileText,
-  Clock,
   RotateCcw,
   CheckCircle2,
-  Coins,
   RefreshCw,
   ShoppingBag,
-  ExternalLink,
 } from "lucide-react";
 import {
   Dialog,
@@ -120,7 +117,7 @@ export const PromoUsageLogModal: React.FC<PromoUsageLogModalProps> = ({
 
           <Card className="p-3 bg-muted/20 border-border/60">
             <span className="text-xs text-muted-foreground">الخصومات الممنوحة</span>
-            <div className="mt-1 text-base font-bold text-success font-mono">
+            <div className="mt-1 text-base font-bold text-success-strong font-mono">
               {formatCurrency(spentAmount)}
             </div>
           </Card>

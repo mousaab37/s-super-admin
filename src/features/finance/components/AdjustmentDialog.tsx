@@ -106,7 +106,7 @@ const AdjustmentForm: React.FC<Omit<AdjustmentDialogProps, "open" | "accountName
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      <p className="rounded-lg border border-border bg-warning-soft p-3 text-sm text-warning">
+      <p className="rounded-lg border border-border bg-warning-soft p-3 text-sm text-warning-strong">
         القيد اليدوي لا يُحذف. للتراجع أضف قيداً معاكساً
       </p>
 

@@ -12,7 +12,6 @@ import {
   Power,
   RefreshCw,
   Pencil,
-  Info,
 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
@@ -357,9 +356,9 @@ export const PlatformOffersPage: React.FC = () => {
             {offer.discountValue > 0 && (
               <div className="flex items-center gap-1 font-bold text-xs text-foreground">
                 {isPct ? (
-                  <Percent className="w-3.5 h-3.5 text-warning shrink-0" />
+                  <Percent className="w-3.5 h-3.5 text-warning-strong shrink-0" />
                 ) : (
-                  <Coins className="w-3.5 h-3.5 text-success shrink-0" />
+                  <Coins className="w-3.5 h-3.5 text-success-strong shrink-0" />
                 )}
                 <span>{isPct ? `${offer.discountValue}%` : `${formatCurrency(offer.discountValue)} للوحدة`}</span>
               </div>
@@ -443,8 +442,8 @@ export const PlatformOffersPage: React.FC = () => {
               title={offer.isActive ? "إيقاف العرض مؤقتاً" : "تفعيل العرض"}
               className={
                 offer.isActive
-                  ? "text-warning hover:text-warning hover:bg-warning/10"
-                  : "text-success hover:bg-success/10"
+                  ? "text-warning-strong hover:text-warning-strong hover:bg-warning/10"
+                  : "text-success-strong hover:bg-success/10"
               }
             >
               <Power className="w-3.5 h-3.5" />
@@ -488,14 +487,11 @@ export const PlatformOffersPage: React.FC = () => {
         }
       />
 
-      <div className="flex items-start gap-2 px-4 py-2.5 rounded-lg border border-primary/20 bg-primary/5 text-xs text-primary">
-        <Info className="w-4 h-4 shrink-0 mt-0.5" />
-        <span>
-          عرض المنصة يشمل تصنيف مطاعم كاملاً أو مطعماً واحداً أو كل المنصة. إن كان على الصنف عرض من المطعم، يُطبَّق عرض المطعم ويُلغى عرض المنصة. العدّادات تتحرك عند الطلب وترجع عند الإلغاء، والحدود والميزانية توقف العرض تلقائياً.
-        </span>
-      </div>
+      <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+        إن كان على الصنف عرض من المطعم، يُطبَّق عرض المطعم بدل عرض المنصة. الحدود والميزانية توقف العرض تلقائياً.
+      </p>
 
-      <div className="flex flex-wrap items-center gap-3 bg-card p-3 rounded-lg border">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="flex-1 min-w-[200px]">
           <Input
             placeholder="بحث بالعنوان أو النطاق..."

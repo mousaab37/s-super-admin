@@ -5,18 +5,12 @@ import { toast } from "sonner";
 import {
   Menu,
   Globe,
-  Bell,
   LogOut,
-  User,
-  ShieldCheck,
   Search,
   Check,
   Volume2,
   VolumeX,
   X,
-  UtensilsCrossed,
-  ShoppingBag,
-  Bike,
 } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 import { useNotificationsStore } from "../../store/notificationsStore";
@@ -25,7 +19,6 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Avatar } from "../ui/avatar";
 import sombsLogo from "../../assets/logo.jpg";
-import { StatusBadge } from "../shared/StatusBadge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -179,18 +172,15 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                 <div className="space-y-2">
                   {quick.data.restaurants.length > 0 && (
                     <div>
-                      <div className="text-xs font-bold text-muted-foreground px-2 py-0.5 flex items-center gap-1">
-                        <UtensilsCrossed className="w-3 h-3 text-primary" />
-                        <span>المطاعم</span>
-                      </div>
+                      <div className="px-2 py-1 text-xs font-medium text-muted-foreground">المطاعم</div>
                       {quick.data.restaurants.map((r) => (
                         <button
                           key={r.id}
                           type="button"
                           onClick={() => go(`/restaurants?search=${encodeURIComponent(r.name)}`)}
-                          className="flex w-full items-center gap-2.5 p-2 rounded-lg hover:bg-muted text-start transition-colors"
+                          className="flex w-full items-center gap-2.5 rounded-md p-2 text-start transition-colors hover:bg-muted"
                         >
-                          <p className="min-w-0 flex-1 text-xs font-semibold text-foreground truncate">{r.name}</p>
+                          <p className="min-w-0 flex-1 text-sm font-medium text-foreground truncate">{r.name}</p>
                           {!r.isActive && <Badge variant="secondary">غير نشط</Badge>}
                         </button>
                       ))}
@@ -199,23 +189,17 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
 
                   {quick.data.drivers.length > 0 && (
                     <div className="pt-1 border-t">
-                      <div className="text-xs font-bold text-muted-foreground px-2 py-0.5 flex items-center gap-1">
-                        <Bike className="w-3 h-3 text-primary" />
-                        <span>الكباتن</span>
-                      </div>
+                      <div className="px-2 py-1 text-xs font-medium text-muted-foreground">الكباتن</div>
                       {quick.data.drivers.map((d) => (
                         <button
                           key={d.id}
                           type="button"
                           onClick={() => go(`/drivers?search=${encodeURIComponent(d.name)}`)}
-                          className="flex w-full items-center gap-2.5 p-2 rounded-lg hover:bg-muted text-start transition-colors"
+                          className="flex w-full items-center gap-2.5 rounded-md p-2 text-start transition-colors hover:bg-muted"
                         >
-                          <div className="w-7 h-7 text-primary flex items-center justify-center font-bold text-sm shrink-0">
-                            {d.name.charAt(0)}
-                          </div>
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-semibold text-foreground truncate">{d.name}</p>
-                            <p className="text-xs text-muted-foreground truncate font-mono" dir="ltr">{d.phone}</p>
+                            <p className="text-sm font-medium text-foreground truncate">{d.name}</p>
+                            <p className="text-xs text-muted-foreground truncate"><bdi dir="ltr">{d.phone}</bdi></p>
                           </div>
                         </button>
                       ))}
@@ -224,10 +208,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
 
                   {quick.data.orders.length > 0 && (
                     <div className="pt-1 border-t">
-                      <div className="text-xs font-bold text-muted-foreground px-2 py-0.5 flex items-center gap-1">
-                        <ShoppingBag className="w-3 h-3 text-primary" />
-                        <span>الطلبات</span>
-                      </div>
+                      <div className="px-2 py-1 text-xs font-medium text-muted-foreground">الطلبات</div>
                       {quick.data.orders.map((o) => (
                         <button
                           key={o.id}
@@ -239,9 +220,9 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                                 : `/orders?search=${encodeURIComponent(o.orderNumber)}`,
                             )
                           }
-                          className="flex w-full items-center gap-2.5 p-2 rounded-lg hover:bg-muted text-start transition-colors"
+                          className="flex w-full items-center gap-2.5 rounded-md p-2 text-start transition-colors hover:bg-muted"
                         >
-                          <p className="min-w-0 flex-1 text-xs font-semibold text-foreground font-mono">#{o.orderNumber}</p>
+                          <p className="min-w-0 flex-1 text-sm font-medium text-foreground font-mono">#{o.orderNumber}</p>
                           <Badge variant="secondary">
                             {ORDER_STATUS_LABELS_AR[o.status as OrderStatus] ?? o.status}
                           </Badge>
@@ -271,7 +252,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
             }
             className={`flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-medium border bg-background ${
               ordering.accepting
-                ? "border-success/30 text-success"
+                ? "border-success/30 text-success-strong"
                 : "border-destructive/30 text-destructive"
             } ${canViewSettings ? "cursor-pointer" : "cursor-default"}`}
           >
@@ -281,7 +262,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
             ) : (
               <span className="hidden md:flex flex-col items-start leading-tight text-start">
                 <span>الطلبات متوقفة</span>
-                <span className="text-[10px] font-normal opacity-80">
+                <span className="text-xs font-normal">
                   {reasonText(ordering)} · {untilText(ordering)}
                 </span>
               </span>
@@ -294,11 +275,12 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
-              size="sm"
-              className="gap-1.5 px-2.5 h-10 text-xs font-medium text-primary-foreground hover:bg-white/10 hover:text-primary-foreground"
+              size="iconSm"
+              aria-label={i18n.language === "ar" ? "اللغة: العربية" : "Language: English"}
+              title={i18n.language === "ar" ? "العربية" : "English"}
+              className="h-10 w-10 text-primary-foreground hover:bg-white/10 hover:text-primary-foreground"
             >
               <Globe className="h-4 w-4" />
-              <span>{i18n.language === "ar" ? "العربية" : "English"}</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-36">
@@ -306,14 +288,14 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
               onClick={() => handleLanguageChange("ar")}
               className="justify-between"
             >
-              <span>العربية (RTL)</span>
+              <span>العربية</span>
               {i18n.language === "ar" && <Check className="h-4 w-4 text-primary" />}
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => handleLanguageChange("en")}
               className="justify-between"
             >
-              <span>English (LTR)</span>
+              <span>English</span>
               {i18n.language === "en" && <Check className="h-4 w-4 text-primary" />}
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -334,29 +316,6 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
             <Volume2 className="h-4 w-4" />
           )}
         </Button>
-
-        {/* Notifications Dropdown */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="iconSm"
-              className="relative h-10 w-10 text-primary-foreground hover:bg-white/10 hover:text-primary-foreground"
-              aria-label="Notifications"
-            >
-              <Bell className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-80 p-2">
-            <div className="flex items-center justify-between px-2 py-1.5">
-              <span className="font-semibold text-sm">التنبيهات المباشرة</span>
-            </div>
-            <DropdownMenuSeparator />
-            <div className="py-6 text-center text-xs text-muted-foreground">
-              لا توجد تنبيهات
-            </div>
-          </DropdownMenuContent>
-        </DropdownMenu>
 
         <div className="h-6 w-px bg-white/30 mx-1 hidden sm:block" />
 
@@ -390,20 +349,8 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                   <p className="text-xs leading-none text-muted-foreground">
                     {user.email}
                   </p>
-                  <div className="pt-1">
-                    <StatusBadge status={user.role} customLabel={ROLE_LABELS[user.role]} showIcon={false} />
-                  </div>
                 </div>
               </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-start gap-2">
-                <User className="h-4 w-4 text-muted-foreground" />
-                <span>الملف الشخصي</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-start gap-2">
-                <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-                <span>صلاحيات الحساب</span>
-              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={handleLogout}

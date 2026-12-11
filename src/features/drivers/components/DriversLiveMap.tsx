@@ -331,7 +331,7 @@ export const DriversLiveMap: React.FC<DriversLiveMapProps> = ({
                 className="h-9 ps-9 text-xs"
               />
             </div>
-            {notice && <p className="text-xs text-warning">{notice}</p>}
+            {notice && <p className="text-xs text-warning-strong">{notice}</p>}
           </div>
 
           <div className="flex-1 overflow-y-auto divide-y">

@@ -3,6 +3,8 @@
 
 @theme {
   --font-sans: "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* Numbers stay in Cairo (tabular) instead of a "technical" monospace face. */
+  --font-mono: "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -35,8 +37,10 @@
 
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
+  --color-success-strong: var(--success-strong);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-warning-strong: var(--warning-strong);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
 
@@ -75,7 +79,8 @@
     --muted-foreground: #6B7280;
     --text-muted: #9CA3AF;
 
-    --accent: #FDE8E8;
+    /* Neutral hover surface: brand red is kept for actions and the current selection only. */
+    --accent: #F3F4F6;
     --accent-foreground: #1A1A1A;
 
     --destructive: #B3261E;
@@ -84,8 +89,10 @@
 
     --success: #10B981;
     --success-soft: #ECFDF5;
+    --success-strong: #047857;
     --warning: #F59E0B;
     --warning-soft: #FFFBEB;
+    --warning-strong: #B45309;
     --info: #1d4ed8;
     --info-soft: #eff6ff;
     --rating: #FFB800;
@@ -106,7 +113,19 @@
     color: var(--foreground);
     font-family: "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     min-height: 100vh;
+    line-height: 1.7;
     font-feature-settings: "rlig" 1, "calt" 1;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--primary-light);
+    color: var(--foreground);
+  }
+
+  :focus-visible {
+    outline-color: var(--ring);
   }
 }
 

@@ -242,7 +242,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                   )}
                 </>
               ) : (
-                <div className="py-2 text-xs text-warning">
+                <div className="py-2 text-xs text-warning-strong">
                   لا يوجد كابتن معيَّن بعد.
                 </div>
               )}
@@ -264,7 +264,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
 
           {/* Pending confirmation progress */}
           {order.status === "pending" && (
-            <div className="p-3 rounded-lg border border-warning/20 bg-warning/5 text-xs text-warning">
+            <div className="p-3 rounded-lg border border-warning/20 bg-warning/5 text-xs text-warning-strong">
               {order.restaurant_accepted_at
                 ? `قبل المطعم في ${formatDate(order.restaurant_accepted_at)}، بانتظار كابتن`
                 : "بانتظار رد المطعم"}
@@ -274,9 +274,9 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
           {/* Customer Note if exists */}
           {order.note && (
             <div className="p-3 rounded-lg border border-warning/20 bg-warning/5 text-xs flex items-start gap-2">
-              <FileText className="w-4 h-4 text-warning shrink-0 mt-0.5" />
+              <FileText className="w-4 h-4 text-warning-strong shrink-0 mt-0.5" />
               <div>
-                <span className="font-semibold text-warning">
+                <span className="font-semibold text-warning-strong">
                   ملاحظة الزبون:{" "}
                 </span>
                 <span className="text-muted-foreground">{order.note}</span>
@@ -371,7 +371,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
           <div className="space-y-3">
             <h4 className="text-sm font-semibold flex items-center gap-2">
               <Clock className="w-4 h-4 text-primary" />
-              <span>الخط الزمني وسجل تتبع الحالات (Order Status Timeline)</span>
+              <span>الخط الزمني وسجل تتبع الحالات</span>
             </h4>
 
             <div className="relative border-s-2 border-primary/20 ms-3 space-y-4 ps-4 py-1">
@@ -403,7 +403,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
               size="sm"
               onClick={() => onConfirmPayment(order.id)}
               disabled={isConfirmingPayment}
-              className="border-success text-success hover:bg-success/10"
+              className="border-success text-success-strong hover:bg-success/10"
             >
               <CheckCircle2 className="w-4 h-4 me-1.5" />
               {isConfirmingPayment ? "جارِ التحصيل..." : "تأكيد تحصيل النقد"}

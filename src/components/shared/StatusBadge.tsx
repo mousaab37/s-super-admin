@@ -10,7 +10,6 @@ import {
   CheckCheck,
   XCircle,
   ShieldCheck,
-  ShieldAlert,
   Headphones,
   Store,
   User,
@@ -147,7 +146,7 @@ const statusMap: Record<string, StatusConfig> = {
 export const StatusBadge: React.FC<StatusBadgeProps> = ({
   status,
   customLabel,
-  showIcon = true,
+  showIcon = false,
   className,
 }) => {
   const { t } = useTranslation();

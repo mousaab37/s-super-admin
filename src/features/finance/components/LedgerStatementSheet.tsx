@@ -44,8 +44,8 @@ interface LedgerStatementSheetProps {
 }
 
 const TONE_TEXT: Record<BalanceTone, string> = {
-  warning: "text-warning",
-  success: "text-success",
+  warning: "text-warning-strong",
+  success: "text-success-strong",
   muted: "text-muted-foreground",
 };
 

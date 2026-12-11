@@ -3,20 +3,16 @@ import { type ColumnDef } from "@tanstack/react-table";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
-  Layers,
   Plus,
   Pencil,
   Trash2,
   Store,
-  AlertTriangle,
   Image as ImageIcon,
-  Radio,
 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
 import { Button } from "../components/ui/button";
-import { Badge } from "../components/ui/badge";
 import { Card } from "../components/ui/card";
 import {
   Dialog,
@@ -312,20 +308,13 @@ export const CategoriesPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
       <PageHeader
-        title="التصنيفات العامة للمنصة"
-        badge={
-          <Badge variant="secondary" className="gap-1.5">
-            <Radio className="h-3 w-3 text-success animate-pulse motion-reduce:animate-none" />
-            <span>{categories.length} تصنيف</span>
-          </Badge>
-        }
+        title="التصنيفات"
         actions={
           canCreate ? (
-            <Button onClick={handleOpenCreate} size="sm" className="gap-2 bg-primary hover:bg-primary/90 text-white">
+            <Button onClick={handleOpenCreate} size="sm" className="gap-2">
               <Plus className="h-4 w-4" />
-              <span>إضافة تصنيف جديد</span>
+              <span>إضافة تصنيف</span>
             </Button>
           ) : null
         }

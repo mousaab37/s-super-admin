@@ -13,8 +13,8 @@ import type { VehicleType } from "../../vehicles/api/vehicleTypesApi";
 import type { DriverAcceptance, DriverRating, DriverRow } from "../api/driversApi";
 
 export const LEVEL_TEXT: Record<DriverAcceptance["level"], string> = {
-  none: "text-success",
-  warning: "text-warning",
+  none: "text-success-strong",
+  warning: "text-warning-strong",
   blocked: "text-destructive",
 };
 

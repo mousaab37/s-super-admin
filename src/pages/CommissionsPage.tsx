@@ -1,26 +1,13 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
-  Percent,
-  TrendingUp,
-  Store,
-  Search,
   RefreshCw,
-  SlidersHorizontal,
-  ShieldAlert,
-  History,
-  CheckCircle2,
-  ArrowUpRight,
-  ExternalLink,
-  Coins,
-  Building2,
 } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
 import { StatusBadge } from "../components/shared/StatusBadge";
 import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "../components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
 import { FilterBar } from "../components/shared/FilterBar";
 import { CommissionRateModal } from "../features/restaurants/components/CommissionRateModal";
@@ -223,23 +210,21 @@ export const CommissionsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
       <PageHeader
-        title="إدارة ونسب عمولات المطاعم"
+        title="العمولات"
         actions={
           <Button
             variant="outline"
             size="sm"
             onClick={loadData}
             disabled={isLoading}
-            className="gap-1.5 text-xs"
+            className="gap-1.5"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
-            <span>تحديث البيانات</span>
+            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+            <span>تحديث</span>
           </Button>
         }
       />
-
 
       <DataTable
         columns={columns}
@@ -248,7 +233,7 @@ export const CommissionsPage: React.FC = () => {
         isError={Boolean(loadError)}
         errorMessage="تعذّر تحميل المطاعم."
         searchPlaceholder="ابحث باسم المطعم..."
-        emptyTitle={restaurants.length === 0 ? "لا توجد مطاعم بعد" : "لم يتم العثور على أي مطاعم مطابقة لبحثك."}
+        emptyTitle={restaurants.length === 0 ? "لا توجد مطاعم بعد" : "لا نتائج"}
         toolbarExtra={
           <>
             {loadError && (
@@ -284,18 +269,9 @@ export const CommissionsPage: React.FC = () => {
         }
       />
 
-      {/* Audit Log Trail for Commission Changes */}
-      <Card className="border">
+      <Card>
         <CardHeader className="pb-3 border-b">
-          <div className="flex items-center gap-2">
-            <History className="w-4 h-4 text-primary" />
-            <CardTitle className="text-sm font-bold">
-              سجل التدقيق والرقابة لتعديلات العمولات
-            </CardTitle>
-          </div>
-          <CardDescription className="text-xs text-muted-foreground mt-0.5">
-            توثيق إلزامي لكافة القرارات الإدارية الخاصة بنسب عمولات المنصة
-          </CardDescription>
+          <CardTitle>سجل تعديلات العمولات</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           {!canViewAudit ? (

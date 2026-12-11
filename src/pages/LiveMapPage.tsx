@@ -20,7 +20,7 @@ export const LiveMapPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="الخريطة المباشرة للميدان"
+        title="الخريطة المباشرة"
         actions={
           <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
             {q.isFetching && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-label="جارٍ التحديث" />}

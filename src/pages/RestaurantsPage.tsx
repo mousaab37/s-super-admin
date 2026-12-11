@@ -7,21 +7,13 @@ import {
   Percent,
   Clock,
   UtensilsCrossed,
-  Tag,
   Star,
   Search,
-  MapPin,
-  Phone,
   MoreVertical,
   Edit2,
   Trash2,
-  Database,
   RefreshCw,
-  ShieldCheck,
-  CheckCircle2,
   AlertCircle,
-  HelpCircle,
-  Radio,
   Power,
   ScrollText,
   UserCog,
@@ -30,16 +22,16 @@ import {
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/shared/PageHeader";
 import { FilterBar } from "../components/shared/FilterBar";
-import { StatusBadge } from "../components/shared/StatusBadge";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Switch } from "../components/ui/switch";
 import { Card, CardContent } from "../components/ui/card";
+import { Badge } from "../components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../components/ui/dropdown-menu";
@@ -291,9 +283,8 @@ export const RestaurantsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
       <PageHeader
-        title="إدارة المطاعم والشركاء التجاريين"
+        title="المطاعم"
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -301,9 +292,9 @@ export const RestaurantsPage: React.FC = () => {
               size="sm"
               onClick={() => loadRestaurants(false)}
               disabled={isRefreshing}
-              className="gap-1.5 text-xs h-9 bg-card"
+              className="gap-1.5"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-primary" : ""}`} />
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
               <span>تحديث</span>
             </Button>
             {canCreate && (
@@ -314,10 +305,10 @@ export const RestaurantsPage: React.FC = () => {
                   setPendingVendor(null);
                   setIsFormModalOpen(true);
                 }}
-                className="gap-1.5 h-9 bg-primary hover:bg-primary/90 text-white font-medium"
+                className="gap-1.5"
               >
                 <Plus className="w-4 h-4" />
-                <span>إضافة مطعم جديد</span>
+                <span>إضافة مطعم</span>
               </Button>
             )}
           </div>
@@ -325,7 +316,7 @@ export const RestaurantsPage: React.FC = () => {
       />
 
       {orphanVendors.length > 0 && (
-        <Card className="border-warning/40 bg-warning/5">
+        <Card className="border-warning">
           <CardContent className="p-3 space-y-2">
             <p className="text-sm font-semibold">حسابات تجار بلا مطعم (لم تكتمل الخطوة 2)</p>
             {orphanVendors.map((v) => (
@@ -378,39 +369,54 @@ export const RestaurantsPage: React.FC = () => {
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-muted-foreground absolute start-3 top-2.5 pointer-events-none" />
           <Input
-            placeholder="بحث باسم المطعم، العنوان، أو رقم الهاتف..."
+            placeholder="بحث بالاسم أو العنوان أو الهاتف..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="ps-9 text-xs border-border"
+            className="ps-9"
           />
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Categories filter */}
-          <FilterBar
-            value={categoryFilter}
-            onChange={setCategoryFilter}
-            options={[
-              { id: "all", label: "كافة التصنيفات" },
-              ...categories.map((cat) => ({
-                id: cat.id,
-                label: cat.categoryName,
-              })),
-            ]}
-          />
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger className="w-40" aria-label="التصنيف">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">كل التصنيفات</SelectItem>
+              {categories.map((cat) => (
+                <SelectItem key={cat.id} value={cat.id}>
+                  {cat.categoryName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-          {/* Service area filter */}
-          <FilterBar
-            value={areaFilter}
-            onChange={setAreaFilter}
-            options={[
-              { id: "all", label: "كل المناطق" },
-              { id: "outside", label: "خارج المناطق" },
-              ...(zonesQ.data ?? []).map((z) => ({ id: z.id, label: z.name })),
-            ]}
-          />
+          <Select value={areaFilter} onValueChange={setAreaFilter}>
+            <SelectTrigger className="w-40" aria-label="المنطقة">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">كل المناطق</SelectItem>
+              <SelectItem value="outside">خارج المناطق</SelectItem>
+              {(zonesQ.data ?? []).map((z) => (
+                <SelectItem key={z.id} value={z.id}>
+                  {z.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-          {/* Status filter (Active filter bar in orange background in light mode) */}
+          <Select value={homeFilter} onValueChange={(val) => setHomeFilter(val as "all" | "featured" | "familiar")}>
+            <SelectTrigger className="w-40" aria-label="الظهور">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">كل المطاعم</SelectItem>
+              <SelectItem value="featured">مميزة</SelectItem>
+              <SelectItem value="familiar">علامات مألوفة</SelectItem>
+            </SelectContent>
+          </Select>
+
           <FilterBar
             value={statusFilter}
             onChange={(val) => setStatusFilter(val as "all" | "active" | "inactive")}
@@ -421,16 +427,6 @@ export const RestaurantsPage: React.FC = () => {
             ]}
           />
 
-          {/* Featured / familiar brand filter */}
-          <FilterBar
-            value={homeFilter}
-            onChange={(val) => setHomeFilter(val as "all" | "featured" | "familiar")}
-            options={[
-              { id: "all", label: "كل المطاعم" },
-              { id: "featured", label: "مميزة" },
-              { id: "familiar", label: "علامات مألوفة" },
-            ]}
-          />
         </div>
       </div>
 
@@ -472,40 +468,7 @@ export const RestaurantsPage: React.FC = () => {
 
       {/* No results for current filters */}
       {!isLoading && !fetchError && restaurants.length > 0 && filteredRestaurants.length === 0 && (
-        <Card className="border border-dashed border-border/80 bg-card/60 p-10 text-center rounded-lg">
-          <div className="max-w-md mx-auto space-y-4">
-            <div className="w-14 h-14 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center mx-auto">
-              <Store className="w-7 h-7" />
-            </div>
-            <div className="space-y-1.5">
-              <h3 className="font-bold text-base text-foreground">
-                {searchQuery || categoryFilter !== "all" || areaFilter !== "all" || statusFilter !== "all" || homeFilter !== "all"
-                  ? "لا توجد نتائج مطابقة لخيارات البحث أو التصفية"
-                  : "لا توجد مطاعم بعد"}
-              </h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                {searchQuery || categoryFilter !== "all" || areaFilter !== "all" || statusFilter !== "all" || homeFilter !== "all"
-                  ? "جرّب تغيير كلمات البحث أو إعادة ضبط فلاتر الحالة والتصنيفات."
-                  : "يمكنك الآن إنشاء وإدارة مطاعمك الحقيقية الأولى."}
-              </p>
-            </div>
-            <div className="pt-2 flex items-center justify-center gap-2">
-              {canCreate && (
-              <Button
-                size="sm"
-                onClick={() => {
-                  setRestaurantToEdit(null);
-                  setIsFormModalOpen(true);
-                }}
-                className="gap-1.5 bg-primary hover:bg-primary/90 text-white font-medium"
-              >
-                <Plus className="w-4 h-4" />
-                <span>إضافة أول مطعم حقيقي</span>
-              </Button>
-              )}
-            </div>
-          </div>
-        </Card>
+        <EmptyState title="لا نتائج" />
       )}
 
       {/* Restaurants Grid */}
@@ -514,11 +477,9 @@ export const RestaurantsPage: React.FC = () => {
           {filteredRestaurants.map((rst) => (
             <Card
               key={rst.id}
-              className={`border transition-colors ${
-                !rst.isActive ? "opacity-65 bg-muted/20" : "bg-card"
-              }`}
+              className={!rst.isActive ? "bg-muted/40" : undefined}
             >
-              <CardContent className="p-4 space-y-3.5">
+              <CardContent className="p-4 space-y-3">
                 {/* Header with image & name */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -535,30 +496,16 @@ export const RestaurantsPage: React.FC = () => {
                         <h3 className="font-bold text-sm text-foreground truncate">
                           {rst.restaurantName}
                         </h3>
-                        {rst.isFeatured && (
-                          <span className="text-xs px-1.5 py-0.2 rounded bg-warning/15 text-warning font-semibold shrink-0">
-                            مميز
-                          </span>
-                        )}
-                        {rst.isFamiliarBrand && (
-                          <span className="text-xs px-1.5 py-0.2 rounded bg-info/15 text-info font-semibold shrink-0">
-                            علامة مألوفة
-                          </span>
-                        )}
+                        {!rst.isActive && <Badge variant="secondary" className="shrink-0">معطّل</Badge>}
+                        {rst.isFeatured && <Badge variant="warning" className="shrink-0">مميز</Badge>}
+                        {rst.isFamiliarBrand && <Badge variant="secondary" className="shrink-0">علامة مألوفة</Badge>}
                       </div>
                       <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5 flex-wrap">
                         {rst.categoryNames && rst.categoryNames.length > 0 ? (
                           <div className="flex items-center gap-1 flex-wrap">
-                            {rst.categoryNames.slice(0, 2).map((name, i) => (
-                              <span
-                                key={i}
-                                className="text-xs bg-primary/10 text-primary px-1.5 py-0.2 rounded font-medium"
-                              >
-                                {name}
-                              </span>
-                            ))}
+                            <span>{rst.categoryNames.slice(0, 2).join("، ")}</span>
                             {rst.categoryNames.length > 2 && (
-                              <span className="text-xs text-muted-foreground font-mono">
+                              <span className="text-xs text-muted-foreground">
                                 +{rst.categoryNames.length - 2}
                               </span>
                             )}
@@ -567,8 +514,8 @@ export const RestaurantsPage: React.FC = () => {
                           <span>{rst.categoryName || "تصنيف عام"}</span>
                         )}
                         <span aria-hidden="true">·</span>
-                        <span className="flex items-center gap-0.5 text-warning font-mono">
-                          <Star className="w-3 h-3 fill-warning text-warning" />
+                        <span className="flex items-center gap-0.5 tabular-nums">
+                          <Star className="w-3 h-3 fill-rating text-rating" aria-label="التقييم" />
                           {rst.rating != null && rst.totalReviews ? rst.rating.toFixed(1) : "—"}
                         </span>
                       </div>
@@ -582,7 +529,7 @@ export const RestaurantsPage: React.FC = () => {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-8 w-8 p-0 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-1 focus-visible:ring-primary"
+                        className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
                         aria-label="خيارات إضافية"
                       >
                         <MoreVertical className="w-4 h-4" />
@@ -593,10 +540,6 @@ export const RestaurantsPage: React.FC = () => {
                       sideOffset={6}
                       className="w-56 text-xs bg-popover border border-border rounded-lg p-1.5"
                     >
-                      <DropdownMenuLabel className="px-2.5 py-1.5 text-xs font-semibold text-muted-foreground">
-                        إجراءات المطعم
-                      </DropdownMenuLabel>
-                      <DropdownMenuSeparator className="my-1 bg-border/60" />
                       {canEdit && (
                         <DropdownMenuItem
                           onClick={() => {
@@ -630,10 +573,10 @@ export const RestaurantsPage: React.FC = () => {
                       {canEditCommission && (
                         <DropdownMenuItem
                           onClick={() => handleOpenCommission(rst)}
-                          className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg text-primary hover:bg-primary/10 transition-colors"
+                          className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg hover:bg-muted transition-colors"
                         >
-                          <Percent className="w-3.5 h-3.5" />
-                          <span>تعديل نسبة العمولة (إداري)</span>
+                          <Percent className="w-3.5 h-3.5 text-muted-foreground" />
+                          <span>تعديل نسبة العمولة ({rst.commissionRate}%)</span>
                         </DropdownMenuItem>
                       )}
                       {canEdit && (
@@ -671,57 +614,17 @@ export const RestaurantsPage: React.FC = () => {
                   )}
                 </div>
 
-                {/* Address and Phone */}
-                <div className="space-y-1 text-xs text-muted-foreground">
-                  <div className="flex items-center gap-1.5">
-                    <span className="shrink-0">المنطقة:</span>
-                    {!rst.areaKnown ? (
-                      <span>—</span>
-                    ) : rst.areaName ? (
-                      <span className="font-medium text-foreground">{rst.areaName}</span>
-                    ) : (
-                      <span className="px-1.5 py-0.5 rounded bg-warning/15 text-warning font-semibold">
-                        خارج المناطق
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5 truncate">
-                    <MapPin className="w-3.5 h-3.5 shrink-0 text-muted-foreground/70" />
-                    <span className="truncate">{rst.address}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 shrink-0 text-muted-foreground/70" />
-                    <span className="font-mono" dir="ltr">
-                      {rst.phone}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Stats Strip: Commission, Preparation Time, Min Order */}
-                <div className="grid grid-cols-3 gap-2 p-2 rounded-lg bg-muted/30 border text-xs text-center">
-                  <div>
-                    <span className="text-muted-foreground block text-xs">العمولة</span>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenCommission(rst)}
-                      className="font-mono font-bold text-primary hover:underline"
-                      title={canEditCommission ? "انقر لتعديل النسبة" : "لا تملك صلاحية تعديل النسبة"}
-                    >
-                      {rst.commissionRate}%
-                    </button>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground block text-xs">وقت التجهيز</span>
-                    <span className="font-mono font-semibold text-foreground">
-                      {rst.preparationTimeMinutes} د
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground block text-xs">الحد الأدنى</span>
-                    <span className="font-mono font-semibold text-foreground">
-                      {formatCurrency(rst.minimumOrder)}
-                    </span>
-                  </div>
+                <div
+                  className="space-y-0.5 text-sm text-muted-foreground"
+                  title={`العمولة ${rst.commissionRate}% · التجهيز ${rst.preparationTimeMinutes} د · الحد الأدنى ${formatCurrency(rst.minimumOrder)}`}
+                >
+                  <p className="truncate">
+                    {!rst.areaKnown ? "—" : rst.areaName ? rst.areaName : <span className="font-medium text-warning-strong">خارج المناطق</span>}
+                    {rst.address ? ` · ${rst.address}` : ""}
+                  </p>
+                  <p>
+                    <bdi dir="ltr">{rst.phone}</bdi>
+                  </p>
                 </div>
 
                 {/* Action Buttons & Toggles */}
@@ -735,11 +638,11 @@ export const RestaurantsPage: React.FC = () => {
                     <span
                       className={`text-xs font-medium ${
                         rst.isOpen
-                          ? "text-success"
+                          ? "text-success-strong"
                           : "text-muted-foreground"
                       }`}
                     >
-                      {rst.isOpen ? "مفتوح للطلب" : "مغلق"}
+                      {rst.isOpen ? "مفتوح" : "مغلق"}
                     </span>
                   </div>
 

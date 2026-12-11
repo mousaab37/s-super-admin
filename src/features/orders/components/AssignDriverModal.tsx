@@ -130,11 +130,11 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
         <div className="p-3 rounded-lg border border-primary/20 bg-primary/5 text-xs flex items-center justify-between">
           <span className="font-semibold text-primary">الكابتن الحالي:</span>
           {order.driver ? (
-            <span className="font-semibold text-success">
+            <span className="font-semibold text-success-strong">
               {order.driver.full_name}
             </span>
           ) : (
-            <span className="font-semibold text-warning">
+            <span className="font-semibold text-warning-strong">
               لا يوجد كابتن معيَّن
             </span>
           )}

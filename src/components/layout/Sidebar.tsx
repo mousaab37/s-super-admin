@@ -537,7 +537,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                 size="iconSm"
                 type="button"
                 onClick={toggleSidebar}
-                title="توسيع القائمة الجانبية (Expand sidebar)"
+                title="توسيع القائمة الجانبية"
                 aria-label="Expand sidebar"
                 className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent shrink-0 transition-colors cursor-pointer"
               >
@@ -575,7 +575,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
         {/* Navigation Items */}
         <nav
           className={cn(
-            "flex-1 min-h-0 overflow-y-auto py-2 space-y-1 pb-24 overscroll-contain",
+            "flex-1 min-h-0 overflow-y-auto py-3 space-y-0.5 pb-24 overscroll-contain",
             isCollapsed ? "px-2" : "px-3"
           )}
         >
@@ -641,7 +641,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                             className={cn(
                               "cursor-pointer text-xs flex items-center gap-2 rounded-lg py-2",
                               isChildCurrent
-                                ? "bg-primary text-primary-foreground font-semibold"
+                                ? "bg-primary-light text-primary font-semibold"
                                 : ""
                             )}
                           >
@@ -668,10 +668,10 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                     type="button"
                     onClick={() => toggleGroup(item.id)}
                     className={cn(
-                      "w-full flex items-center justify-between rounded-lg text-sm font-medium transition-all group px-3 py-2 cursor-pointer select-none",
+                      "w-full flex items-center justify-between rounded-lg text-sm font-medium transition-colors group px-3 py-2 cursor-pointer select-none",
                       isGroupActive
-                        ? "bg-accent/70 text-foreground font-semibold"
-                        : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+                        ? "text-foreground font-semibold"
+                        : "text-muted-foreground hover:bg-accent hover:text-foreground"
                     )}
                   >
                     <div className="flex items-center gap-3 truncate">
@@ -687,9 +687,6 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                     </div>
 
                     <div className="flex items-center gap-1.5 ms-2 shrink-0">
-                      {isGroupActive && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                      )}
                       <ChevronDown
                         className={cn(
                           "h-4 w-4 text-muted-foreground transition-transform duration-200",
@@ -701,11 +698,8 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
                   {/* Dropdown Children Links */}
                   {isOpen && (
-                    <div className="ps-3.5 pe-1 py-0.5 space-y-1 ms-3 border-s-2 border-border/60 transition-all">
+                    <div className="ms-5 space-y-0.5 border-s border-border ps-3 py-0.5">
                       {visibleChildren.map((child) => {
-                        const ChildIcon =
-                          (child.iconName && iconMap[child.iconName]) || CircleDot;
-
                         return (
                           <NavLink
                             key={child.id}
@@ -713,32 +707,20 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                             onClick={onItemClick}
                             className={({ isActive }) =>
                               cn(
-                                "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all select-none group",
+                                "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors select-none",
                                 isActive
-                                  ? "bg-primary text-primary-foreground font-semibold"
+                                  ? "bg-primary-light text-primary font-semibold"
                                   : "text-muted-foreground hover:bg-accent hover:text-foreground"
                               )
                             }
                           >
-                            {({ isActive }) => (
-                              <>
-                                <ChildIcon
-                                  className={cn(
-                                    "h-4 w-4 shrink-0 transition-colors",
-                                    isActive
-                                      ? "text-primary-foreground"
-                                      : "text-muted-foreground group-hover:text-foreground"
-                                  )}
-                                />
-                                <span className="truncate flex-1 text-start">
-                                  {t(child.titleKey)}
-                                </span>
-                                {childBadge(child) && (
-                                  <span className="text-xs font-semibold px-1.5 py-0.5 rounded-md bg-primary/20 text-primary">
-                                    {childBadge(child)}
-                                  </span>
-                                )}
-                              </>
+                            <span className="truncate flex-1 text-start">
+                              {t(child.titleKey)}
+                            </span>
+                            {childBadge(child) && (
+                              <span className="text-xs font-semibold tabular-nums text-primary">
+                                {childBadge(child)}
+                              </span>
                             )}
                           </NavLink>
                         );
@@ -758,12 +740,12 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                 title={isCollapsed ? t(item.titleKey) : undefined}
                 className={({ isActive }) =>
                   cn(
-                    "flex items-center rounded-lg text-sm font-medium transition-all group relative select-none",
+                    "flex items-center rounded-lg text-sm font-medium transition-colors group relative select-none",
                     isCollapsed
                       ? "justify-center h-9 w-9 mx-auto px-0"
                       : "gap-3 px-3 py-2",
                     isActive
-                      ? "bg-primary text-primary-foreground font-semibold"
+                      ? "bg-primary-light text-primary font-semibold"
                       : "text-muted-foreground hover:bg-accent hover:text-foreground"
                   )
                 }
@@ -774,7 +756,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                       className={cn(
                         "h-5 w-5 shrink-0 transition-colors",
                         isActive
-                          ? "text-primary-foreground"
+                          ? "text-primary"
                           : "text-muted-foreground group-hover:text-foreground"
                       )}
                     />
@@ -787,12 +769,8 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                     {!isCollapsed && badge && (
                       <span
                         className={cn(
-                          "ms-auto text-xs font-semibold px-2 py-0.5 rounded-md shrink-0",
-                          isActive
-                            ? "bg-white/20 text-white"
-                            : typeof badge === "number"
-                            ? "bg-primary-light text-primary"
-                            : "bg-success/15 text-success"
+                          "ms-auto text-xs font-semibold tabular-nums shrink-0",
+                          typeof badge === "number" ? "text-primary" : "text-success-strong"
                         )}
                       >
                         {badge}

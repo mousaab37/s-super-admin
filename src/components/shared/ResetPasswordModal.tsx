@@ -117,7 +117,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
                 <span className="font-mono font-semibold" dir="ltr">{done.password}</span>
               </div>
             </div>
-            <p className="text-warning">
+            <p className="text-warning-strong">
               كلمة المرور لا تُعرض مرة ثانية، سلّمها للكابتن الآن.
             </p>
             <DialogFooter className="pt-3 gap-2 sm:gap-0 border-t">

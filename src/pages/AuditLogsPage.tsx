@@ -189,7 +189,7 @@ export const AuditLogsPage: React.FC = () => {
   return (
     <>
       <div className="space-y-6">
-        <PageHeader title="سجل الإدارة" subtitle="من فعل ماذا ومتى: إجراءات المدير والموظفين مع القيمة قبل وبعد" />
+        <PageHeader title="سجل الإدارة" />
 
         <div className="flex flex-wrap items-end gap-3">
           <DateRangeFilter from={from} to={to} onChange={update} />

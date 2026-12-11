@@ -1,10 +1,6 @@
 import React, { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
-  Headphones,
-  ShieldCheck,
-  Wallet,
-  UserX,
   MoreVertical,
   Plus,
   KeyRound,
@@ -16,7 +12,6 @@ import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
 import { StatusBadge } from "../components/shared/StatusBadge";
 import { FilterBar } from "../components/shared/FilterBar";
-import { MetricCard } from "../components/shared/MetricCard";
 import { ResetPasswordModal } from "../components/shared/ResetPasswordModal";
 import { Button } from "../components/ui/button";
 import {
@@ -34,12 +29,6 @@ import type { StaffMember, StaffRole } from "../features/staff/types";
 import { useAuthStore } from "../store/authStore";
 import { formatDate } from "../lib/utils";
 import { ROLE_LABELS, useCan } from "../lib/roles";
-
-const ROLE_BADGE_STATUS: Record<StaffRole, string> = {
-  admin: "admin",
-  support: "support_staff",
-  accountant: "accountant",
-};
 
 type RoleFilter = "all" | StaffRole;
 type StatusFilter = "all" | "active" | "suspended";
@@ -79,19 +68,14 @@ export const UsersPage: React.FC = () => {
         header: "الاسم",
         accessorFn: (s) => [s.full_name, s.username, s.phone].filter(Boolean).join(" "),
         cell: ({ row }) => (
-          <p className="font-medium text-foreground">{row.original.full_name || "—"}</p>
-        ),
-      },
-      {
-        id: "username",
-        header: "اسم المستخدم",
-        enableSorting: false,
-        enableGlobalFilter: false,
-        accessorFn: (s) => s.username ?? "",
-        cell: ({ row }) => (
-          <span className="font-mono text-xs" dir="ltr">
-            {row.original.username ?? "—"}
-          </span>
+          <div title={`أُضيف في ${formatDate(row.original.created_at)}`}>
+            <p className="font-medium text-foreground">{row.original.full_name || "—"}</p>
+            {row.original.username && (
+              <p className="text-xs text-muted-foreground">
+                <bdi dir="ltr">{row.original.username}</bdi>
+              </p>
+            )}
+          </div>
         ),
       },
       {
@@ -102,9 +86,9 @@ export const UsersPage: React.FC = () => {
         meta: { hideOnMobile: true },
         accessorFn: (s) => s.phone ?? "",
         cell: ({ row }) => (
-          <span className="text-xs" dir="ltr">
+          <bdi dir="ltr" className="text-sm">
             {row.original.phone || "—"}
-          </span>
+          </bdi>
         ),
       },
       {
@@ -114,10 +98,7 @@ export const UsersPage: React.FC = () => {
         enableGlobalFilter: false,
         accessorFn: (s) => ROLE_LABELS[s.role],
         cell: ({ row }) => (
-          <StatusBadge
-            status={ROLE_BADGE_STATUS[row.original.role]}
-            customLabel={ROLE_LABELS[row.original.role]}
-          />
+          <span className="text-sm">{ROLE_LABELS[row.original.role]}</span>
         ),
       },
       {
@@ -144,16 +125,6 @@ export const UsersPage: React.FC = () => {
           <span className="text-xs text-muted-foreground">
             {row.original.last_sign_in_at ? formatDate(row.original.last_sign_in_at) : "لم يدخل بعد"}
           </span>
-        ),
-      },
-      {
-        id: "created_at",
-        header: "تاريخ الإضافة",
-        enableGlobalFilter: false,
-        meta: { hideOnMobile: true },
-        accessorFn: (s) => s.created_at,
-        cell: ({ row }) => (
-          <span className="text-xs text-muted-foreground">{formatDate(row.original.created_at)}</span>
         ),
       },
       {
@@ -214,7 +185,6 @@ export const UsersPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="الموظفون"
-        subtitle="حسابات الدخول إلى لوحة الإدارة وأدوارها: مدير النظام، دعم فني، محاسب."
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -222,9 +192,9 @@ export const UsersPage: React.FC = () => {
               size="sm"
               onClick={() => void refetch()}
               disabled={isFetching}
-              className="gap-1.5 text-xs"
+              className="gap-1.5"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
+              <RefreshCw className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`} />
               <span>تحديث</span>
             </Button>
             <Button size="sm" onClick={() => setIsAddOpen(true)} className="gap-2">
@@ -234,13 +204,6 @@ export const UsersPage: React.FC = () => {
           </div>
         }
       />
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <MetricCard title="المدراء" value={countByRole("admin")} icon={ShieldCheck} />
-        <MetricCard title="الدعم الفني" value={countByRole("support")} icon={Headphones} />
-        <MetricCard title="المحاسبون" value={countByRole("accountant")} icon={Wallet} />
-        <MetricCard title="الموقوفون" value={suspendedCount} icon={UserX} />
-      </div>
 
       <DataTable
         columns={columns}

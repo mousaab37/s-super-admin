@@ -188,7 +188,7 @@ export function ZonesPage() {
     <div className="space-y-6">
       <PageHeader
         title="مناطق الخدمة"
-        subtitle="ارسم حدود المناطق التي تغطيها الخدمة. المنطقة المعطّلة لا تُعتبر ضمن الخدمة."
+        subtitle="المنطقة المعطّلة لا تُعتبر ضمن الخدمة."
         actions={
           canEdit && !draft ? (
             <Button onClick={() => setNewOpen(true)}>

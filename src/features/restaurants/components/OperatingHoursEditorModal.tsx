@@ -206,7 +206,7 @@ export const OperatingHoursEditorModal: React.FC<OperatingHoursEditorModalProps>
                     }`}
                   >
                     <div className="flex items-center gap-3 w-32 shrink-0">
-                      <span className={`font-semibold ${dayInfo.isWeekend ? "text-warning" : ""}`}>
+                      <span className={`font-semibold ${dayInfo.isWeekend ? "text-warning-strong" : ""}`}>
                         {dayInfo.label}
                       </span>
                       {dayInfo.isWeekend && (

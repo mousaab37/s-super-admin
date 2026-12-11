@@ -169,7 +169,7 @@ export const NotificationsDashboardTab: React.FC = () => {
   const getStatusBadge = (c: NotificationCampaign) => {
     if (c.status === "done") {
       return (
-        <span className="inline-flex items-center gap-1 text-xs text-success font-mono">
+        <span className="inline-flex items-center gap-1 text-xs text-success-strong font-mono">
           <CheckCircle2 className="w-3 h-3" />
           <span>تم</span>
         </span>
@@ -184,7 +184,7 @@ export const NotificationsDashboardTab: React.FC = () => {
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 text-xs text-warning">
+      <span className="inline-flex items-center gap-1 text-xs text-warning-strong">
         <Loader2 className="w-3 h-3 animate-spin" />
         <span>جارٍ</span>
       </span>
@@ -233,7 +233,7 @@ export const NotificationsDashboardTab: React.FC = () => {
           <div className="flex items-center gap-2">
             <Bell className="w-5 h-5 text-info" />
             <h2 className="text-base font-bold text-foreground">
-              مركز بث الإشعارات المباشرة (Push Notifications Hub)
+              مركز بث الإشعارات المباشرة
             </h2>
             <Badge variant="info">
               3 تطبيقات متصلة
@@ -252,7 +252,7 @@ export const NotificationsDashboardTab: React.FC = () => {
             className="text-xs gap-1.5"
             title={isSoundMuted ? "تشغيل صوت التنبيهات" : "كتم صوت التنبيهات"}
           >
-            {isSoundMuted ? <VolumeX className="w-3.5 h-3.5 text-destructive" /> : <Volume2 className="w-3.5 h-3.5 text-success" />}
+            {isSoundMuted ? <VolumeX className="w-3.5 h-3.5 text-destructive" /> : <Volume2 className="w-3.5 h-3.5 text-success-strong" />}
             <span>صوت البث: {isSoundMuted ? "مكتوم" : "مفعل"}</span>
           </Button>
           <Button
@@ -261,7 +261,7 @@ export const NotificationsDashboardTab: React.FC = () => {
             onClick={playOrderAlertChime}
             className="text-xs gap-1.5"
           >
-            <Sparkles className="w-3.5 h-3.5 text-warning" />
+            <Sparkles className="w-3.5 h-3.5 text-warning-strong" />
             <span>تجربة النغمة</span>
           </Button>
         </div>
@@ -281,8 +281,8 @@ export const NotificationsDashboardTab: React.FC = () => {
 
             <CardContent className="pt-4">
               {!canSend && (
-                <div className="mb-4 p-3 rounded-lg border border-warning/30 bg-warning-soft/50 text-xs text-warning flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 shrink-0 text-warning" />
+                <div className="mb-4 p-3 rounded-lg border border-warning/30 bg-warning-soft/50 text-xs text-warning-strong flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 shrink-0 text-warning-strong" />
                   <span className="font-semibold">إرسال الإشعارات للمشرف العام فقط</span>
                 </div>
               )}
@@ -340,12 +340,12 @@ export const NotificationsDashboardTab: React.FC = () => {
                       onClick={() => setTargetApp("restaurant")}
                       className={`p-3 rounded-lg border text-start transition-all flex flex-col justify-between gap-2 ${
                         targetApp === "restaurant"
-                          ? "border-warning bg-warning/10 text-warning ring-2 ring-warning/20"
+                          ? "border-warning bg-warning/10 text-warning-strong ring-2 ring-warning/20"
                           : "border-border hover:border-border/80 bg-card text-muted-foreground"
                       }`}
                     >
                       <div className="flex items-center justify-between w-full">
-                        <Store className="w-4 h-4 text-warning" />
+                        <Store className="w-4 h-4 text-warning-strong" />
                         <span className={`w-2 h-2 rounded-full ${targetApp === "restaurant" ? "bg-warning" : "bg-transparent"}`} />
                       </div>
                       <div>
@@ -360,12 +360,12 @@ export const NotificationsDashboardTab: React.FC = () => {
                       onClick={() => setTargetApp("delivery")}
                       className={`p-3 rounded-lg border text-start transition-all flex flex-col justify-between gap-2 ${
                         targetApp === "delivery"
-                          ? "border-success bg-success/10 text-success ring-2 ring-success/20"
+                          ? "border-success bg-success/10 text-success-strong ring-2 ring-success/20"
                           : "border-border hover:border-border/80 bg-card text-muted-foreground"
                       }`}
                     >
                       <div className="flex items-center justify-between w-full">
-                        <Bike className="w-4 h-4 text-success" />
+                        <Bike className="w-4 h-4 text-success-strong" />
                         <span className={`w-2 h-2 rounded-full ${targetApp === "delivery" ? "bg-success" : "bg-transparent"}`} />
                       </div>
                       <div>
@@ -379,7 +379,7 @@ export const NotificationsDashboardTab: React.FC = () => {
                 {/* 2. Notification Title */}
                 <div className="space-y-1.5">
                   <Label htmlFor="notif-title" className="text-xs font-semibold">
-                    عنوان الإشعار (Title) <span className="text-destructive">*</span>
+                    عنوان الإشعار <span className="text-destructive">*</span>
                   </Label>
                   <Input
                     id="notif-title"

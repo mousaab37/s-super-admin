@@ -9,7 +9,7 @@ import {
 } from "../../../components/ui/dialog";
 import { Button } from "../../../components/ui/button";
 import { Label } from "../../../components/ui/label";
-import { ShieldCheck, ShieldAlert, CheckCircle2, XCircle } from "lucide-react";
+import { ShieldAlert, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useMockStore } from "../../../services/mock/mockStore";
 import { useAuthStore } from "../../../store/authStore";
@@ -84,7 +84,7 @@ export const ReviewAccountModal: React.FC<ReviewAccountModalProps> = ({
             <div
               className={`p-2 rounded-lg ${
                 isApprove
-                  ? "bg-success-soft text-success"
+                  ? "bg-success-soft text-success-strong"
                   : "bg-destructive/10 text-destructive"
               }`}
             >

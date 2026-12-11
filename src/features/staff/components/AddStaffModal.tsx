@@ -137,7 +137,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({ isOpen, onClose })
         {created ? (
           <div className="space-y-4 py-1 text-xs">
             <div className="p-4 rounded-lg border border-success/30 bg-success-soft space-y-2">
-              <p className="font-bold text-success">
+              <p className="font-bold text-success-strong">
                 تم إنشاء حساب "{created.fullName}" ({ROLE_LABELS[created.role]})
               </p>
               <div className="flex items-center justify-between">
@@ -149,7 +149,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({ isOpen, onClose })
                 <span className="font-mono font-semibold" dir="ltr">{created.password}</span>
               </div>
             </div>
-            <p className="text-warning">كلمة المرور لا تُعرض مرة ثانية، سلّمها للموظف الآن.</p>
+            <p className="text-warning-strong">كلمة المرور لا تُعرض مرة ثانية، سلّمها للموظف الآن.</p>
             <DialogFooter className="pt-3 gap-2 sm:gap-0 border-t">
               <Button type="button" variant="outline" size="sm" onClick={handleCopy} className="text-xs gap-1.5">
                 {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
@@ -255,7 +255,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({ isOpen, onClose })
                 <span className="font-semibold">{ROLE_LABELS[form.role]}:</span> {ROLE_DESCRIPTIONS[form.role]}
               </p>
               {form.role === "admin" && (
-                <p className="flex items-start gap-1.5 text-warning">
+                <p className="flex items-start gap-1.5 text-warning-strong">
                   <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                   <span>سيملك كل الصلاحيات، ومنها إدارة الموظفين</span>
                 </p>

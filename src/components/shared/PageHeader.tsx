@@ -18,29 +18,18 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   className = "",
 }) => {
   return (
-    <div className={`flex flex-col gap-4 pb-6 border-b border-border/70 ${className}`}>
-
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex flex-col gap-1 text-start">
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              {title}
-            </h1>
-            {badge && <div>{badge}</div>}
-          </div>
-          {subtitle && (
-            <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
-              {subtitle}
-            </p>
-          )}
+    <div className={`flex flex-col gap-3 pb-2 sm:flex-row sm:items-center sm:justify-between ${className}`}>
+      <div className="flex min-w-0 flex-col gap-1 text-start">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-bold leading-tight text-foreground text-balance">{title}</h1>
+          {badge}
         </div>
-
-        {actions && (
-          <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-            {actions}
-          </div>
+        {subtitle && (
+          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{subtitle}</p>
         )}
       </div>
+
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 };

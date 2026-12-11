@@ -4,8 +4,6 @@ import { PageHeader } from "../components/shared/PageHeader";
 import { FilterBar, type FilterOption } from "../components/shared/FilterBar";
 import { LiveOrdersBoard } from "../features/orders/components/LiveOrdersBoard";
 import { OrderArchiveTable } from "../features/orders/components/OrderArchiveTable";
-import { Flame, Archive } from "lucide-react";
-
 export const OrdersPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get("tab") === "archive" ? "archive" : "live";
@@ -20,30 +18,20 @@ export const OrdersPage: React.FC = () => {
   const filterOptions: FilterOption<string>[] = [
     {
       id: "live",
-      label: "الطلبات الحية (Live)",
-      icon: Flame,
+      label: "الطلبات الجارية",
     },
     {
       id: "archive",
-      label: "أرشيف الطلبات (Archive)",
-      icon: Archive,
+      label: "الأرشيف",
     },
   ];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="إدارة وتتبع الطلبات المباشرة والأرشيف"
+        title="الطلبات"
+        actions={<FilterBar options={filterOptions} value={activeTab} onChange={handleTabChange} ariaLabel="عرض الطلبات" />}
       />
-
-      {/* Unified Reusable FilterBar */}
-      <div className="flex items-center justify-between pb-1">
-        <FilterBar
-          options={filterOptions}
-          value={activeTab}
-          onChange={handleTabChange}
-        />
-      </div>
 
       {activeTab === "live" ? (
         <LiveOrdersBoard initialSearch={initialSearch} />

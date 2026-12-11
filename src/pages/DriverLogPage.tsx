@@ -100,7 +100,7 @@ export const DriverLogPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="سجل الكباتن" subtitle="كل ما فعله الكباتن أو حدث لهم مع الطلبات" />
+      <PageHeader title="سجل الكباتن" />
 
       <div className="flex flex-wrap items-end gap-3">
         <DateRangeFilter from={from} to={to} onChange={update} />

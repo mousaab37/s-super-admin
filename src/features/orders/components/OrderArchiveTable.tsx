@@ -12,7 +12,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../../components/ui/select";
-import { Card, CardHeader, CardTitle, CardContent } from "../../../components/ui/card";
 import {
   useOrderArchive,
   useConfirmPayment,
@@ -27,12 +26,7 @@ import { restaurantsSupabaseApi } from "../../restaurants/api/restaurantsSupabas
 import type { Restaurant } from "../../../types";
 import type { Order, OrderStatus, PaymentStatus, OrderArchiveFilters } from "../types";
 import {
-  Archive,
-  Download,
   Filter,
-  Eye,
-  CheckCircle2,
-  AlertCircle,
   FileSpreadsheet,
 } from "lucide-react";
 
@@ -120,7 +114,7 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
         accessorKey: "order_number",
         header: "رقم الطلب",
         cell: ({ row }) => (
-          <span className="font-mono font-medium text-foreground" dir="ltr">
+          <span className="font-medium tabular-nums text-foreground" dir="ltr">
             #{row.original.order_number}
           </span>
         ),
@@ -169,36 +163,12 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
 
   return (
     <div className="space-y-4">
-      {/* Archive Header Card */}
-      <Card>
-        <CardHeader className="p-4 pb-3 flex flex-row items-center justify-between space-y-0">
-          <div className="flex items-center gap-2.5">
-            <div className="text-primary">
-              <Archive className="w-5 h-5" />
-            </div>
-            <div>
-              <CardTitle className="text-base font-bold">
-                أرشيف الطلبات المنتهية والمغلقة
-              </CardTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                سجل الطلبات المسلّمة والملغاة والمرفوضة المستفيدة من فهرس قاعدة البيانات (idx_orders_archive).
-              </p>
-            </div>
-          </div>
-
-          <Button variant="outline" size="sm" onClick={handleExportCSV}>
-            <FileSpreadsheet className="w-4 h-4 me-1.5 text-success" />
-            <span>تصدير CSV</span>
-          </Button>
-        </CardHeader>
-
-        {/* Filter Controls Bar */}
-        <CardContent className="p-4 pt-2 border-t space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="flex flex-wrap items-end gap-3">
+          <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {/* Search Input */}
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">
-                بحث برقم الطلب:
+              <label className="text-xs text-muted-foreground">
+                رقم الطلب
               </label>
               <Input
                 placeholder="رقم الطلب..."
@@ -206,14 +176,14 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
                 onChange={(e) =>
                   setFilters((prev) => ({ ...prev, search: e.target.value, page: 1 }))
                 }
-                className="h-8 text-xs"
+                className="h-9"
               />
             </div>
 
             {/* Restaurant Filter */}
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">
-                تصفية حسب المطعم:
+              <label className="text-xs text-muted-foreground">
+                المطعم
               </label>
               <Select
                 value={filters.restaurantId || "all"}
@@ -221,11 +191,11 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
                   setFilters((prev) => ({ ...prev, restaurantId: val, page: 1 }))
                 }
               >
-                <SelectTrigger className="h-8 text-xs">
-                  <SelectValue placeholder="كافة المطاعم" />
+                <SelectTrigger className="h-9">
+                  <SelectValue placeholder="كل المطاعم" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">كافة المطاعم</SelectItem>
+                  <SelectItem value="all">كل المطاعم</SelectItem>
                   {restaurants.map((rst) => (
                     <SelectItem key={rst.id} value={rst.id}>
                       {rst.restaurantName}
@@ -237,8 +207,8 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
 
             {/* Status Filter */}
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">
-                الحالة النهائية:
+              <label className="text-xs text-muted-foreground">
+                الحالة
               </label>
               <Select
                 value={filters.status || "all"}
@@ -250,23 +220,23 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
                   }))
                 }
               >
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger className="h-9">
                   <SelectValue placeholder="كافة الحالات" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">كافة الحالات المنتهية</SelectItem>
-                  <SelectItem value="delivered">تم التسليم بنجاح (Delivered)</SelectItem>
-                  <SelectItem value="cancelled">ملغي (Cancelled)</SelectItem>
-                  <SelectItem value="rejected">مرفوض (Rejected)</SelectItem>
-                  <SelectItem value="no_driver_found">تعذر وجود سائق (No Driver)</SelectItem>
+                  <SelectItem value="all">كل الحالات</SelectItem>
+                  <SelectItem value="delivered">تم التسليم</SelectItem>
+                  <SelectItem value="cancelled">ملغي</SelectItem>
+                  <SelectItem value="rejected">مرفوض</SelectItem>
+                  <SelectItem value="no_driver_found">لم يُعثر على كابتن</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             {/* Payment Status Filter */}
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">
-                حالة تحصيل النقد:
+              <label className="text-xs text-muted-foreground">
+                تحصيل النقد
               </label>
               <Select
                 value={filters.paymentStatus || "all"}
@@ -278,23 +248,26 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
                   }))
                 }
               >
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger className="h-9">
                   <SelectValue placeholder="الكل" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">كافة حالات الدفع</SelectItem>
-                  <SelectItem value="collected">تم التحصيل (Collected)</SelectItem>
-                  <SelectItem value="pending">معلق لم يُحصّل (Pending)</SelectItem>
+                  <SelectItem value="all">الكل</SelectItem>
+                  <SelectItem value="collected">تم التحصيل</SelectItem>
+                  <SelectItem value="pending">لم يُحصّل</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
-        </CardContent>
-      </Card>
+          <Button variant="outline" size="sm" className="h-9" onClick={handleExportCSV}>
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>تصدير CSV</span>
+          </Button>
+      </div>
 
       {/* TanStack Table View */}
       {isError ? (
-        <div className="p-12 text-center border rounded-lg bg-card space-y-3">
+        <div className="py-16 text-center space-y-3">
           <h3 className="font-semibold text-base">تعذّر تحميل الطلبات</h3>
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
             إعادة المحاولة
@@ -315,9 +288,9 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
 
       {/* Pagination Bar */}
       {!isError && data && data.totalPages > 1 && (
-        <div className="flex items-center justify-between p-3 border rounded-lg bg-card text-xs">
+        <div className="flex items-center justify-between text-xs">
           <div className="text-muted-foreground">
-            عرض صفحة {data.page} من {data.totalPages} (إجمالي السجلات: {data.totalCount})
+            صفحة {data.page} من {data.totalPages} · {data.totalCount} طلب
           </div>
           <div className="flex items-center gap-2">
             <Button

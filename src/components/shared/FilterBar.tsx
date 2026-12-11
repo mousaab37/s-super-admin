@@ -31,7 +31,7 @@ export function FilterBar<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center gap-1 p-1 rounded-lg border border-border/80 bg-muted/30 select-none flex-wrap",
+        "inline-flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1 select-none",
         className
       )}
     >
@@ -47,18 +47,18 @@ export function FilterBar<T extends string = string>({
             aria-selected={isActive}
             onClick={() => onChange(option.id)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg font-medium transition-all cursor-pointer text-xs select-none",
-              size === "sm" ? "px-2.5 py-1" : "px-3 py-1.5",
+              "inline-flex cursor-pointer items-center gap-1.5 rounded-md border text-sm font-medium transition-colors select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              size === "sm" ? "px-2.5 py-0.5 text-xs" : "px-3 py-1",
               isActive
-                ? "bg-primary text-white font-semibold"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                ? "border-border bg-card font-semibold text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
             {Icon && (
               <Icon
                 className={cn(
                   "w-3.5 h-3.5 shrink-0 transition-colors",
-                  isActive ? "text-primary-foreground" : "text-muted-foreground"
+                  isActive ? "text-primary" : "text-muted-foreground"
                 )}
               />
             )}
@@ -66,10 +66,8 @@ export function FilterBar<T extends string = string>({
             {option.count !== undefined && (
               <span
                 className={cn(
-                  "text-xs px-1.5 py-0.2 rounded-md font-mono shrink-0 transition-colors",
-                  isActive
-                    ? "bg-white/20 text-white font-bold"
-                    : "bg-muted text-muted-foreground font-medium"
+                  "shrink-0 text-xs tabular-nums",
+                  isActive ? "text-primary" : "text-muted-foreground"
                 )}
               >
                 {option.count}

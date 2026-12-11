@@ -140,7 +140,7 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
             </div>
             <div>
               <DialogTitle className="text-base font-bold">
-                إضافة كابتن توصيل جديد (Add Courier)
+                إضافة كابتن توصيل جديد
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-0.5">
                 إنشاء حساب دخول للكابتن (اسم مستخدم وكلمة مرور) وتسجيل بيانات المركبة ورقم الهاتف السوري (+963).
@@ -152,7 +152,7 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
         {created ? (
           <div className="space-y-4 py-1 text-xs">
             <div className="p-4 rounded-lg border border-success/30 bg-success-soft space-y-2">
-              <p className="font-bold text-success">
+              <p className="font-bold text-success-strong">
                 تم إنشاء حساب الكابتن "{created.fullName}"
               </p>
               <div className="flex items-center justify-between">
@@ -164,7 +164,7 @@ export const AddDriverModal: React.FC<AddDriverModalProps> = ({
                 <span className="font-mono font-semibold" dir="ltr">{created.password}</span>
               </div>
             </div>
-            <p className="text-warning">
+            <p className="text-warning-strong">
               كلمة المرور لا تُعرض مرة ثانية، سلّمها للكابتن الآن.
             </p>
             <DialogFooter className="pt-3 gap-2 sm:gap-0 border-t">

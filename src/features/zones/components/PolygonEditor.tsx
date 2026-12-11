@@ -437,7 +437,7 @@ export function PolygonEditor({ parts, partMeta, onChange, otherZones, fitKey }:
                         <Trash2 className="w-3.5 h-3.5" /> حذف النقطة
                       </Button>
                       {parts[sel].length <= MIN_POINTS && (
-                        <p className="text-[11px] text-muted-foreground">لا يمكن أقل من {MIN_POINTS} نقاط</p>
+                        <p className="text-xs text-muted-foreground">لا يمكن أقل من {MIN_POINTS} نقاط</p>
                       )}
                     </div>
                   </Popup>

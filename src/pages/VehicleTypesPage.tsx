@@ -10,7 +10,7 @@ export const VehicleTypesPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="أنواع المركبات" subtitle="المركبات التي يختارها الكباتن عند التسجيل" />
+      <PageHeader title="أنواع المركبات" />
       <VehicleTypesTab canEdit={canEdit} />
     </div>
   );

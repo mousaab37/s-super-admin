@@ -285,7 +285,6 @@ export const WelcomeScreensPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="شاشة الترحيب"
-        subtitle="صورة وزر تظهر للزبون عند فتح التطبيق، والزر ينقله إلى وجهة أو يغلق الشاشة."
         actions={
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching} className="text-xs gap-1.5">

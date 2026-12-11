@@ -132,7 +132,7 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
           {/* Force Override Toggle (Super Admin only) */}
           {isSuperAdmin && (
             <div className="flex items-center justify-between p-2.5 rounded-lg border border-warning/30 bg-warning/5 text-xs">
-              <div className="flex items-center gap-2 text-warning">
+              <div className="flex items-center gap-2 text-warning-strong">
                 <ShieldAlert className="w-4 h-4 shrink-0" />
                 <span>تجاوز قسري لتسلسل الحالات</span>
               </div>
@@ -144,7 +144,7 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
                   setIsForceOverride(e.target.checked);
                   setErrorMsg(null);
                 }}
-                className="rounded border-warning/30 text-warning focus:ring-warning h-4 w-4 cursor-pointer"
+                className="rounded border-warning/30 text-warning-strong focus:ring-warning h-4 w-4 cursor-pointer"
               />
             </div>
           )}

@@ -1,14 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  Bike,
-  Users,
-  CheckCircle2,
-  Clock,
-  Plus,
-} from "lucide-react";
+import { Plus } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/shared/PageHeader";
-import { MetricCard } from "../components/shared/MetricCard";
 import { Button } from "../components/ui/button";
 import { DriversTable } from "../features/drivers/components/DriversTable";
 import { AddDriverModal } from "../features/drivers/components/AddDriverModal";
@@ -53,7 +46,6 @@ export const DriversPage: React.FC = () => {
     });
   }, []);
 
-  const totalDrivers = drivers.length;
   const onlineCount = drivers.filter((d) => d.isOnline).length;
   const onDeliveryCount = drivers.filter((d) => d.activeOrderNumber !== null).length;
   const availableCount = drivers.filter(
@@ -62,9 +54,9 @@ export const DriversPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
       <PageHeader
-        title="إدارة كباتن التوصيل"
+        title="الكباتن"
+        subtitle={isLoading ? undefined : `${onlineCount} متصل الآن · ${onDeliveryCount} في مهمة توصيل · ${availableCount} متاح`}
         actions={
           canCreate ? (<Button
             onClick={() => setIsAddDriverOpen(true)}
@@ -72,20 +64,12 @@ export const DriversPage: React.FC = () => {
             className="gap-2"
           >
             <Plus className="w-4 h-4" />
-            <span>إضافة كابتن توصيل جديد</span>
+            <span>إضافة كابتن</span>
           </Button>) : null
         }
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <MetricCard title="الكل" value={totalDrivers} icon={Users} />
-        <MetricCard title="متصل الآن" value={onlineCount} icon={Bike} valueClassName="text-success" />
-        <MetricCard title="في مهمة توصيل" value={onDeliveryCount} icon={Clock} valueClassName="text-warning" />
-        <MetricCard title="متاح" value={availableCount} icon={CheckCircle2} />
-      </div>
-
-      {/* Couriers Table */}
-      <div className="pt-2">
+      <div>
         <DriversTable
           drivers={drivers}
           isLoading={isLoading}

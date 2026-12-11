@@ -2,7 +2,7 @@ import { BRAND_RED } from "../../../lib/brand";
 import React, { useState, useEffect, useCallback } from "react";
 import { MapContainer, TileLayer, Marker, Polygon as LPolygon, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
-import { MapPin, Navigation, Loader2, CheckCircle2, Compass } from "lucide-react";
+import { MapPin, Navigation, Loader2, CheckCircle2 } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { Badge } from "../../../components/ui/badge";
 import { useZones } from "../../zones/hooks/useZones";
@@ -469,12 +469,12 @@ export const RestaurantLocationPicker: React.FC<RestaurantLocationPickerProps> =
 
       {/* Service area preview (informational only; the server enforces) */}
       {areaPreview.status === "in" && (
-        <div className="p-2 rounded-lg border bg-success/5 border-success/20 text-xs font-semibold text-success">
+        <div className="p-2 rounded-lg border bg-success/5 border-success/20 text-xs font-semibold text-success-strong">
           داخل منطقة: {areaPreview.name}
         </div>
       )}
       {areaPreview.status === "out" && (
-        <div className="p-2 rounded-lg border bg-warning/10 border-warning/30 text-xs font-semibold text-warning">
+        <div className="p-2 rounded-lg border bg-warning/10 border-warning/30 text-xs font-semibold text-warning-strong">
           خارج كل مناطق الخدمة
         </div>
       )}
@@ -487,9 +487,9 @@ export const RestaurantLocationPicker: React.FC<RestaurantLocationPickerProps> =
       {/* Confirmation and Address Feedback - Clean Arabic format, NO coordinates shown to front end */}
       <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg border bg-success/5 border-success/20 text-xs">
         <div className="flex items-center gap-2 min-w-0">
-          <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-success-strong shrink-0" />
           <div className="min-w-0">
-            <p className="font-semibold text-success text-xs">
+            <p className="font-semibold text-success-strong text-xs">
               تم تحديد موقع المطعم وتعبئة العنوان تلقائياً
             </p>
             <p className="text-xs text-foreground font-medium truncate mt-0.5">

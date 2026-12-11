@@ -114,7 +114,7 @@ export const OrderTimelinePage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="قصة الطلب" subtitle="كل ما حدث للطلب من كل الأطراف بترتيب زمني" />
+      <PageHeader title="قصة الطلب" />
 
       <form onSubmit={submit} className="flex max-w-md gap-2">
         <Input

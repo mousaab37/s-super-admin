@@ -17,7 +17,7 @@ export const OrderingStatusBadge: React.FC<Props> = ({ status, detailed = false,
     <div
       className={cn(
         "rounded-lg border px-3 py-2 text-xs",
-        ok ? "border-success/30 bg-success-soft text-success" : "border-destructive/30 bg-destructive/5 text-destructive",
+        ok ? "border-success/30 bg-success-soft text-success-strong" : "border-destructive/30 bg-destructive/5 text-destructive",
         className
       )}
     >

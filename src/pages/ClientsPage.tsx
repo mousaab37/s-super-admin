@@ -16,7 +16,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "../components/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../components/ui/sheet";
+import { FilterBar } from "../components/shared/FilterBar";
 import { DEFAULT_RPC_ERROR } from "../lib/http/rpcErrorMap";
 import { useCan } from "../lib/roles";
 import { formatCurrency, formatDate } from "../lib/utils";
@@ -221,25 +222,22 @@ export const ClientsPage: React.FC = () => {
       {
         accessorKey: "full_name",
         header: "الزبون",
-        cell: ({ row }) => <span className="font-medium text-foreground">{row.original.full_name ?? "—"}</span>,
-      },
-      {
-        accessorKey: "phone",
-        header: "الهاتف",
-        cell: ({ row }) => <span dir="ltr">{row.original.phone ?? "—"}</span>,
-      },
-      {
-        accessorKey: "created_at",
-        header: "التسجيل",
-        cell: ({ row }) => <span className="text-xs whitespace-nowrap">{formatDate(row.original.created_at)}</span>,
+        cell: ({ row }) => (
+          <div>
+            <p className="font-medium text-foreground">{row.original.full_name ?? "—"}</p>
+            <p className="text-xs text-muted-foreground">
+              <bdi dir="ltr">{row.original.phone ?? "—"}</bdi>
+            </p>
+          </div>
+        ),
       },
       {
         id: "orders",
-        header: "الطلبات (مسلَّمة / الكل)",
+        header: "طلبات مسلَّمة",
         enableSorting: false,
         cell: ({ row }) => (
-          <span className="tabular-nums">
-            {row.original.delivered_count} / {row.original.orders_count}
+          <span className="tabular-nums" title={`${row.original.delivered_count} مسلَّم من ${row.original.orders_count} طلب`}>
+            {row.original.delivered_count}
           </span>
         ),
       },
@@ -247,20 +245,6 @@ export const ClientsPage: React.FC = () => {
         accessorKey: "delivered_total",
         header: "مجموع المسلَّم",
         cell: ({ row }) => <span className="whitespace-nowrap">{formatCurrency(row.original.delivered_total)}</span>,
-      },
-      {
-        accessorKey: "last_order_at",
-        header: "آخر طلب",
-        cell: ({ row }) => (
-          <span className="text-xs whitespace-nowrap">
-            {row.original.last_order_at ? formatDate(row.original.last_order_at) : "—"}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "delivery_refusals",
-        header: "الرفض",
-        cell: ({ row }) => <span className="tabular-nums">{row.original.delivery_refusals}</span>,
       },
       {
         id: "status",
@@ -306,7 +290,7 @@ export const ClientsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="العملاء" subtitle="قائمة الزبائن، وتفاصيلهم، ومنع الطلب أو رفعه" />
+      <PageHeader title="العملاء" />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 max-w-sm">
@@ -315,22 +299,15 @@ export const ClientsPage: React.FC = () => {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="ابحث بالاسم أو الهاتف..."
-            className="ps-9 pe-3 h-9 text-xs rounded-lg border-border"
+            className="ps-9 pe-3 h-9"
           />
         </div>
-        <div className="flex flex-wrap gap-2">
-          {FILTERS.map((f) => (
-            <Button
-              key={f.value}
-              type="button"
-              size="sm"
-              variant={filter === f.value ? "default" : "outline"}
-              onClick={() => changeFilter(f.value)}
-            >
-              {f.label}
-            </Button>
-          ))}
-        </div>
+        <FilterBar
+          value={filter}
+          onChange={changeFilter}
+          ariaLabel="تصفية الزبائن"
+          options={FILTERS.map((f) => ({ id: f.value, label: f.label }))}
+        />
       </div>
 
       {isError ? (
@@ -352,7 +329,6 @@ export const ClientsPage: React.FC = () => {
             onRowClick={(row) => setSelectedId(row.id)}
             getRowLabel={(row) => row.full_name ?? row.phone ?? ""}
             emptyTitle="لا يوجد زبائن"
-            emptyDescription="لا نتائج مطابقة للبحث أو الفلتر الحالي."
           />
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>
@@ -388,7 +364,6 @@ export const ClientsPage: React.FC = () => {
         <SheetContent side="end" className="w-full sm:max-w-xl overflow-y-auto">
           <SheetHeader>
             <SheetTitle>{detail?.full_name ?? "تفاصيل الزبون"}</SheetTitle>
-            <SheetDescription>بيانات الزبون وعناوينه وآخر طلباته</SheetDescription>
           </SheetHeader>
           {detailQuery.isLoading && <p className="mt-6 text-sm text-muted-foreground">جارٍ التحميل...</p>}
           {detailQuery.isError && (

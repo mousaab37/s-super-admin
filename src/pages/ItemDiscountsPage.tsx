@@ -2,17 +2,14 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
 import { toast } from "sonner";
 import {
-  Sparkles,
   Plus,
   Percent,
   Coins,
   Truck,
-  CheckCircle2,
   Calendar,
   Trash2,
   Power,
   Store,
-  Database,
   RefreshCw,
   FileText,
   AlertTriangle,
@@ -25,7 +22,6 @@ import { DataTable } from "../components/shared/DataTable";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
-import { Card } from "../components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -471,16 +467,16 @@ export const ItemDiscountsPage: React.FC = () => {
           <div className="space-y-0.5">
             <div className="flex items-center gap-1 font-bold text-xs text-foreground">
               {isPct ? (
-                <Percent className="w-3.5 h-3.5 text-warning shrink-0" />
+                <Percent className="w-3.5 h-3.5 text-warning-strong shrink-0" />
               ) : (
-                <Coins className="w-3.5 h-3.5 text-success shrink-0" />
+                <Coins className="w-3.5 h-3.5 text-success-strong shrink-0" />
               )}
               <span>{isPct ? `${offer.discountValue}%` : formatCurrency(offer.discountValue)}</span>
             </div>
             {offer.menuItemPrice > 0 && (
               <div className="text-xs font-mono text-muted-foreground flex items-center gap-1">
                 <span className="line-through">{formatCurrency(offer.menuItemPrice)}</span>
-                <span className="text-success font-bold">{formatCurrency(finalPrice)}</span>
+                <span className="text-success-strong font-bold">{formatCurrency(finalPrice)}</span>
               </div>
             )}
           </div>
@@ -540,7 +536,7 @@ export const ItemDiscountsPage: React.FC = () => {
               size="iconSm"
               onClick={() => handleToggleActive(offer)}
               title={isRestaurantFunded ? `${toggleTitle} (${RESTAURANT_FUNDED_HINT})` : toggleTitle}
-              className={offer.isActive ? "text-warning hover:text-warning hover:bg-warning/10" : "text-success hover:bg-success/10"}
+              className={offer.isActive ? "text-warning-strong hover:text-warning-strong hover:bg-warning/10" : "text-success-strong hover:bg-success/10"}
             >
               <Power className="w-3.5 h-3.5" />
             </Button>)}
@@ -564,9 +560,8 @@ export const ItemDiscountsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
       <PageHeader
-        title="عروض وخصومات الأصناف"
+        title="عروض الأصناف"
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -574,9 +569,9 @@ export const ItemDiscountsPage: React.FC = () => {
               size="sm"
               onClick={loadData}
               disabled={isLoading}
-              className="gap-1.5 text-xs"
+              className="gap-1.5"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
               <span>تحديث</span>
             </Button>
             {canCreate && (<Button onClick={handleOpenCreate} size="sm" className="gap-2">
@@ -587,65 +582,12 @@ export const ItemDiscountsPage: React.FC = () => {
         }
       />
 
-      {/* KPI Cards Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="p-3.5 border bg-card">
-          <div className="flex items-center justify-between text-muted-foreground text-xs">
-            <span>العروض النشطة</span>
-            <Sparkles className="w-4 h-4 text-success" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono text-foreground">{kpis.activeCount}</span>
-            <span className="text-xs text-muted-foreground">من أصل {offers.length}</span>
-          </div>
-        </Card>
+      <p className="text-sm text-muted-foreground">
+        {kpis.activeCount} نشط من {offers.length} · {kpis.freeDeliveryCount} بتوصيل مجاني · {kpis.totalRedemptions} استخدام · الخصومات {formatCurrency(kpis.totalSpent)}
+        {promoSettings && ` · سقف الخصم ${promoSettings.promoMaxDiscountPercent}%`}
+      </p>
 
-        <Card className="p-3.5 border bg-card">
-          <div className="flex items-center justify-between text-muted-foreground text-xs">
-            <span>عروض التوصيل المجاني</span>
-            <Truck className="w-4 h-4 text-info" />
-          </div>
-          <div className="mt-2 text-2xl font-bold font-mono text-foreground">
-            {kpis.freeDeliveryCount}
-          </div>
-        </Card>
-
-        <Card className="p-3.5 border bg-card">
-          <div className="flex items-center justify-between text-muted-foreground text-xs">
-            <span>الاستخدامات المنفذة</span>
-            <CheckCircle2 className="w-4 h-4 text-primary" />
-          </div>
-          <div className="mt-2 text-2xl font-bold font-mono text-foreground">
-            {kpis.totalRedemptions}
-          </div>
-        </Card>
-
-        <Card className="p-3.5 border bg-card">
-          <div className="flex items-center justify-between text-muted-foreground text-xs">
-            <span>الخصومات الممنوحة</span>
-            <Coins className="w-4 h-4 text-success" />
-          </div>
-          <div className="mt-2 text-xl font-bold font-mono text-success">
-            {formatCurrency(kpis.totalSpent)}
-          </div>
-        </Card>
-      </div>
-
-      {/* Database Context Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-2.5 rounded-lg border border-primary/20 bg-primary/5 text-xs">
-        <div className="flex items-center gap-2 text-primary font-medium">
-          <Database className="w-4 h-4 shrink-0" />
-          <span>تُطبَّق تلقائياً على مستوى الصنف في سلة الزبون بدون إدخال رمز • التوقيت: دمشق</span>
-        </div>
-        {promoSettings && (
-          <span className="text-xs text-muted-foreground bg-background/80 px-2 py-0.5 rounded border">
-            سقف الخصم العام: {promoSettings.promoMaxDiscountPercent}%
-          </span>
-        )}
-      </div>
-
-      {/* Filters Toolbar */}
-      <div className="flex flex-wrap items-center gap-3 bg-card p-3 rounded-lg border">
+      <div className="flex flex-wrap items-center gap-3">
         {/* Search Input */}
         <div className="flex-1 min-w-[200px]">
           <Input
@@ -732,7 +674,7 @@ export const ItemDiscountsPage: React.FC = () => {
           </DialogHeader>
 
           {editingOffer && editingOffer.usedCount > 0 && (
-            <div className="p-3 bg-warning/10 border border-warning/30 rounded-lg text-warning text-xs flex items-start gap-2">
+            <div className="p-3 bg-warning/10 border border-warning/30 rounded-lg text-warning-strong text-xs flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
                 <p className="font-bold">تنبيه تشغيلي (00-shared-contract §16):</p>
@@ -968,7 +910,7 @@ export const ItemDiscountsPage: React.FC = () => {
 
                 <div className="p-2.5 rounded-lg border bg-muted/30">
                   <span className="text-xs text-muted-foreground block">السعر النهائي</span>
-                  <span className="font-bold text-sm text-success">
+                  <span className="font-bold text-sm text-success-strong">
                     {formatCurrency(
                       (viewModalOffer.menuItemPrice || 0) > 0
                         ? viewModalOffer.discountType === "percent"

@@ -4,25 +4,20 @@ import { toast } from "sonner";
 import {
   Truck,
   Plus,
-  ShieldCheck,
-  CheckCircle2,
   Calendar,
   Store,
-  Coins,
   Eye,
   Pencil,
   Trash2,
   Power,
   RefreshCw,
   Info,
-  Sparkles,
 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
-import { Card } from "../components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -513,8 +508,8 @@ export const DeliveryOffersPage: React.FC = () => {
               title={offer.isActive ? "إيقاف العرض مؤقتاً" : "تفعيل العرض"}
               className={
                 offer.isActive
-                  ? "text-warning hover:text-warning hover:bg-warning/10"
-                  : "text-success hover:bg-success/10"
+                  ? "text-warning-strong hover:text-warning-strong hover:bg-warning/10"
+                  : "text-success-strong hover:bg-success/10"
               }
             >
               <Power className="w-3.5 h-3.5" />
@@ -539,9 +534,8 @@ export const DeliveryOffersPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
       <PageHeader
-        title="عروض التوصيل (توصيل مجاني)"
+        title="عروض التوصيل المجاني"
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -549,96 +543,43 @@ export const DeliveryOffersPage: React.FC = () => {
               size="sm"
               onClick={loadData}
               disabled={isLoading}
-              className="text-xs gap-1.5"
+              className="gap-1.5"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
               <span>تحديث</span>
             </Button>
             {canCreate && (<Button
               onClick={handleOpenCreate}
               size="sm"
-              className="text-xs gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
+              className="gap-1.5"
             >
               <Plus className="w-4 h-4" />
-              <span>إنشاء عرض توصيل مجاني</span>
+              <span>إنشاء عرض</span>
             </Button>)}
           </div>
         }
       />
 
-      {/* Notice */}
-      <div className="p-3.5 rounded-lg border border-primary/20 bg-primary/5 flex items-start gap-3">
-        <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0 mt-0.5">
-          <ShieldCheck className="w-5 h-5" />
-        </div>
-        <div className="space-y-1 text-xs">
-          <span className="font-bold text-foreground">
-            عرض التوصيل المجاني يُربط بصنف محدد من مطعم محدد. وتظهر هنا أيضاً عروض المنصة ذات التوصيل المجاني (للقراءة فقط).
-          </span>
-        </div>
-      </div>
+      <p className="text-sm text-muted-foreground">
+        يُربط العرض بصنف من مطعم. عروض المنصة ذات التوصيل المجاني تظهر هنا للقراءة فقط.
+      </p>
+      <p className="text-sm text-muted-foreground">
+        {kpis.activeCount} فعّال من {rows.length} · {kpis.totalUsed} استخدام · المصروف {formatCurrency(kpis.totalSpent)} من {formatCurrency(kpis.totalBudget)}
+      </p>
 
-      {/* KPIs Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card className="p-3.5 border-border/80 bg-card">
-          <div className="flex items-center justify-between text-muted-foreground mb-1">
-            <span className="text-xs font-medium">العروض الفعالة</span>
-            <Truck className="w-4 h-4 text-primary" />
-          </div>
-          <div className="text-xl font-bold text-foreground font-mono">{kpis.activeCount}</div>
-          <span className="text-xs text-muted-foreground">
-            من أصل {rows.length} عرض
-          </span>
-        </Card>
-
-        <Card className="p-3.5 border-border/80 bg-card">
-          <div className="flex items-center justify-between text-muted-foreground mb-1">
-            <span className="text-xs font-medium">مرات الاستخدام</span>
-            <CheckCircle2 className="w-4 h-4 text-success" />
-          </div>
-          <div className="text-xl font-bold text-foreground font-mono">{kpis.totalUsed}</div>
-          <span className="text-xs text-muted-foreground">طلب تم إعفاؤه من التوصيل</span>
-        </Card>
-
-        <Card className="p-3.5 border-border/80 bg-card">
-          <div className="flex items-center justify-between text-muted-foreground mb-1">
-            <span className="text-xs font-medium">إجمالي الدعم المصروف</span>
-            <Coins className="w-4 h-4 text-success" />
-          </div>
-          <div className="text-xl font-bold text-success font-mono">
-            {formatCurrency(kpis.totalSpent)}
-          </div>
-          <span className="text-xs text-muted-foreground">مدفوع من المنصة</span>
-        </Card>
-
-        <Card className="p-3.5 border-border/80 bg-card">
-          <div className="flex items-center justify-between text-muted-foreground mb-1">
-            <span className="text-xs font-medium">الميزانية المخصصة</span>
-            <Sparkles className="w-4 h-4 text-warning" />
-          </div>
-          <div className="text-xl font-bold text-info font-mono">
-            {formatCurrency(kpis.totalBudget)}
-          </div>
-          <span className="text-xs text-muted-foreground">
-            المتبقي: {formatCurrency(Math.max(0, kpis.totalBudget - kpis.totalSpent))}
-          </span>
-        </Card>
-      </div>
-
-      {/* Filter Bar */}
-      <div className="p-3 bg-card rounded-lg border border-border/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-1 max-w-sm">
           <Input
             placeholder="بحث بالاسم أو المطعم أو الصنف..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-8 text-xs"
+            className="h-9"
           />
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           <Select value={statusFilter} onValueChange={(val: any) => setStatusFilter(val)}>
-            <SelectTrigger className="h-8 text-xs w-[130px]">
+            <SelectTrigger className="h-9 w-[130px]">
               <SelectValue placeholder="الحالة" />
             </SelectTrigger>
             <SelectContent>
@@ -707,7 +648,7 @@ export const DeliveryOffersPage: React.FC = () => {
 
                 <div className="p-2.5 rounded-lg border bg-muted/30">
                   <span className="text-xs text-muted-foreground block">المصروف من الدعم</span>
-                  <span className="font-bold text-sm text-success">
+                  <span className="font-bold text-sm text-success-strong">
                     {formatCurrency(viewModalOffer.spentAmount)}
                   </span>
                   <span className="text-xs text-muted-foreground block">
@@ -769,7 +710,7 @@ export const DeliveryOffersPage: React.FC = () => {
               {/* Raw Record Metadata */}
               <div className="p-3 rounded-lg border bg-muted/20 space-y-2">
                 <span className="text-xs font-mono text-muted-foreground block">
-                  معرف السجل الخام (System ID):
+                  معرف السجل الخام:
                 </span>
                 <div className="flex items-center justify-between bg-card p-1.5 rounded border font-mono text-xs">
                   <span>Offer ID:</span>

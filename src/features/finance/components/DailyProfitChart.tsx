@@ -67,11 +67,11 @@ export const DailyProfitChart: React.FC<DailyProfitChartProps> = ({ daily }) => 
                           <span>صافي الربح:</span>
                           <span className="font-bold tabular-nums">{formatCurrencyExact(p.net_profit)}</span>
                         </div>
-                        <div className="flex items-center justify-between gap-3 text-success">
+                        <div className="flex items-center justify-between gap-3 text-success-strong">
                           <span>العمولات:</span>
                           <span className="font-bold tabular-nums">{formatCurrencyExact(p.commissions)}</span>
                         </div>
-                        <div className="flex items-center justify-between gap-3 text-warning">
+                        <div className="flex items-center justify-between gap-3 text-warning-strong">
                           <span>التكاليف:</span>
                           <span className="font-bold tabular-nums">{formatCurrencyExact(p.costs)}</span>
                         </div>
