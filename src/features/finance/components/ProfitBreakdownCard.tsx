@@ -30,8 +30,9 @@ export const ProfitBreakdownCard: React.FC<ProfitBreakdownCardProps> = ({ report
         <AmountRow label="التوصيل المجاني">{formatCurrencyExact(report.free_delivery_costs)}</AmountRow>
         <AmountRow label="خسائر رفض الاستلام">{formatCurrencyExact(report.refusal_losses)}</AmountRow>
       </Section>
-      <Section title="القيود اليدوية">
+      <Section title="القيود اليدوية والتقريب">
         <AmountRow label="أثر القيود اليدوية على المنصة">{formatCurrencyExact(report.adjustments_net)}</AmountRow>
+        <AmountRow label="فروق التقريب المشطوبة">{formatCurrencyExact(report.rounding_net)}</AmountRow>
       </Section>
       <div className="border-t border-border pt-2">
         <AmountRow label="الصافي" strong>{formatCurrencyExact(report.net_profit)}</AmountRow>

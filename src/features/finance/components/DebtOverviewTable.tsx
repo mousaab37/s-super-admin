@@ -126,26 +126,41 @@ export const DebtOverviewTable: React.FC = () => {
         id: "actions",
         header: "الإجراء",
         enableSorting: false,
-        cell: ({ row }) => (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setStatementKey(accountKey(row.original))}
-            >
-              كشف الحساب
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setSettleKey(accountKey(row.original))}
-            >
-              تسوية
-            </Button>
-          </div>
-        ),
+        cell: ({ row }) => {
+          const balance = row.original.balance_rounded;
+          return (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setStatementKey(accountKey(row.original))}
+              >
+                كشف الحساب
+              </Button>
+              <span
+                title={
+                  balance === 0
+                    ? "الرصيد متوازن"
+                    : balance < 0
+                      ? "سداد الدين يُرسله المطعم أو الكابتن من تطبيقه، ويظهر في طلبات التسوية"
+                      : undefined
+                }
+                className="inline-flex"
+              >
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={balance <= 0}
+                  onClick={() => setSettleKey(accountKey(row.original))}
+                >
+                  دفع للطرف
+                </Button>
+              </span>
+            </div>
+          );
+        },
       },
     ],
     [],

@@ -22,12 +22,8 @@ import {
 } from "../../../components/ui/select";
 import { formatCurrency } from "../../../lib/utils";
 import { DEFAULT_ROUNDING_UNIT, useRecordSettlement, useRoundingUnit } from "../hooks/useLedger";
-import {
-  SETTLEMENT_DIRECTION_LABELS_AR,
-  SETTLEMENT_METHOD_LABELS_AR,
-  settlementMethodLabel,
-} from "../ledgerLabels";
-import type { LedgerAccountType, SettlementDirection, SettlementMethod } from "../types";
+import { SETTLEMENT_METHOD_LABELS_AR, settlementMethodLabel } from "../ledgerLabels";
+import type { LedgerAccountType, SettlementMethod } from "../types";
 
 export interface RecordSettlementDialogProps {
   open: boolean;
@@ -35,7 +31,7 @@ export interface RecordSettlementDialogProps {
   accountType: LedgerAccountType;
   accountId: string;
   accountName: string;
-  /** الرصيد المقرَّب من السيرفر، يُستعمل لاقتراح الاتجاه والمبلغ فقط. */
+  /** الرصيد المقرَّب من السيرفر، يُستعمل لاقتراح المبلغ فقط. */
   balanceRounded: number;
 }
 
@@ -50,12 +46,7 @@ const RecordSettlementForm: React.FC<Omit<RecordSettlementDialogProps, "open">> 
 }) => {
   const roundingUnit = useRoundingUnit().data ?? DEFAULT_ROUNDING_UNIT;
   const mutation = useRecordSettlement();
-  const [direction, setDirection] = useState<SettlementDirection>(
-    balanceRounded > 0 ? "to_party" : "to_platform"
-  );
-  const [amountText, setAmountText] = useState(
-    balanceRounded === 0 ? "" : String(Math.abs(balanceRounded))
-  );
+  const [amountText, setAmountText] = useState(balanceRounded > 0 ? String(balanceRounded) : "");
   const [method, setMethod] = useState<SettlementMethod>("shamcash");
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
@@ -75,9 +66,7 @@ const RecordSettlementForm: React.FC<Omit<RecordSettlementDialogProps, "open">> 
   const isValid = !amountError && !referenceError;
 
   const summary = isValid
-    ? direction === "to_platform"
-      ? `سيُسجَّل استلام ${formatCurrency(amount)} من ${accountName} عبر ${settlementMethodLabel(method)}، رقم ${trimmedReference}`
-      : `سيُسجَّل دفع ${formatCurrency(amount)} إلى ${accountName} عبر ${settlementMethodLabel(method)}، رقم ${trimmedReference}`
+    ? `سيُسجَّل دفع ${formatCurrency(amount)} إلى ${accountName} عبر ${settlementMethodLabel(method)}، رقم ${trimmedReference}`
     : null;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -88,7 +77,7 @@ const RecordSettlementForm: React.FC<Omit<RecordSettlementDialogProps, "open">> 
       {
         accountType,
         accountId,
-        direction,
+        direction: "to_party",
         amount,
         method,
         reference: trimmedReference,
@@ -106,22 +95,6 @@ const RecordSettlementForm: React.FC<Omit<RecordSettlementDialogProps, "open">> 
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      <div className="space-y-1.5">
-        <Label>الاتجاه</Label>
-        <Select value={direction} onValueChange={(v) => setDirection(v as SettlementDirection)}>
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {(Object.keys(SETTLEMENT_DIRECTION_LABELS_AR) as SettlementDirection[]).map((key) => (
-              <SelectItem key={key} value={key}>
-                {SETTLEMENT_DIRECTION_LABELS_AR[key]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
       <div className="space-y-1.5">
         <Label htmlFor="settlement-amount">المبلغ (ل.س)</Label>
         <Input
@@ -208,9 +181,9 @@ export const RecordSettlementDialog: React.FC<RecordSettlementDialogProps> = ({
   <Dialog open={open} onOpenChange={(next) => !next && formProps.onClose()}>
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>تسوية مع {formProps.accountName}</DialogTitle>
+        <DialogTitle>دفع إلى {formProps.accountName}</DialogTitle>
         <DialogDescription>
-          سجّل تسوية تمت خارج التطبيق. يتحرك الرصيد فوراً بعد التسجيل.
+          سجّل حوالة أرسلتها المنصة. إن بقي فرق أقل من 10 ل.س يُشطب تلقائياً ويصبح الرصيد صفراً.
         </DialogDescription>
       </DialogHeader>
       <RecordSettlementForm {...formProps} />

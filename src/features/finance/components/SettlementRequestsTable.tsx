@@ -22,9 +22,11 @@ type TabValue = "pending" | "all";
 
 const approveMessage = (row: SettlementRow): string => {
   const amount = formatCurrency(row.amount);
-  return row.direction === "to_platform"
-    ? `سيُضاف ${amount} لرصيد ${row.account_name}`
-    : `سيُخصم ${amount} من رصيد ${row.account_name}`;
+  const base =
+    row.direction === "to_platform"
+      ? `سيُضاف ${amount} لرصيد ${row.account_name}`
+      : `سيُخصم ${amount} من رصيد ${row.account_name}`;
+  return `${base}. وإن بقي فرق أقل من 10 ل.س يُشطب ويصبح الرصيد صفراً.`;
 };
 
 export const SettlementRequestsTable: React.FC = () => {

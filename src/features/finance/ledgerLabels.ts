@@ -46,6 +46,7 @@ export const LEDGER_ENTRY_LABELS_AR: Record<string, string> = {
   refusal_compensation: "تعويض رفض الطلب",
   restaurant_cancel_payout: "تعويض إلغاء المطعم",
   restaurant_cancel_charge: "رسم إلغاء المطعم",
+  rounding_writeoff: "فرق تقريب (شُطب)",
 };
 
 export function ledgerEntryLabel(type: string): string {

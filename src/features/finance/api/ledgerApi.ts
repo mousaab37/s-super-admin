@@ -40,6 +40,7 @@ const LEDGER_ERROR_MESSAGES: RpcErrorMessages = [
   ["SETTLEMENT_NOT_FOUND", "طلب التسوية غير موجود"],
   ["SETTLEMENT_NOT_PENDING", "تمت مراجعة هذا الطلب من قبل"],
   ["INVALID_ACCOUNT_TYPE", "نوع الحساب غير صالح"],
+  ["SETTLEMENT_BY_PARTY_ONLY", "سداد الدين يُرسله المطعم أو الكابتن، والإدارة تقبله من طلبات التسوية"],
 ];
 
 function mapLedgerRpcError(error: unknown, fallback: string = LEDGER_LOAD_ERROR): Error {
@@ -195,6 +196,7 @@ function mapPlatformProfit(raw: PlatformProfitRaw): PlatformProfitReport {
     restaurant_cancel_payouts: toNumber(raw.restaurant_cancel_payouts),
     restaurant_cancel_charges: toNumber(raw.restaurant_cancel_charges),
     adjustments_net: toNumber(raw.adjustments_net),
+    rounding_net: toNumber(raw.rounding_net),
     delivered_orders: toNumber(raw.delivered_orders),
     refused_orders: toNumber(raw.refused_orders),
     gmv: toNumber(raw.gmv),

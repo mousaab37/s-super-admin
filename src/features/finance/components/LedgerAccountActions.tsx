@@ -12,7 +12,7 @@ interface LedgerAccountActionsProps {
 
 type OpenDialog = "settlement" | "adjustment" | null;
 
-/** زرّا «تسوية» و«قيد يدوي» مع نافذتيهما، يُستعملان في الجدول ورأس الكشف. */
+/** زرّا «دفع للطرف» و«قيد يدوي» مع نافذتيهما، يُستعملان في الجدول ورأس الكشف. */
 export const LedgerAccountActions: React.FC<LedgerAccountActionsProps> = ({
   accountType,
   account,
@@ -20,12 +20,19 @@ export const LedgerAccountActions: React.FC<LedgerAccountActionsProps> = ({
 }) => {
   const [open, setOpen] = useState<OpenDialog>(null);
   const close = () => setOpen(null);
-  const settleDisabled = account.balance_rounded === 0;
+  // Only the platform's payment to the party is recorded here; debt repayment comes from the party's own app.
+  const settleDisabled = account.balance_rounded <= 0;
+  const settleTitle =
+    account.balance_rounded === 0
+      ? "الرصيد متوازن"
+      : account.balance_rounded < 0
+        ? "سداد الدين يُرسله المطعم أو الكابتن من تطبيقه، ويظهر في طلبات التسوية"
+        : undefined;
 
   return (
     <>
       <span
-        title={settleDisabled ? "الرصيد متوازن، لا توجد مبالغ للتسوية" : undefined}
+        title={settleTitle}
         className="inline-flex"
       >
         <Button
@@ -35,7 +42,7 @@ export const LedgerAccountActions: React.FC<LedgerAccountActionsProps> = ({
           disabled={settleDisabled}
           onClick={() => setOpen("settlement")}
         >
-          تسوية
+          دفع للطرف
         </Button>
       </span>
       <Button type="button" variant="outline" size={size} onClick={() => setOpen("adjustment")}>

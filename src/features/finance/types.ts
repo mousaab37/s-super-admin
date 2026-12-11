@@ -156,6 +156,7 @@ export interface PlatformProfitReport {
   restaurant_cancel_payouts: number;
   restaurant_cancel_charges: number;
   adjustments_net: number;
+  rounding_net: number;
   delivered_orders: number;
   refused_orders: number;
   gmv: number;
