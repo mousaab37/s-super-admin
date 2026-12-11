@@ -33,7 +33,7 @@ import {
   DialogFooter,
 } from "../components/ui/dialog";
 import { useAuthStore } from "../store/authStore";
-import { formatDate } from "../lib/utils";
+import { cn, formatDate } from "../lib/utils";
 import { toast } from "sonner";
 import { hasPermission } from "../lib/roles";
 import {
@@ -365,12 +365,16 @@ const CUSTOM_TABS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: "ordering", label: "ساعات العمل وإيقاف الطلبات", icon: CalendarClock },
 ];
 
-/** تبويب يظهر في آخر الشريط، بعد التبويبات المستقلة */
-const TRAILING_TAB_IDS = ["system"];
-const LEADING_TABS = TABS.filter((t) => !TRAILING_TAB_IDS.includes(t.id));
-const TRAILING_TABS = TABS.filter((t) => TRAILING_TAB_IDS.includes(t.id));
+/** التبويبات الرئيسية وتبويباتها الفرعية، بالترتيب المعروض */
+const NAV_GROUPS: { title: string; ids: string[] }[] = [
+  { title: "التشغيل", ids: ["finance", "drivers", "delivery", "restaurants", "promo"] },
+  { title: "التطبيقات", ids: ["home-sections", "versions", "ordering"] },
+  { title: "النظام", ids: ["system"] },
+];
 
 const DEFAULT_TAB = TABS[0].id;
+
+const navItem = (id: string) => TABS.find((t) => t.id === id) ?? CUSTOM_TABS.find((t) => t.id === id);
 
 const tabFields = (tab: TabConfig): PlatformSettingField[] =>
   tab.groups.flatMap((g) => g.fields.map((f) => f.field));
@@ -420,6 +424,10 @@ const validateField = (field: PlatformSettingField, raw: string): string | null 
   }
   return null;
 };
+
+const DirtyDot: React.FC = () => (
+  <span className="h-2 w-2 shrink-0 rounded-full bg-warning" title="تغييرات غير محفوظة" aria-label="تغييرات غير محفوظة" />
+);
 
 interface NumberFieldProps {
   field: PlatformSettingField;
@@ -630,6 +638,12 @@ export const SettingsPage: React.FC = () => {
     ? tabFields(confirmTab).filter((f) => f in getTabChanges(confirmTab))
     : [];
 
+  const isDirty = (id: string): boolean => {
+    const numeric = TABS.find((t) => t.id === id);
+    return numeric ? isTabDirty(numeric) : Boolean(customDirty[id]);
+  };
+  const activeGroup = NAV_GROUPS.find((g) => g.ids.includes(activeTab)) ?? NAV_GROUPS[0];
+
   if (tabParam === "vehicles") return <Navigate to="/vehicle-types" replace />;
 
   return (
@@ -667,78 +681,44 @@ export const SettingsPage: React.FC = () => {
         </div>
       )}
 
-      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-2">
-        <div className="overflow-x-auto">
-          <TabsList className="h-auto flex-wrap justify-start">
-            {LEADING_TABS.map((tab) => {
-              const TabIcon = tab.icon;
-              return (
-                <TabsTrigger key={tab.id} value={tab.id} className="gap-1.5">
-                  <TabIcon className="w-3.5 h-3.5" />
-                  <span>{tab.label}</span>
-                  {isTabDirty(tab) && (
-                    <span
-                      className="w-2 h-2 rounded-full bg-warning"
-                      title="تغييرات غير محفوظة"
-                      aria-label="تغييرات غير محفوظة"
-                    />
-                  )}
-                </TabsTrigger>
-              );
-            })}
-            {CUSTOM_TABS.map((tab) => {
-              const TabIcon = tab.icon;
-              return (
-                <TabsTrigger key={tab.id} value={tab.id} className="gap-1.5">
-                  <TabIcon className="w-3.5 h-3.5" />
-                  <span>{tab.label}</span>
-                  {customDirty[tab.id] && (
-                    <span
-                      className="w-2 h-2 rounded-full bg-warning"
-                      title="تغييرات غير محفوظة"
-                      aria-label="تغييرات غير محفوظة"
-                    />
-                  )}
-                </TabsTrigger>
-              );
-            })}
-            {TRAILING_TABS.map((tab) => {
-              const TabIcon = tab.icon;
-              return (
-                <TabsTrigger key={tab.id} value={tab.id} className="gap-1.5">
-                  <TabIcon className="w-3.5 h-3.5" />
-                  <span>{tab.label}</span>
-                  {isTabDirty(tab) && (
-                    <span
-                      className="w-2 h-2 rounded-full bg-warning"
-                      title="تغييرات غير محفوظة"
-                      aria-label="تغييرات غير محفوظة"
-                    />
-                  )}
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
-        </div>
+      {/* التبويبات الرئيسية: تختار المجموعة، والفرعية تختار القسم داخلها */}
+      <Tabs value={activeGroup.title} onValueChange={(g) => handleTabChange(NAV_GROUPS.find((x) => x.title === g)!.ids[0])}>
+        <TabsList className="h-auto">
+          {NAV_GROUPS.map((group) => (
+            <TabsTrigger key={group.title} value={group.title} className="gap-2 px-5 py-1.5">
+              {group.title}
+              {group.ids.some(isDirty) && <DirtyDot />}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
+      <Tabs value={activeTab} onValueChange={handleTabChange}>
+        {activeGroup.ids.length > 1 && (
+          <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto overflow-y-hidden rounded-none border-b border-border bg-transparent p-0">
+            {activeGroup.ids.map((id) => (
+              <TabsTrigger
+                key={id}
+                value={id}
+                className="gap-2 rounded-none border-0 border-b-2 border-transparent px-3 py-2.5 text-muted-foreground data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary"
+              >
+                {navItem(id)?.label}
+                {isDirty(id) && <DirtyDot />}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        )}
+        <div>
         {TABS.map((tab) => {
-          const TabIcon = tab.icon;
           return (
             <TabsContent key={tab.id} value={tab.id}>
               <form onSubmit={(e) => handleOpenSave(e, tab)} noValidate className="space-y-4">
                 <Card className="border">
                   <CardHeader className="pb-3">
-                    <div className="flex items-center gap-2">
-                      <div className="text-primary flex items-center justify-center">
-                        <TabIcon className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <CardTitle className="text-base font-semibold">{tab.title}</CardTitle>
-                        <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                          {tab.description}
-                        </CardDescription>
-                      </div>
-                    </div>
+                    <CardTitle className="text-base font-semibold">{tab.title}</CardTitle>
+                    <CardDescription className="text-xs text-muted-foreground mt-0.5">
+                      {tab.description}
+                    </CardDescription>
                   </CardHeader>
 
                   <CardContent className="space-y-5 pt-1 text-xs">
@@ -804,6 +784,7 @@ export const SettingsPage: React.FC = () => {
             onDirtyChange={setOrderingDirty}
           />
         </TabsContent>
+        </div>
       </Tabs>
 
       {/* Confirmation Modal: old to new for the changed fields of this tab */}

@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Loader2, RefreshCw, Save, Smartphone } from "lucide-react";
+import { Loader2, RefreshCw, Save } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
 import { Textarea } from "../../../components/ui/textarea";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../../components/ui/card";
+import { Card, CardContent } from "../../../components/ui/card";
+import { cn } from "../../../lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -66,6 +66,7 @@ export const AppVersionsTab: React.FC<Props> = ({ canEdit, onDirtyChange }) => {
   const [loadError, setLoadError] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [app, setApp] = useState<VersionApp>(VERSION_APPS[0].id);
 
   /** onlyKeys: صفوف تُعاد ضبط نموذجها من القاعدة؛ بدونها كلها */
   const load = useCallback(async (onlyKeys?: string[]) => {
@@ -160,6 +161,9 @@ export const AppVersionsTab: React.FC<Props> = ({ canEdit, onDirtyChange }) => {
     }
     const err = validate();
     if (err) {
+      // show the app the error is about, since only one app is visible at a time
+      const bad = VERSION_APPS.find((a) => err.startsWith(a.label));
+      if (bad) setApp(bad.id);
       toast.error(err);
       return;
     }
@@ -224,119 +228,117 @@ export const AppVersionsTab: React.FC<Props> = ({ canEdit, onDirtyChange }) => {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      <Card className="border">
-        <CardHeader className="pb-3">
-          <div className="flex items-center gap-2">
-            <div className="text-primary flex items-center justify-center">
-              <Smartphone className="w-5 h-5" />
-            </div>
-            <div>
-              <CardTitle className="text-base font-semibold">إصدارات التطبيقات</CardTitle>
-              <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                تتحكم في طلب التحديث الإجباري أو الاختياري لكل تطبيق ومنصة
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-5 pt-1 text-xs">
-          {loadError && (
-            <div className="p-3 rounded-lg border border-destructive/30 bg-destructive/5 text-destructive flex items-center justify-between gap-2">
-              <span>تعذّر تحميل الإصدارات</span>
-              <Button type="button" variant="outline" size="sm" onClick={() => load()} className="gap-1.5 text-xs h-7">
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>إعادة المحاولة</span>
-              </Button>
-            </div>
-          )}
-          {loading && !form ? (
-            <div className="py-8 flex items-center justify-center gap-2 text-muted-foreground">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>جارٍ التحميل...</span>
-            </div>
-          ) : (
-            form &&
-            VERSION_APPS.map((app) => (
-              <div key={app.id} className="rounded-lg border p-4 space-y-4">
-                <h4 className="text-sm font-semibold">{app.label}</h4>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {VERSION_PLATFORMS.map((pl) => {
-                    const k = rowKey(app.id, pl.id);
-                    const r = form[k];
-                    if (!r) return null;
-                    return (
-                      <div key={k} className="space-y-3 rounded-lg bg-muted/20 p-3">
-                        <p className="font-semibold text-xs" dir="ltr">
-                          {pl.label}
-                        </p>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div className="space-y-1.5">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <Label className="text-xs">أقل إصدار مسموح</Label>
-                              <Badge variant="destructive">إجباري</Badge>
-                            </div>
-                            <Input
-                              dir="ltr"
-                              disabled={disabled}
-                              value={r.minVersion}
-                              onChange={(e) => setRow(k, { minVersion: e.target.value })}
-                              className="font-mono text-xs"
-                            />
-                            <p className="text-xs text-muted-foreground">
-                              الأقدم منه يُمنع من استعمال التطبيق حتى يحدّث
-                            </p>
-                          </div>
-                          <div className="space-y-1.5">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <Label className="text-xs">أحدث إصدار</Label>
-                              <Badge variant="info">اختياري</Badge>
-                            </div>
-                            <Input
-                              dir="ltr"
-                              disabled={disabled}
-                              value={r.latestVersion}
-                              onChange={(e) => setRow(k, { latestVersion: e.target.value })}
-                              className="font-mono text-xs"
-                            />
-                            <p className="text-xs text-muted-foreground">
-                              ما بين الأقل والأحدث يُقترح عليه التحديث فقط
-                            </p>
-                          </div>
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs">رسالة التحديث</Label>
-                          <Textarea
-                            disabled={disabled}
-                            value={r.updateMessage}
-                            onChange={(e) => setRow(k, { updateMessage: e.target.value })}
-                            className="text-xs"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs">رابط المتجر</Label>
-                          <Input
-                            dir="ltr"
-                            disabled={disabled}
-                            value={r.storeUrl}
-                            placeholder="https://"
-                            onChange={(e) => setRow(k, { storeUrl: e.target.value })}
-                            className="font-mono text-xs"
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
+      {/* تطبيق واحد في كل مرة بدل عرض الستة معاً */}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="التطبيق">
+        {VERSION_APPS.map((a) => {
+          const appDirty = changed.some((k) => k.startsWith(`${a.id}:`));
+          return (
+            <button
+              key={a.id}
+              type="button"
+              onClick={() => setApp(a.id)}
+              aria-pressed={app === a.id}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
+                app === a.id
+                  ? "border-primary bg-primary-light text-primary"
+                  : "border-border text-muted-foreground hover:bg-accent hover:text-foreground"
+              )}
+            >
+              {a.label}
+              {appDirty && (
+                <span className="h-2 w-2 rounded-full bg-warning" aria-label="تغييرات غير محفوظة" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="text-sm text-muted-foreground">
+        من يملك إصداراً أقدم من «أقل إصدار» يُجبَر على التحديث، ومن هو دون «أحدث إصدار» يُقترح عليه فقط.
+      </p>
+
+      {loadError && (
+        <div className="p-3 rounded-lg border border-destructive/30 bg-destructive/5 text-sm text-destructive flex items-center justify-between gap-2">
+          <span>تعذّر تحميل الإصدارات</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => load()} className="gap-1.5 h-8">
+            <RefreshCw className="w-4 h-4" />
+            <span>إعادة المحاولة</span>
+          </Button>
+        </div>
+      )}
+
+      {loading && !form ? (
+        <div className="py-8 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="w-4 h-4 animate-spin" />
+          <span>جارٍ التحميل...</span>
+        </div>
+      ) : (
+        form &&
+        VERSION_PLATFORMS.map((pl) => {
+          const k = rowKey(app, pl.id);
+          const r = form[k];
+          if (!r) return null;
+          return (
+            <Card key={k} className="border">
+              <CardContent className="space-y-4 p-5">
+                <h3 className="text-base font-semibold">{pl.label}</h3>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`${k}-min`}>أقل إصدار</Label>
+                    <Input
+                      id={`${k}-min`}
+                      dir="ltr"
+                      disabled={disabled}
+                      value={r.minVersion}
+                      placeholder="1.0.0"
+                      onChange={(e) => setRow(k, { minVersion: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`${k}-latest`}>أحدث إصدار</Label>
+                    <Input
+                      id={`${k}-latest`}
+                      dir="ltr"
+                      disabled={disabled}
+                      value={r.latestVersion}
+                      placeholder="1.0.0"
+                      onChange={(e) => setRow(k, { latestVersion: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`${k}-url`}>رابط المتجر</Label>
+                    <Input
+                      id={`${k}-url`}
+                      dir="ltr"
+                      disabled={disabled}
+                      value={r.storeUrl}
+                      placeholder="https://"
+                      onChange={(e) => setRow(k, { storeUrl: e.target.value })}
+                    />
+                  </div>
                 </div>
-              </div>
-            ))
-          )}
-        </CardContent>
-      </Card>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`${k}-msg`}>رسالة التحديث</Label>
+                  <Textarea
+                    id={`${k}-msg`}
+                    rows={2}
+                    disabled={disabled}
+                    value={r.updateMessage}
+                    onChange={(e) => setRow(k, { updateMessage: e.target.value })}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })
+      )}
 
       {canEdit && (
         <div className="flex justify-end pt-2">
-          <Button type="submit" size="sm" className="gap-1.5 text-xs" disabled={disabled}>
+          <Button type="submit" className="gap-1.5" disabled={disabled}>
             <Save className="w-4 h-4" />
-            <span>حفظ إعدادات «إصدارات التطبيقات»</span>
+            <span>حفظ الإصدارات</span>
           </Button>
         </div>
       )}

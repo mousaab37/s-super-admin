@@ -1,8 +1,17 @@
 import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
+import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 
-const Tabs = TabsPrimitive.Root;
+// Radix defaults to dir="ltr", which flips tab order and layout in the Arabic UI
+const Tabs = React.forwardRef<
+  React.ElementRef<typeof TabsPrimitive.Root>,
+  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root>
+>(({ dir, ...props }, ref) => {
+  const { i18n } = useTranslation();
+  return <TabsPrimitive.Root ref={ref} dir={dir ?? (i18n.language === "ar" ? "rtl" : "ltr")} {...props} />;
+});
+Tabs.displayName = TabsPrimitive.Root.displayName;
 
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
