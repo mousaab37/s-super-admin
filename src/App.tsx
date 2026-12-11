@@ -35,6 +35,7 @@ const RestaurantLogPage = lazy(() => import("./pages/RestaurantLogPage").then((m
 const AuditLogsPage = lazy(() => import("./pages/AuditLogsPage").then((m) => ({ default: m.AuditLogsPage })));
 const RatingsPage = lazy(() => import("./pages/RatingsPage").then((m) => ({ default: m.RatingsPage })));
 const ZonesPage = lazy(() => import("./pages/ZonesPage").then((m) => ({ default: m.ZonesPage })));
+const AppContactPage = lazy(() => import("./pages/AppContactPage").then((m) => ({ default: m.AppContactPage })));
 const AppDocumentPage = lazy(() => import("./pages/AppDocumentPage").then((m) => ({ default: m.AppDocumentPage })));
 const VehicleTypesPage = lazy(() => import("./pages/VehicleTypesPage").then((m) => ({ default: m.VehicleTypesPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
@@ -125,6 +126,7 @@ export default function App() {
           <Route path="app-content/privacy" element={<RoleGuard permission="settings.view"><AppDocumentPage kind="privacy" /></RoleGuard>} />
           <Route path="app-content/terms" element={<RoleGuard permission="settings.view"><AppDocumentPage kind="terms" /></RoleGuard>} />
           <Route path="app-content/about" element={<RoleGuard permission="settings.view"><AppDocumentPage kind="about" /></RoleGuard>} />
+          <Route path="app-content/contact" element={<RoleGuard permission="settings.view"><AppContactPage /></RoleGuard>} />
           <Route path="app-content/policies" element={<Navigate to="/app-content/privacy" replace />} />
           <Route path="client-app/faq" element={<Navigate to="/app-content/policies" replace />} />
           <Route path="faq" element={<Navigate to="/app-content/policies" replace />} />

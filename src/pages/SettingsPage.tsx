@@ -13,7 +13,6 @@ import {
   Route,
   Store,
   Tag,
-  Contact,
   Smartphone,
   Database,
   CalendarClock,
@@ -45,7 +44,6 @@ import {
   type PlatformSettingField,
   type PlatformSettings,
 } from "../features/settings/api/platformSettingsApi";
-import { ContactSettingsTab } from "../features/settings/components/ContactSettingsTab";
 import { AppVersionsTab } from "../features/settings/components/AppVersionsTab";
 import { OrderingSettingsTab } from "../features/ordering/components/OrderingSettingsTab";
 
@@ -364,7 +362,6 @@ const TABS: TabConfig[] = [
 
 /** تبويبات بمكوّنات مستقلة (تحمّل بياناتها وتحفظها بنفسها) وتأتي بعد التبويبات الرقمية */
 const CUSTOM_TABS: { id: string; label: string; icon: LucideIcon }[] = [
-  { id: "contact", label: "التواصل والروابط", icon: Contact },
   { id: "versions", label: "إصدارات التطبيقات", icon: Smartphone },
   { id: "ordering", label: "ساعات العمل وإيقاف الطلبات", icon: CalendarClock },
 ];
@@ -477,10 +474,6 @@ export const SettingsPage: React.FC = () => {
       : DEFAULT_TAB;
 
   const [customDirty, setCustomDirty] = useState<Record<string, boolean>>({});
-  const setContactDirty = useCallback(
-    (d: boolean) => setCustomDirty((p) => (p.contact === d ? p : { ...p, contact: d })),
-    []
-  );
   const setVersionsDirty = useCallback(
     (d: boolean) => setCustomDirty((p) => (p.versions === d ? p : { ...p, versions: d })),
     []
@@ -812,13 +805,6 @@ export const SettingsPage: React.FC = () => {
         })}
 
         {/* forceMount: يبقى المكوّن في DOM مخفياً كي لا تضيع تغييراته غير المحفوظة عند تبديل التبويب */}
-        <TabsContent value="contact" forceMount className="data-[state=inactive]:hidden">
-          <ContactSettingsTab
-            canEdit={canEdit}
-            userId={currentAdmin?.id ?? null}
-            onDirtyChange={setContactDirty}
-          />
-        </TabsContent>
         <TabsContent value="versions" forceMount className="data-[state=inactive]:hidden">
           <AppVersionsTab canEdit={canEdit} onDirtyChange={setVersionsDirty} />
         </TabsContent>

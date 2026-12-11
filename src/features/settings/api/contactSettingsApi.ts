@@ -26,7 +26,7 @@ export const CONTACT_KEYS = {
   contactCustomer: "contact_info_customer",
   contactRestaurant: "contact_info_restaurant",
   contactDriver: "contact_info_driver",
-  supportContactCustomer: "support_contact_customer",
+  supportContactRestaurant: "support_contact_restaurant",
   supportContactDriver: "support_contact_driver",
   joinDriverUrl: "join_driver_url",
   joinRestaurantUrl: "join_restaurant_url",
@@ -57,7 +57,7 @@ export interface ContactSettings {
   contactCustomer: ContactInfo;
   contactRestaurant: ContactInfo;
   contactDriver: ContactInfo;
-  supportContactCustomer: SupportContact | null;
+  supportContactRestaurant: SupportContact | null;
   supportContactDriver: SupportContact | null;
   joinDriverUrl: string | null;
   joinRestaurantUrl: string | null;
@@ -79,7 +79,7 @@ const EMPTY: ContactSettings = {
   contactCustomer: EMPTY_INFO,
   contactRestaurant: EMPTY_INFO,
   contactDriver: EMPTY_INFO,
-  supportContactCustomer: null,
+  supportContactRestaurant: null,
   supportContactDriver: null,
   joinDriverUrl: null,
   joinRestaurantUrl: null,
@@ -121,8 +121,8 @@ export async function getContactSettings(): Promise<{ data: ContactSettings; err
       if (row.key === CONTACT_KEYS.contactCustomer) result.contactCustomer = parseInfo(row.value);
       else if (row.key === CONTACT_KEYS.contactRestaurant) result.contactRestaurant = parseInfo(row.value);
       else if (row.key === CONTACT_KEYS.contactDriver) result.contactDriver = parseInfo(row.value);
-      else if (row.key === CONTACT_KEYS.supportContactCustomer) {
-        result.supportContactCustomer = parseSupport(row.value);
+      else if (row.key === CONTACT_KEYS.supportContactRestaurant) {
+        result.supportContactRestaurant = parseSupport(row.value);
       } else if (row.key === CONTACT_KEYS.supportContactDriver) {
         result.supportContactDriver = parseSupport(row.value);
       } else if (row.key === CONTACT_KEYS.joinDriverUrl) result.joinDriverUrl = str(row.value);

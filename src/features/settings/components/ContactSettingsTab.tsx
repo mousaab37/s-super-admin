@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Contact, Loader2, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
+import { Loader2, Plus, RefreshCw, Save, Share2, Ticket, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
-import { Label } from "../../../components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../../components/ui/card";
 import {
   Dialog,
@@ -35,18 +35,21 @@ import {
   type SocialLink,
 } from "../api/contactSettingsApi";
 import {
-  ContactInfoRow,
+  APP_SECTIONS,
+  ContactInfoFields,
   INFO_FIELDS,
   JOIN_FIELDS,
   SUPPORT_FIELDS,
-  SupportContactRow,
+  SectionTitle,
+  SupportContactFields,
+  UrlField,
 } from "./ContactFields";
 import { describeChanges, toForm, toValues, type FormState, type Values } from "./contactForm";
 
 interface Props {
   canEdit: boolean;
   userId: string | null;
-  onDirtyChange: (dirty: boolean) => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 const linkLabel = (l: SocialLink) =>
@@ -92,10 +95,10 @@ export const ContactSettingsTab: React.FC<Props> = ({ canEdit, userId, onDirtyCh
   const changes = getChanges();
   const dirty = Object.keys(changes).length > 0;
   useEffect(() => {
-    onDirtyChange(dirty);
+    onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
 
-  const disabled = !canEdit || loading || loadError || !form;
+  const disabled = !canEdit || loading || isSaving;
 
   const validate = (): string | null => {
     if (!form) return "لا بيانات";
@@ -168,162 +171,187 @@ export const ContactSettingsTab: React.FC<Props> = ({ canEdit, userId, onDirtyCh
       f ? { ...f, links: f.links.map((l, j) => (j === i ? { ...l, ...patch } : l)) } : f
     );
 
+  if (loadError) {
+    return (
+      <Card className="border border-destructive/30 bg-destructive/5">
+        <CardContent className="py-6 flex items-center justify-between gap-3 text-sm text-destructive">
+          <span>تعذّر تحميل بيانات التواصل.</span>
+          <Button type="button" variant="outline" size="sm" onClick={load} className="gap-1.5">
+            <RefreshCw className="w-4 h-4" />
+            <span>إعادة المحاولة</span>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!form) {
+    return (
+      <div className="py-12 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+        <Loader2 className="w-4 h-4 animate-spin" />
+        <span>جارٍ التحميل...</span>
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      {APP_SECTIONS.map((app) => {
+        const Icon = app.icon;
+        return (
+          <Card key={app.id} className="border">
+            <CardHeader className="pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <CardTitle className="text-base font-semibold">{app.title}</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-3">
+                <SectionTitle title="رقم وبريد التواصل" description="يظهران في شاشة «تواصل معنا» داخل التطبيق." />
+                <ContactInfoFields
+                  value={form.info[app.info]}
+                  disabled={disabled}
+                  onChange={(v) => setGroup("info", app.info, v)}
+                />
+              </div>
+
+              {!app.support && (
+                <div className="border-t pt-5">
+                  <p className="flex items-start gap-2 rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">
+                    <Ticket className="w-4 h-4 mt-0.5 shrink-0 text-primary" />
+                    <span>
+                      الزبون يتواصل مع الدعم عبر نموذج داخل التطبيق، ويصل كتذكرة إلى{" "}
+                      <Link to="/support" className="font-medium text-primary hover:underline">
+                        الدعم والتذاكر
+                      </Link>
+                      .
+                    </span>
+                  </p>
+                </div>
+              )}
+
+              {app.support && (
+                <div className="space-y-3 border-t pt-5">
+                  <SectionTitle
+                    title="زر «تواصل مع الدعم»"
+                    description="اختر ما يحدث عندما يضغط المستخدم على الزر."
+                  />
+                  <SupportContactFields
+                    value={form.support[app.support]}
+                    disabled={disabled}
+                    onChange={(v) => setGroup("support", app.support!, v)}
+                  />
+                </div>
+              )}
+
+              {app.join && (
+                <div className="space-y-3 border-t pt-5">
+                  <SectionTitle
+                    title="روابط الانضمام"
+                    description="أزرار في تطبيق الزبون تفتح نموذج التسجيل. اترك الرابط فارغاً لإخفاء الزر."
+                  />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {JOIN_FIELDS.map(({ field, label }) => (
+                      <UrlField
+                        key={field}
+                        label={label}
+                        value={form.join[field]}
+                        disabled={disabled}
+                        onChange={(v) => setGroup("join", field, v)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })}
+
       <Card className="border">
-        <CardHeader className="pb-3">
-          <div className="flex items-center gap-2">
-            <div className="text-primary flex items-center justify-center">
-              <Contact className="w-5 h-5" />
+        <CardHeader className="pb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Share2 className="w-5 h-5" />
             </div>
             <div>
-              <CardTitle className="text-base font-semibold">التواصل والروابط</CardTitle>
+              <CardTitle className="text-base font-semibold">روابط السوشيال</CardTitle>
               <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                رقم وبريد كل تطبيق، وزر «تواصل مع الدعم» للزبون والسائق، وروابط الانضمام في تطبيق
-                الزبون، وروابط السوشيال
+                تظهر في التطبيقات الثلاثة.
               </CardDescription>
             </div>
           </div>
         </CardHeader>
-        <CardContent className="space-y-6 pt-1 text-xs">
-          {loadError && (
-            <div className="p-3 rounded-lg border border-destructive/30 bg-destructive/5 text-destructive flex items-center justify-between gap-2">
-              <span>تعذّر تحميل بيانات التواصل</span>
-              <Button type="button" variant="outline" size="sm" onClick={load} className="gap-1.5 text-xs h-7">
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>إعادة المحاولة</span>
-              </Button>
+        <CardContent className="space-y-3">
+          {form.links.length === 0 && <p className="text-sm text-muted-foreground">لا توجد روابط بعد.</p>}
+          {form.links.map((l, i) => (
+            <div key={i} className="grid gap-2 sm:grid-cols-[12rem_1fr_auto] sm:items-center">
+              <Select
+                value={l.platform || undefined}
+                onValueChange={(v) => setLink(i, { platform: v as SocialLink["platform"] })}
+                disabled={disabled}
+              >
+                <SelectTrigger className="h-10 text-sm" aria-label="المنصة">
+                  <SelectValue placeholder="اختر المنصة" />
+                </SelectTrigger>
+                <SelectContent>
+                  {SOCIAL_PLATFORMS.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Input
+                dir="ltr"
+                aria-label="الرابط"
+                disabled={disabled}
+                value={l.url}
+                placeholder="https://"
+                onChange={(e) => setLink(i, { url: e.target.value })}
+                className="font-mono text-sm text-right h-10"
+              />
+              {canEdit && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  disabled={disabled}
+                  aria-label="حذف الرابط"
+                  onClick={() => setForm({ ...form, links: form.links.filter((_, j) => j !== i) })}
+                >
+                  <Trash2 className="w-4 h-4 text-destructive" />
+                </Button>
+              )}
             </div>
-          )}
-          {loading && !form ? (
-            <div className="py-8 flex items-center justify-center gap-2 text-muted-foreground">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>جارٍ التحميل...</span>
-            </div>
-          ) : (
-            form && (
-              <>
-                <div className="space-y-2">
-                  <Label className="text-xs font-semibold">رقم وبريد التواصل</Label>
-                  {INFO_FIELDS.map(({ field, label }) => (
-                    <ContactInfoRow
-                      key={field}
-                      label={label}
-                      value={form.info[field]}
-                      disabled={disabled}
-                      onChange={(v) => setGroup("info", field, v)}
-                    />
-                  ))}
-                  <p className="text-muted-foreground">الحقل الفارغ يُخفى من التطبيق</p>
-                </div>
-
-                <div className="space-y-2">
-                  <Label className="text-xs font-semibold">زر «تواصل مع الدعم»</Label>
-                  {SUPPORT_FIELDS.map(({ field, label }) => (
-                    <SupportContactRow
-                      key={field}
-                      label={label}
-                      value={form.support[field]}
-                      disabled={disabled}
-                      onChange={(v) => setGroup("support", field, v)}
-                    />
-                  ))}
-                </div>
-
-                <div className="space-y-2">
-                  <Label className="text-xs font-semibold">روابط في تطبيق الزبون</Label>
-                  {JOIN_FIELDS.map(({ field, label }) => (
-                    <div key={field} className="flex flex-col sm:flex-row sm:items-center gap-2 max-w-2xl">
-                      <Label className="text-xs sm:w-20 shrink-0">{label}</Label>
-                      <Input
-                        dir="ltr"
-                        aria-label={label}
-                        disabled={disabled}
-                        value={form.join[field]}
-                        placeholder="https://"
-                        onChange={(e) => setGroup("join", field, e.target.value)}
-                        className="font-mono text-xs"
-                      />
-                    </div>
-                  ))}
-                </div>
-
-                <div className="space-y-2">
-                  <Label className="text-xs font-semibold">روابط السوشيال</Label>
-                  {form.links.length === 0 && (
-                    <p className="text-muted-foreground">لا توجد روابط</p>
-                  )}
-                  {form.links.map((l, i) => (
-                    <div key={i} className="flex flex-col sm:flex-row sm:items-center gap-2 max-w-2xl">
-                      <div className="sm:w-48 shrink-0">
-                        <Select
-                          value={l.platform || undefined}
-                          onValueChange={(v) => setLink(i, { platform: v as SocialLink["platform"] })}
-                          disabled={disabled}
-                        >
-                          <SelectTrigger className="text-xs">
-                            <SelectValue placeholder="اختر المنصة" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {SOCIAL_PLATFORMS.map((p) => (
-                              <SelectItem key={p.id} value={p.id}>
-                                {p.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <Input
-                        dir="ltr"
-                        disabled={disabled}
-                        value={l.url}
-                        placeholder="https://"
-                        onChange={(e) => setLink(i, { url: e.target.value })}
-                        className="font-mono text-xs"
-                      />
-                      {canEdit && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          disabled={disabled}
-                          aria-label="حذف الرابط"
-                          onClick={() =>
-                            setForm({ ...form, links: form.links.filter((_, j) => j !== i) })
-                          }
-                        >
-                          <Trash2 className="w-4 h-4 text-destructive" />
-                        </Button>
-                      )}
-                    </div>
-                  ))}
-                  {canEdit && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={disabled}
-                      className="gap-1.5 text-xs"
-                      onClick={() =>
-                        setForm({ ...form, links: [...form.links, { platform: "", url: "https://" }] })
-                      }
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>إضافة رابط</span>
-                    </Button>
-                  )}
-                </div>
-              </>
-            )
+          ))}
+          {canEdit && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={disabled}
+              className="gap-1.5"
+              onClick={() => setForm({ ...form, links: [...form.links, { platform: "", url: "https://" }] })}
+            >
+              <Plus className="w-4 h-4" />
+              <span>إضافة رابط</span>
+            </Button>
           )}
         </CardContent>
       </Card>
 
       {canEdit && (
-        <div className="flex justify-end pt-2">
-          <Button type="submit" size="sm" className="gap-1.5 text-xs" disabled={disabled}>
+        <div className="sticky bottom-0 z-10 -mx-1 px-1 py-3 bg-background/95 backdrop-blur border-t flex items-center justify-between gap-3">
+          <span className="text-sm text-muted-foreground">
+            {dirty ? "لديك تغييرات غير محفوظة" : "لا توجد تغييرات"}
+          </span>
+          <Button type="submit" className="gap-1.5" disabled={disabled || !dirty}>
             <Save className="w-4 h-4" />
-            <span>حفظ إعدادات «التواصل والروابط»</span>
+            <span>حفظ التغييرات</span>
           </Button>
         </div>
       )}

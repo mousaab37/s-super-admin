@@ -279,6 +279,13 @@ const NAV_ITEMS: NavItemConfig[] = [
         path: "/app-content/about",
         iconName: "FileText",
       },
+      {
+        id: "client-contact",
+        permission: "settings.view",
+        titleKey: "nav.clientContact",
+        path: "/app-content/contact",
+        iconName: "Headphones",
+      },
     ],
   },
   // 6. Logs Group (سجل الإدارة، قصة الطلب، سجل الكباتن، سجل المطاعم)
