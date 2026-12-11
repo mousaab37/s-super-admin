@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/shared/PageHeader";
+import { MetricCard } from "../components/shared/MetricCard";
 import { Button } from "../components/ui/button";
 import { DriversTable } from "../features/drivers/components/DriversTable";
 import { AddDriverModal } from "../features/drivers/components/AddDriverModal";
@@ -76,6 +77,12 @@ export const DriversPage: React.FC = () => {
         }
       />
 
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <MetricCard title="الكل" value={totalDrivers} icon={Users} />
+        <MetricCard title="متصل الآن" value={onlineCount} icon={Bike} valueClassName="text-success" />
+        <MetricCard title="في مهمة توصيل" value={onDeliveryCount} icon={Clock} valueClassName="text-warning" />
+        <MetricCard title="متاح" value={availableCount} icon={CheckCircle2} />
+      </div>
 
       {/* Couriers Table */}
       <div className="pt-2">

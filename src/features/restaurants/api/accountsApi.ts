@@ -1,5 +1,6 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "../../../lib/supabase/client";
+import { extractSyriaLocalDigits } from "../../../components/shared/SyrianPhoneInput";
 
 const ERROR_MESSAGES: Record<string, string> = {
   USERNAME_TAKEN: "اسم المستخدم مستخدم مسبقاً",
@@ -107,4 +108,57 @@ export async function resetAccountPassword(params: {
     user_id: String(data.user_id ?? params.user_id),
     username: data.username ? String(data.username) : null,
   };
+}
+
+const UPDATE_ERROR_MESSAGES: Record<string, string> = {
+  UNAUTHORIZED: "انتهت الجلسة، سجّل الدخول من جديد",
+  FORBIDDEN: "لا تملك صلاحية تعديل هذا الحساب",
+  INVALID_INPUT: "بيانات غير صالحة",
+  CANNOT_EDIT_SELF: "لا يمكنك تعديل حسابك من هنا",
+  USER_NOT_FOUND: "الحساب غير موجود",
+  ROLE_NOT_ALLOWED: "لا يمكن تعديل هذا النوع من الحسابات",
+  INVALID_NAME: "الاسم بين 2 و80 حرفاً",
+  INVALID_PHONE: "رقم الهاتف يجب أن يكون +963 متبوعاً بـ 8 إلى 10 أرقام",
+  INVALID_USERNAME: "اسم المستخدم: حروف إنجليزية صغيرة وأرقام و _ و . فقط (3–30)",
+  USERNAME_TAKEN: "اسم المستخدم مستخدم مسبقاً",
+  UPDATE_FAILED: "تعذّر حفظ التعديلات",
+};
+
+const UPDATE_DEFAULT_ERROR = "تعذّر حفظ التعديلات";
+
+/** Send only the fields that changed (legacy phone formats would fail validation if re-sent). */
+export async function updateAccount(params: {
+  user_id: string;
+  full_name?: string;
+  phone?: string;
+  username?: string;
+}): Promise<void> {
+  const { data, error } = await supabase.functions.invoke("admin-update-account", { body: params });
+
+  if (error) {
+    const code = await readFunctionErrorCode(error);
+    throw new Error(UPDATE_ERROR_MESSAGES[code] || UPDATE_DEFAULT_ERROR);
+  }
+  if (!data?.ok) throw new Error(UPDATE_DEFAULT_ERROR);
+}
+
+export type AccountFields = { fullName: string; phone: string; username: string };
+
+/** Diffs the edited fields against the originals and calls updateAccount. Returns false when nothing changed. */
+export async function saveAccountChanges(
+  userId: string,
+  initial: AccountFields,
+  next: AccountFields,
+): Promise<boolean> {
+  const patch: { full_name?: string; phone?: string; username?: string } = {};
+  const name = next.fullName.trim();
+  if (name !== initial.fullName.trim()) patch.full_name = name;
+  if (extractSyriaLocalDigits(next.phone) !== extractSyriaLocalDigits(initial.phone)) {
+    patch.phone = next.phone;
+  }
+  const username = next.username.trim().toLowerCase();
+  if (username !== (initial.username ?? "")) patch.username = username;
+  if (Object.keys(patch).length === 0) return false;
+  await updateAccount({ user_id: userId, ...patch });
+  return true;
 }

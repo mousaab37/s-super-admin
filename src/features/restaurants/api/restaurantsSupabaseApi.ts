@@ -31,6 +31,7 @@ const isUuid = (val?: string | null): boolean =>
 export function mapRowToRestaurant(row: SupabaseRestaurantRow): Restaurant {
   return {
     id: String(row.id),
+    ownerId: row.owner_id || undefined,
     restaurantName: row.restaurant_name || "مطعم بدون اسم",
     restaurantDescription: row.restaurant_description || "",
     address: row.address || "دير الزور، سوريا",
@@ -91,7 +92,32 @@ export async function getServiceAreaAt(
   return { areaId: String(row.area_id), areaName: String(row.area_name ?? "") };
 }
 
+export interface VendorWithoutRestaurant {
+  id: string;
+  fullName: string;
+  username: string | null;
+  phone: string | null;
+}
+
 export const restaurantsSupabaseApi = {
+  /** حسابات التجار التي لا يملك أي منها مطعماً (الخطوة 2 لم تكتمل) */
+  async getVendorsWithoutRestaurant(ownerIds: Set<string>): Promise<VendorWithoutRestaurant[]> {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, full_name, username, phone, created_at")
+      .eq("role", "vendor")
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return (data || [])
+      .filter((p: any) => !ownerIds.has(String(p.id)))
+      .map((p: any) => ({
+        id: String(p.id),
+        fullName: p.full_name || "",
+        username: p.username ?? null,
+        phone: p.phone ?? null,
+      }));
+  },
+
   /**
    * Fetch all real restaurants from Supabase
    */

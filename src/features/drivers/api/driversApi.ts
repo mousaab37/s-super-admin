@@ -221,6 +221,20 @@ export const driversApi = {
     if (!data || data.length === 0) throw new Error("ليست لديك صلاحية لهذه العملية.");
   },
 
+  /** تغيير رقم لوحة الكابتن (drivers.edit). النتيجة الفارغة = لا صلاحية */
+  async setDriverPlate(driverId: string, plate: string): Promise<void> {
+    const { data, error } = await supabase
+      .from("driver_profiles")
+      .update({ plate_number: plate.trim() })
+      .eq("driver_id", driverId)
+      .select("driver_id");
+    if (error) {
+      if (error.code === "42501") throw new Error("ليست لديك صلاحية لهذه العملية.");
+      throw new Error("تعذّر تغيير رقم اللوحة");
+    }
+    if (!data || data.length === 0) throw new Error("ليست لديك صلاحية لهذه العملية.");
+  },
+
   async setDriverActive(id: string, isActive: boolean, reason: string): Promise<void> {
     const { error } = await supabase.rpc("admin_set_user_active", {
       p_user_id: id,

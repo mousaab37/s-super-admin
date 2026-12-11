@@ -24,6 +24,8 @@ import {
   Radio,
   Power,
   ScrollText,
+  UserCog,
+  KeyRound,
 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/shared/PageHeader";
@@ -45,8 +47,10 @@ import { RestaurantFormModal } from "../features/restaurants/components/Restaura
 import { CommissionRateModal } from "../features/restaurants/components/CommissionRateModal";
 import { OperatingHoursEditorModal } from "../features/restaurants/components/OperatingHoursEditorModal";
 import { MenuManagementModal } from "../features/restaurants/components/MenuManagementModal";
-import { restaurantsSupabaseApi } from "../features/restaurants/api/restaurantsSupabaseApi";
+import { restaurantsSupabaseApi, type VendorWithoutRestaurant } from "../features/restaurants/api/restaurantsSupabaseApi";
 import { supabase } from "../lib/supabase/client";
+import { EditMerchantAccountDialog } from "../features/restaurants/components/EditMerchantAccountDialog";
+import { ResetPasswordModal } from "../components/shared/ResetPasswordModal";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
 import { EmptyState } from "../components/shared/EmptyState";
 import { useAuthStore } from "../store/authStore";
@@ -83,6 +87,8 @@ export const RestaurantsPage: React.FC = () => {
   // Modals state
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [restaurantToEdit, setRestaurantToEdit] = useState<Restaurant | null>(null);
+  const [orphanVendors, setOrphanVendors] = useState<VendorWithoutRestaurant[]>([]);
+  const [pendingVendor, setPendingVendor] = useState<{ id: string; fullName: string } | null>(null);
 
   const [isCommissionModalOpen, setIsCommissionModalOpen] = useState(false);
   const [commissionRestaurant, setCommissionRestaurant] = useState<Restaurant | null>(null);
@@ -92,6 +98,9 @@ export const RestaurantsPage: React.FC = () => {
 
   const [isMenuModalOpen, setIsMenuModalOpen] = useState(false);
   const [menuRestaurant, setMenuRestaurant] = useState<Restaurant | null>(null);
+
+  const [merchantEditId, setMerchantEditId] = useState<string | null>(null);
+  const [merchantReset, setMerchantReset] = useState<{ id: string; name: string; username: string | null } | null>(null);
 
   // Permission gates (the server enforces the same rules)
   const canCreate = hasPermission(user, "restaurants.create");
@@ -118,6 +127,13 @@ export const RestaurantsPage: React.FC = () => {
       setRestaurants([]);
     } else {
       setRestaurants(data || []);
+      try {
+        const owners = new Set((data || []).map((r) => r.ownerId).filter((x): x is string => !!x));
+        setOrphanVendors(await restaurantsSupabaseApi.getVendorsWithoutRestaurant(owners));
+      } catch (e) {
+        console.warn("Failed to load vendors without restaurant:", e);
+        setOrphanVendors([]);
+      }
     }
 
     const { data: cats, error: catsError } = await supabase
@@ -295,6 +311,7 @@ export const RestaurantsPage: React.FC = () => {
                 size="sm"
                 onClick={() => {
                   setRestaurantToEdit(null);
+                  setPendingVendor(null);
                   setIsFormModalOpen(true);
                 }}
                 className="gap-1.5 h-9 bg-primary hover:bg-primary/90 text-white font-medium"
@@ -307,6 +324,54 @@ export const RestaurantsPage: React.FC = () => {
         }
       />
 
+      {orphanVendors.length > 0 && (
+        <Card className="border-warning/40 bg-warning/5">
+          <CardContent className="p-3 space-y-2">
+            <p className="text-sm font-semibold">حسابات تجار بلا مطعم (لم تكتمل الخطوة 2)</p>
+            {orphanVendors.map((v) => (
+              <div key={v.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-medium">{v.fullName}</span>
+                  <span dir="ltr" className="text-muted-foreground">{v.username ?? "—"}</span>
+                  <span dir="ltr" className="text-muted-foreground">{v.phone ?? "—"}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                {canEdit && (
+                  <>
+                    <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setMerchantEditId(v.id)}>
+                      <UserCog className="size-3.5" />
+                      تعديل حساب التاجر
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="gap-1.5"
+                      onClick={() => setMerchantReset({ id: v.id, name: v.fullName, username: v.username })}
+                    >
+                      <KeyRound className="size-3.5" />
+                      تغيير كلمة السر
+                    </Button>
+                  </>
+                )}
+                {canCreate && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setRestaurantToEdit(null);
+                      setPendingVendor({ id: v.id, fullName: v.fullName });
+                      setIsFormModalOpen(true);
+                    }}
+                  >
+                    إكمال إعداد المطعم
+                  </Button>
+                )}
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Filters and Search Bar */}
       <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
@@ -544,6 +609,24 @@ export const RestaurantsPage: React.FC = () => {
                           <span>تعديل البيانات العامة</span>
                         </DropdownMenuItem>
                       )}
+                      {canEdit && rst.ownerId && (
+                        <>
+                          <DropdownMenuItem
+                            onClick={() => setMerchantEditId(rst.ownerId!)}
+                            className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg hover:bg-muted transition-colors"
+                          >
+                            <UserCog className="w-3.5 h-3.5 text-muted-foreground" />
+                            <span>تعديل حساب التاجر</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => setMerchantReset({ id: rst.ownerId!, name: rst.restaurantName, username: null })}
+                            className="gap-2.5 px-2.5 py-2 cursor-pointer font-medium rounded-lg hover:bg-muted transition-colors"
+                          >
+                            <KeyRound className="w-3.5 h-3.5 text-muted-foreground" />
+                            <span>تغيير كلمة سر التاجر</span>
+                          </DropdownMenuItem>
+                        </>
+                      )}
                       {canEditCommission && (
                         <DropdownMenuItem
                           onClick={() => handleOpenCommission(rst)}
@@ -699,6 +782,7 @@ export const RestaurantsPage: React.FC = () => {
         isOpen={isFormModalOpen}
         onClose={() => setIsFormModalOpen(false)}
         restaurantToEdit={restaurantToEdit}
+        pendingVendor={pendingVendor}
         onSuccess={() => loadRestaurants(false)}
       />
 
@@ -722,6 +806,22 @@ export const RestaurantsPage: React.FC = () => {
         onClose={() => setIsMenuModalOpen(false)}
         restaurant={menuRestaurant}
       />
+
+      <EditMerchantAccountDialog
+        userId={merchantEditId}
+        onClose={() => setMerchantEditId(null)}
+        onSaved={() => loadRestaurants(false)}
+      />
+
+      {merchantReset && (
+        <ResetPasswordModal
+          isOpen
+          onClose={() => setMerchantReset(null)}
+          userId={merchantReset.id}
+          displayName={merchantReset.name}
+          username={merchantReset.username}
+        />
+      )}
 
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}

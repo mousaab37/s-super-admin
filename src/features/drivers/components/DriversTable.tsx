@@ -1,13 +1,18 @@
 import React, { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { KeyRound, RotateCcw, ScrollText, Star, ShieldCheck } from "lucide-react";
+import { Eye, KeyRound, MoreVertical, Pencil, ScrollText } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "../../../components/ui/button";
-import { Switch } from "../../../components/ui/switch";
 import { Textarea } from "../../../components/ui/textarea";
 import { Label } from "../../../components/ui/label";
-import { Badge } from "../../../components/ui/badge";
+import { Avatar } from "../../../components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../../../components/ui/dropdown-menu";
 import { ReasonDialog } from "../../../components/shared/ReasonDialog";
 import {
   Dialog,
@@ -24,18 +29,12 @@ import { ResetPasswordModal } from "../../../components/shared/ResetPasswordModa
 import { DebtBlockedBadge } from "../../finance/components/DebtBlockedBadge";
 import { useBlockedDriverIds } from "../../finance/hooks/useBlockedDrivers";
 import { useAuthStore } from "../../../store/authStore";
-import { APP_LOCALE, formatDate } from "../../../lib/utils";
 import { hasPermission } from "../../../lib/roles";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../../../components/ui/select";
-import type { VehicleType } from "../../vehicles/api/vehicleTypesApi";
 import { useVehicleTypes } from "../../vehicles/hooks/useVehicleTypes";
-import { driversApi, type DriverAcceptance, type DriverRating, type DriverRow } from "../api/driversApi";
+import { driversApi, type DriverRow } from "../api/driversApi";
+import { AcceptanceCell, RatingCell, connectionOf, isOffersBlocked } from "./DriverCells";
+import { DriverDetailsSheet } from "./DriverDetailsSheet";
+import { EditDriverDialog } from "./EditDriverDialog";
 
 interface DriversTableProps {
   drivers: DriverRow[];
@@ -52,118 +51,6 @@ interface DriversTableProps {
   initialSearch?: string;
 }
 
-const LEVEL_TEXT: Record<DriverAcceptance["level"], string> = {
-  none: "text-success",
-  warning: "text-warning",
-  blocked: "text-destructive",
-};
-
-function rateText(rate: number | null): string {
-  return rate === null ? "—" : `${rate.toLocaleString(APP_LOCALE, { maximumFractionDigits: 1 })}%`;
-}
-
-const AcceptanceCell: React.FC<{ a: DriverAcceptance | null; minOffers: number }> = ({
-  a,
-  minOffers,
-}) => {
-  if (!a) return <span className="text-muted-foreground">—</span>;
-  const few = a.counted < minOffers;
-  const color = few ? "text-muted-foreground" : LEVEL_TEXT[a.level];
-  return (
-    <div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className={`font-medium ${color}`} dir="ltr">
-          {rateText(a.rate)}
-        </span>
-        {a.level === "warning" && <Badge variant="warning">تحذير</Badge>}
-        {a.level === "blocked" && <Badge variant="destructive">العروض موقوفة</Badge>}
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {a.accepted} من {a.counted} عرضاً{few ? ` (أقل من ${minOffers} عروض)` : ""}
-      </p>
-    </div>
-  );
-};
-
-const RatingCell: React.FC<{ r: DriverRating | null; minCount: number }> = ({ r, minCount }) => {
-  if (!r || r.avgRating === null) return <span className="text-muted-foreground">—</span>;
-  const few = r.ratingCount < minCount;
-  const color = few ? "text-muted-foreground" : LEVEL_TEXT[r.level];
-  return (
-    <div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className={`inline-flex items-center gap-1 font-medium ${color}`} dir="ltr">
-          <Star className="size-3.5 fill-current" />
-          {r.avgRating.toFixed(2)} ({r.ratingCount})
-        </span>
-        {r.level === "warning" && <Badge variant="warning">تحذير</Badge>}
-        {r.level === "blocked" && <Badge variant="destructive">العروض موقوفة (تقييم)</Badge>}
-      </div>
-      {few && <p className="text-xs text-muted-foreground">(أقل من {minCount})</p>}
-    </div>
-  );
-};
-
-/** العروض موقوفة بنسبة القبول أو بالتقييم */
-const isOffersBlocked = (d: DriverRow) =>
-  d.acceptance?.level === "blocked" || d.rating?.level === "blocked";
-
-function connectionOf(d: DriverRow): { status: string; label: string } {
-  if (d.activeOrderNumber) return { status: "pending", label: "في مهمة" };
-  if (d.isOnline) return { status: "active", label: "متصل" };
-  return { status: "inactive", label: "غير متصل" };
-}
-
-const DetailRow: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div className="flex items-center justify-between gap-4 py-2 border-b border-border/60 last:border-0 text-sm">
-    <span className="text-muted-foreground">{label}</span>
-    <span className="font-medium text-foreground text-end">{children}</span>
-  </div>
-);
-
-const VehicleTypeCell: React.FC<{
-  driver: DriverRow;
-  types: VehicleType[];
-  canEdit: boolean;
-  saving: boolean;
-  onChange: (typeId: string) => void;
-}> = ({ driver, types, canEdit, saving, onChange }) => {
-  const current = driver.vehicleTypeId ? types.find((t) => t.id === driver.vehicleTypeId) : undefined;
-  const label = current?.name ?? driver.vehicleType ?? "—";
-  const options = types.filter((t) => t.isActive || t.id === driver.vehicleTypeId);
-  const badge = driver.vehicleTypeId ? (
-    current && !current.isActive ? <Badge variant="warning">معطّل</Badge> : null
-  ) : driver.vehicleType ? (
-    <Badge variant="warning">غير موحّد</Badge>
-  ) : null;
-
-  return (
-    <span className="inline-flex flex-wrap items-center justify-end gap-2">
-      {canEdit ? (
-        <Select
-          value={driver.vehicleTypeId ?? ""}
-          onValueChange={onChange}
-          disabled={saving || options.length === 0}
-        >
-          <SelectTrigger className="h-8 w-44 text-xs">
-            <SelectValue placeholder={label} />
-          </SelectTrigger>
-          <SelectContent>
-            {options.map((t) => (
-              <SelectItem key={t.id} value={t.id}>
-                {t.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      ) : (
-        <span>{label}</span>
-      )}
-      {badge}
-    </span>
-  );
-};
-
 export const DriversTable: React.FC<DriversTableProps> = ({
   drivers,
   isLoading,
@@ -175,8 +62,14 @@ export const DriversTable: React.FC<DriversTableProps> = ({
   initialSearch,
 }) => {
   const { user: currentAdmin } = useAuthStore();
+  const navigate = useNavigate();
+  const blockedDriverIds = useBlockedDriverIds();
+  const { data: vehicleTypes } = useVehicleTypes();
+
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [viewingDriver, setViewingDriver] = useState<DriverRow | null>(null);
+  // Ids, not rows: the open sheet / dialogs follow the list after every reload.
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
   const [toggleTarget, setToggleTarget] = useState<DriverRow | null>(null);
   const [resetTarget, setResetTarget] = useState<DriverRow | null>(null);
   const [acceptanceTarget, setAcceptanceTarget] = useState<DriverRow | null>(null);
@@ -185,23 +78,31 @@ export const DriversTable: React.FC<DriversTableProps> = ({
   const [isUnblockingRating, setIsUnblockingRating] = useState(false);
   const [reason, setReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const canToggleActive = hasPermission(currentAdmin, "drivers.toggle_active");
-  const canResetPassword = hasPermission(currentAdmin, "drivers.reset_password");
-  const canViewLog = hasPermission(currentAdmin, "audit.view");
-  const canEditDriver = hasPermission(currentAdmin, "drivers.edit");
-  const { data: vehicleTypes } = useVehicleTypes();
   const [isSavingVehicle, setIsSavingVehicle] = useState(false);
+
+  const perms = {
+    toggleActive: hasPermission(currentAdmin, "drivers.toggle_active"),
+    resetPassword: hasPermission(currentAdmin, "drivers.reset_password"),
+    edit: hasPermission(currentAdmin, "drivers.edit"),
+    viewRatings: hasPermission(currentAdmin, "ratings.view"),
+    viewLog: hasPermission(currentAdmin, "audit.view"),
+  };
+
+  const viewingDriver = drivers.find((d) => d.id === viewingId) ?? null;
+  const editDriver = drivers.find((d) => d.id === editId) ?? null;
+
+  const openLog = (d: DriverRow) => navigate(`/logs/drivers?driver=${encodeURIComponent(d.id)}`);
+  const startResetPassword = (d: DriverRow) => {
+    setEditId(null);
+    setViewingId(null);
+    setResetTarget(d);
+  };
 
   const changeVehicleType = async (driver: DriverRow, typeId: string) => {
     if (isSavingVehicle || typeId === driver.vehicleTypeId) return;
     setIsSavingVehicle(true);
     try {
       await driversApi.setDriverVehicleType(driver.id, typeId);
-      const name = vehicleTypes?.find((t) => t.id === typeId)?.name ?? driver.vehicleType;
-      setViewingDriver((cur) =>
-        cur && cur.id === driver.id ? { ...cur, vehicleTypeId: typeId, vehicleType: name } : cur,
-      );
       toast.success("تم تغيير نوع المركبة");
       await reload();
     } catch (err) {
@@ -210,8 +111,6 @@ export const DriversTable: React.FC<DriversTableProps> = ({
       setIsSavingVehicle(false);
     }
   };
-  const navigate = useNavigate();
-  const blockedDriverIds = useBlockedDriverIds();
 
   const closeToggle = () => {
     if (isSubmitting) return;
@@ -228,7 +127,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({
       toast.success(nextActive ? "تم تنشيط الحساب" : "تم إيقاف الحساب");
       setToggleTarget(null);
       setReason("");
-      setViewingDriver(null);
+      setViewingId(null);
       await reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "تعذّر تغيير حالة الحساب");
@@ -244,7 +143,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({
       await driversApi.resetAcceptance(acceptanceTarget.id, reasonText);
       toast.success("تم التصفير");
       setAcceptanceTarget(null);
-      setViewingDriver(null);
+      setViewingId(null);
       await reload();
       return null;
     } catch (err) {
@@ -261,7 +160,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({
       await driversApi.unblockRating(ratingTarget.id, reasonText);
       toast.success("تم رفع حظر التقييم");
       setRatingTarget(null);
-      setViewingDriver(null);
+      setViewingId(null);
       await reload();
       return null;
     } catch (err) {
@@ -292,11 +191,14 @@ export const DriversTable: React.FC<DriversTableProps> = ({
         accessorFn: (d) =>
           [d.fullName, d.phone, d.username, d.plateNumber, d.vehicleType].filter(Boolean).join(" "),
         cell: ({ row }) => (
-          <div>
-            <p className="font-medium text-foreground">{row.original.fullName}</p>
-            <p className="text-xs text-muted-foreground" dir="ltr">
-              {row.original.phone}
-            </p>
+          <div className="flex items-center gap-3 min-w-[11rem]">
+            <Avatar size="md" fallback={row.original.fullName.trim().charAt(0)} />
+            <div className="min-w-0">
+              <p className="font-medium text-foreground truncate">{row.original.fullName}</p>
+              <p className="text-xs text-muted-foreground" dir="ltr">
+                {row.original.phone || "—"}
+              </p>
+            </div>
           </div>
         ),
       },
@@ -307,6 +209,16 @@ export const DriversTable: React.FC<DriversTableProps> = ({
         enableGlobalFilter: false,
         meta: { hideOnMobile: true },
         accessorFn: (d) => [d.vehicleType, d.plateNumber].filter(Boolean).join("، ") || "—",
+        cell: ({ row }) => (
+          <div className="text-sm">
+            <p className="text-foreground">{row.original.vehicleType ?? "—"}</p>
+            {row.original.plateNumber && (
+              <p className="text-xs text-muted-foreground" dir="ltr">
+                {row.original.plateNumber}
+              </p>
+            )}
+          </div>
+        ),
       },
       {
         id: "connection",
@@ -341,6 +253,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({
         header: "نسبة القبول",
         enableSorting: false,
         enableGlobalFilter: false,
+        meta: { hideOnMobile: true },
         accessorFn: (d) => d.acceptance?.rate ?? -1,
         cell: ({ row }) => <AcceptanceCell a={row.original.acceptance} minOffers={minOffers} />,
       },
@@ -349,11 +262,57 @@ export const DriversTable: React.FC<DriversTableProps> = ({
         header: "التقييم",
         enableSorting: false,
         enableGlobalFilter: false,
+        meta: { hideOnMobile: true },
         accessorFn: (d) => d.rating?.avgRating ?? -1,
         cell: ({ row }) => <RatingCell r={row.original.rating} minCount={ratingMinCount} />,
       },
+      {
+        id: "actions",
+        header: "",
+        enableSorting: false,
+        enableGlobalFilter: false,
+        cell: ({ row }) => {
+          const d = row.original;
+          return (
+            <div onClick={(e) => e.stopPropagation()}>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="ghost" size="icon" aria-label="إجراءات">
+                    <MoreVertical className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem onClick={() => setViewingId(d.id)}>
+                    <Eye className="size-3.5" />
+                    عرض التفاصيل
+                  </DropdownMenuItem>
+                  {perms.edit && (
+                    <DropdownMenuItem onClick={() => setEditId(d.id)}>
+                      <Pencil className="size-3.5" />
+                      تعديل البيانات
+                    </DropdownMenuItem>
+                  )}
+                  {perms.resetPassword && (
+                    <DropdownMenuItem onClick={() => startResetPassword(d)}>
+                      <KeyRound className="size-3.5" />
+                      تغيير كلمة السر
+                    </DropdownMenuItem>
+                  )}
+                  {perms.viewLog && (
+                    <DropdownMenuItem onClick={() => openLog(d)}>
+                      <ScrollText className="size-3.5" />
+                      السجل
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          );
+        },
+      },
     ],
-    [blockedDriverIds, minOffers, ratingMinCount],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [blockedDriverIds, minOffers, ratingMinCount, perms.edit, perms.resetPassword, perms.viewLog],
   );
 
   return (
@@ -371,7 +330,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({
             ? "لا يوجد كباتن بعد. أضف أول كابتن من زر (إضافة كابتن توصيل جديد)."
             : "لا يوجد كباتن مطابقون لشروط التصفية الحالية."
         }
-        onRowClick={setViewingDriver}
+        onRowClick={(d) => setViewingId(d.id)}
         getRowLabel={(d) => `عرض تفاصيل الكابتن ${d.fullName}`}
         toolbarExtra={
           <>
@@ -399,175 +358,34 @@ export const DriversTable: React.FC<DriversTableProps> = ({
         }
       />
 
-      {/* Driver details */}
-      <Dialog open={viewingDriver !== null} onOpenChange={(open) => !open && setViewingDriver(null)}>
-        <DialogContent className="sm:max-w-lg">
-          {viewingDriver && (
-            <>
-              <DialogHeader>
-                <DialogTitle>{viewingDriver.fullName}</DialogTitle>
-                <DialogDescription dir="ltr" className="text-start">
-                  {viewingDriver.phone}
-                </DialogDescription>
-              </DialogHeader>
+      <DriverDetailsSheet
+        driver={viewingDriver}
+        onClose={() => setViewingId(null)}
+        vehicleTypes={vehicleTypes ?? []}
+        minOffers={minOffers}
+        ratingMinCount={ratingMinCount}
+        ratingGraceCount={ratingGraceCount}
+        perms={perms}
+        isSavingVehicle={isSavingVehicle}
+        onChangeVehicle={(d, id) => void changeVehicleType(d, id)}
+        onEdit={(d) => setEditId(d.id)}
+        onToggleActive={(d) => {
+          setReason("");
+          setToggleTarget(d);
+        }}
+        onResetAcceptance={setAcceptanceTarget}
+        onUnblockRating={setRatingTarget}
+        onResetPassword={startResetPassword}
+        onOpenRatings={(d) => navigate(`/ratings?type=driver&target=${encodeURIComponent(d.id)}`)}
+        onOpenLog={openLog}
+      />
 
-              <div className="py-1">
-                <DetailRow label="التوصيلات المكتملة">{viewingDriver.completedDeliveries}</DetailRow>
-                <DetailRow label="اسم المستخدم">
-                  <span dir="ltr">{viewingDriver.username ?? "—"}</span>
-                </DetailRow>
-                <DetailRow label="تاريخ التسجيل">{formatDate(viewingDriver.createdAt)}</DetailRow>
-                <DetailRow label="نوع المركبة">
-                  <VehicleTypeCell
-                    driver={viewingDriver}
-                    types={vehicleTypes ?? []}
-                    canEdit={canEditDriver}
-                    saving={isSavingVehicle}
-                    onChange={(id) => void changeVehicleType(viewingDriver, id)}
-                  />
-                </DetailRow>
-                <DetailRow label="رقم اللوحة">{viewingDriver.plateNumber ?? "—"}</DetailRow>
-                <DetailRow label="الحالة الميدانية">
-                  {viewingDriver.activeOrderNumber
-                    ? `في مهمة توصيل (#${viewingDriver.activeOrderNumber})`
-                    : viewingDriver.isOnline && viewingDriver.isActive
-                    ? "متاح للطلبات"
-                    : "غير متصل"}
-                </DetailRow>
-                {viewingDriver.isOnline && viewingDriver.onlineSince && (
-                  <DetailRow label="متصل منذ">{formatDate(viewingDriver.onlineSince)}</DetailRow>
-                )}
-                <DetailRow label="نسبة القبول">
-                  <AcceptanceCell a={viewingDriver.acceptance} minOffers={minOffers} />
-                </DetailRow>
-                {viewingDriver.acceptance && (
-                  <>
-                    <DetailRow label="حالة العروض">
-                      {viewingDriver.acceptance.level === "blocked"
-                        ? "العروض موقوفة"
-                        : viewingDriver.acceptance.level === "warning"
-                        ? "تحذير"
-                        : "طبيعية"}
-                    </DetailRow>
-                    <DetailRow label="آخر تصفير">
-                      {viewingDriver.acceptance.resetAt
-                        ? formatDate(viewingDriver.acceptance.resetAt)
-                        : "—"}
-                    </DetailRow>
-                  </>
-                )}
-                <DetailRow label="التقييم">
-                  <RatingCell r={viewingDriver.rating} minCount={ratingMinCount} />
-                </DetailRow>
-                {viewingDriver.rating && (
-                  <>
-                    <DetailRow label="حالة التقييم">
-                      {viewingDriver.rating.level === "blocked"
-                        ? "العروض موقوفة بالتقييم"
-                        : viewingDriver.rating.level === "warning"
-                        ? "تحذير"
-                        : "طبيعية"}
-                    </DetailRow>
-                    <DetailRow label="آخر رفع حظر">
-                      {viewingDriver.rating.unblockedAt
-                        ? formatDate(viewingDriver.rating.unblockedAt)
-                        : "—"}
-                    </DetailRow>
-                    {viewingDriver.rating.sinceUnblock !== null && (
-                      <DetailRow label="فرصة بعد رفع الحظر">
-                        {viewingDriver.rating.sinceUnblock} من {ratingGraceCount}
-                      </DetailRow>
-                    )}
-                  </>
-                )}
-                <DetailRow label="حالة الحساب">
-                  {canToggleActive ? (
-                    <span className="inline-flex items-center gap-2">
-                      <Switch
-                        checked={viewingDriver.isActive}
-                        onCheckedChange={() => {
-                          setReason("");
-                          setToggleTarget(viewingDriver);
-                        }}
-                        aria-label="تنشيط أو إيقاف حساب الكابتن"
-                      />
-                      <span>{viewingDriver.isActive ? "نشط" : "موقوف"}</span>
-                    </span>
-                  ) : (
-                    <span>{viewingDriver.isActive ? "نشط" : "موقوف"}</span>
-                  )}
-                </DetailRow>
-              </div>
-
-              <DialogFooter className="gap-2 sm:gap-2">
-                {canToggleActive && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1.5"
-                    onClick={() => setAcceptanceTarget(viewingDriver)}
-                  >
-                    <RotateCcw className="size-3.5" />
-                    تصفير نسبة القبول
-                  </Button>
-                )}
-                {canToggleActive && viewingDriver.rating?.level === "blocked" && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1.5"
-                    onClick={() => setRatingTarget(viewingDriver)}
-                  >
-                    <ShieldCheck className="size-3.5" />
-                    رفع حظر التقييم
-                  </Button>
-                )}
-                {hasPermission(currentAdmin, "ratings.view") && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1.5"
-                    onClick={() =>
-                      navigate(`/ratings?type=driver&target=${encodeURIComponent(viewingDriver.id)}`)
-                    }
-                  >
-                    <Star className="size-3.5" />
-                    تقييماته
-                  </Button>
-                )}
-                {canResetPassword && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1.5"
-                    onClick={() => {
-                      setResetTarget(viewingDriver);
-                      setViewingDriver(null);
-                    }}
-                  >
-                    <KeyRound className="size-3.5" />
-                    إعادة تعيين كلمة السر
-                  </Button>
-                )}
-                {canViewLog && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1.5"
-                    onClick={() => navigate(`/logs/drivers?driver=${encodeURIComponent(viewingDriver.id)}`)}
-                  >
-                    <ScrollText className="size-3.5" />
-                    السجل
-                  </Button>
-                )}
-                <Button variant="outline" size="sm" onClick={() => setViewingDriver(null)}>
-                  إغلاق
-                </Button>
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      <EditDriverDialog
+        driver={editDriver}
+        onClose={() => setEditId(null)}
+        onSaved={() => reload()}
+        onResetPassword={perms.resetPassword ? startResetPassword : undefined}
+      />
 
       <ReasonDialog
         open={acceptanceTarget !== null}

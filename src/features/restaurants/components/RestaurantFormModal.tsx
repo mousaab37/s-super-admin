@@ -59,6 +59,8 @@ interface RestaurantFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   restaurantToEdit?: Restaurant | null;
+  /** حساب تاجر أُنشئ بلا مطعم: يبدأ المعالج من الخطوة 2 */
+  pendingVendor?: { id: string; fullName: string } | null;
   onSuccess?: (restaurant: Restaurant) => void;
 }
 
@@ -73,6 +75,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
   isOpen,
   onClose,
   restaurantToEdit,
+  pendingVendor,
   onSuccess,
 }) => {
   const { user } = useAuthStore();
@@ -221,14 +224,14 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
       setImagePreview(restaurantToEdit.logoUrl || "");
       setCreatedVendorInfo(null);
     } else {
-      // New restaurant always starts at Step 1 (Create User in Supabase DB Auth)
-      setCurrentStep(1);
+      // New restaurant starts at Step 1 (Create User), or Step 2 for an existing restaurant-less vendor
+      setCurrentStep(pendingVendor ? 2 : 1);
       setRestaurantPhone("");
-      setVendorFullName("");
+      setVendorFullName(pendingVendor?.fullName ?? "");
       setVendorUsername("");
       setVendorPassword("");
       setVendorPhone("");
-      setCreatedVendorUserId("");
+      setCreatedVendorUserId(pendingVendor?.id ?? "");
       setShowPassword(false);
       setCreatedVendorInfo(null);
       setCopiedCredentials(false);
@@ -253,7 +256,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
       setImagePreview("");
     }
     setImageFile(null);
-  }, [restaurantToEdit, isOpen, reset, availableCategories, defaultCommission]);
+  }, [restaurantToEdit, pendingVendor, isOpen, reset, availableCategories, defaultCommission]);
 
   const handleUsernameChange = (val: string) => {
     setVendorUsername(val.replace(/\s+/g, "").toLowerCase());
@@ -485,7 +488,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
 
   // Closing after the account was created but before the restaurant was saved
   const handleClose = () => {
-    if (!restaurantToEdit && createdVendorUserId && !createdVendorInfo) {
+    if (!restaurantToEdit && !pendingVendor && createdVendorUserId && !createdVendorInfo) {
       toast.warning(`تم إنشاء حساب بلا مطعم: ${vendorUsername}`);
     }
     onClose();
@@ -700,7 +703,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                     <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
                     <div className="min-w-0">
                       <p className="font-semibold text-success text-xs truncate">
-                        تم إنشاء حساب التاجر: {vendorFullName} (@{vendorUsername})
+                        تم إنشاء حساب التاجر: {vendorFullName}{vendorUsername && ` (@${vendorUsername})`}
                       </p>
                       <p className="text-xs text-muted-foreground truncate">
                         سيتم ربط المطعم تلقائياً بهذا الحساب في قاعدة البيانات.
@@ -708,15 +711,17 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                     </div>
                   </div>
 
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setCurrentStep(1)}
-                    className="h-6 text-xs text-muted-foreground hover:text-foreground shrink-0"
-                  >
-                    تعديل بيانات التاجر
-                  </Button>
+                  {!pendingVendor && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setCurrentStep(1)}
+                      className="h-6 text-xs text-muted-foreground hover:text-foreground shrink-0"
+                    >
+                      تعديل بيانات التاجر
+                    </Button>
+                  )}
                 </div>
               )}
 
@@ -975,7 +980,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
               </div>
 
               <DialogFooter className="pt-3 border-t flex-row items-center justify-between sm:justify-between gap-2 w-full">
-                {!restaurantToEdit ? (
+                {!restaurantToEdit && !pendingVendor ? (
                   <Button
                     type="button"
                     variant="outline"
@@ -1053,6 +1058,8 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                 <span className="font-semibold text-foreground truncate">{createdVendorInfo.vendorName}</span>
               </div>
 
+              {createdVendorInfo.password && (
+              <>
               <div className="flex items-center justify-between border-b pb-2 text-xs font-mono">
                 <span className="text-muted-foreground font-sans">اسم المستخدم:</span>
                 <span className="font-bold text-primary px-2 py-0.5 rounded bg-muted">
@@ -1066,6 +1073,8 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                   {createdVendorInfo.password}
                 </span>
               </div>
+              </>
+              )}
 
               <div className="flex items-center justify-between border-b pb-2 text-xs font-mono" dir="ltr">
                 <span className="font-bold text-foreground">{createdVendorInfo.phone}</span>
