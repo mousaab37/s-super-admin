@@ -28,21 +28,6 @@ export const useNewTicketsCount = () =>
     },
   });
 
-export const useTicketMessages = (ticketId: string | null) =>
-  useQuery({
-    queryKey: [...KEY, "messages", ticketId],
-    queryFn: () => supportApi.getTicketMessages(ticketId as string),
-    enabled: Boolean(ticketId),
-  });
-
-export const useReplyTicket = () => {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: string }) => supportApi.replyTicket(id, body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
-  });
-};
-
 export const useSetTicketStatus = () => {
   const qc = useQueryClient();
   return useMutation({

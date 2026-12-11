@@ -5,7 +5,7 @@ export type TicketCategory = "order" | "payment" | "account" | "app" | "restaura
 export const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
   new: "جديدة",
   in_progress: "قيد المعالجة",
-  answered: "تم الرد",
+  answered: "تم التواصل",
   closed: "مغلقة",
 };
 

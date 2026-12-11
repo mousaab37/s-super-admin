@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
 import { Link, useSearchParams } from "react-router-dom";
-import { RefreshCw, Send } from "lucide-react";
+import { MessageCircle, Phone, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
@@ -10,7 +10,6 @@ import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
-import { Textarea } from "../components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../components/ui/sheet";
 import {
@@ -23,9 +22,7 @@ import {
 import type { SupportTicket } from "../features/support/api/supportApi";
 import {
   useNewTicketsCount,
-  useReplyTicket,
   useSetTicketStatus,
-  useTicketMessages,
   useTickets,
 } from "../features/support/hooks/useSupport";
 import {
@@ -54,39 +51,16 @@ const SenderBadge: React.FC<{ type: string }> = ({ type }) => (
 
 const senderLabel = (t: SupportTicket) => t.sender_name || t.sender_phone || "—";
 
+// wa.me needs international digits only; a local 09… number becomes 9639…
+const waLink = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "").replace(/^0/, "963")}`;
+
 const TicketSheet: React.FC<{
   ticket: SupportTicket | null;
   onClose: () => void;
 }> = ({ ticket, onClose }) => {
   const canManage = useCan("complaints.manage");
   const canAudit = useCan("audit.view");
-  const messages = useTicketMessages(ticket?.id ?? null);
-  const reply = useReplyTicket();
   const setStatus = useSetTicketStatus();
-  const [text, setText] = useState("");
-
-  useEffect(() => {
-    setText("");
-  }, [ticket?.id]);
-
-  const sendReply = () => {
-    if (!ticket) return;
-    const body = text.trim();
-    if (!body) {
-      toast.error("اكتب الرد");
-      return;
-    }
-    reply.mutate(
-      { id: ticket.id, body },
-      {
-        onSuccess: () => {
-          setText("");
-          toast.success("أُرسل الرد وأُشعر المرسل");
-        },
-        onError: (e) => toast.error(e.message),
-      }
-    );
-  };
 
   const changeStatus = (status: TicketStatus) => {
     if (!ticket) return;
@@ -106,27 +80,56 @@ const TicketSheet: React.FC<{
           <div className="space-y-4">
             <SheetHeader>
               <SheetTitle className="flex items-center gap-2">
-                <span className="font-mono" dir="ltr">#{ticket.ticket_number}</span>
+                <span className="tabular-nums" dir="ltr">#{ticket.ticket_number}</span>
                 <StatusBadge status={ticket.status} />
               </SheetTitle>
-              <SheetDescription>{ticket.subject}</SheetDescription>
+              <SheetDescription>
+                {ticketCategoryLabel(ticket.category)} · {formatDate(ticket.created_at)}
+              </SheetDescription>
             </SheetHeader>
+
+            {ticket.contact_phone && (
+              <div className="rounded-lg border border-border p-4 space-y-3">
+                <p className="text-xs text-muted-foreground">رقم التواصل</p>
+                <bdi dir="ltr" className="block text-xl font-bold tabular-nums">{ticket.contact_phone}</bdi>
+                <div className="flex gap-2">
+                  <Button asChild size="sm" className="gap-1.5">
+                    <a href={`tel:${ticket.contact_phone}`}>
+                      <Phone className="w-4 h-4" />
+                      اتصال
+                    </a>
+                  </Button>
+                  <Button asChild size="sm" variant="outline" className="gap-1.5">
+                    <a href={waLink(ticket.contact_phone)} target="_blank" rel="noopener noreferrer">
+                      <MessageCircle className="w-4 h-4" />
+                      واتساب
+                    </a>
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              {ticket.subject && <h3 className="text-sm font-semibold">{ticket.subject}</h3>}
+              <div className="rounded-lg bg-muted/50 p-3 text-sm whitespace-pre-wrap break-words">
+                {ticket.body}
+              </div>
+            </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs rounded-lg border border-border p-3">
               <div className="space-y-1">
                 <p className="text-muted-foreground">المرسل</p>
-                <p className="font-semibold">{senderLabel(ticket)}</p>
+                <p className="font-semibold">{ticket.sender_name || "—"}</p>
                 <SenderBadge type={ticket.sender_type} />
-                {ticket.sender_phone && (
-                  <p className="font-mono text-muted-foreground" dir="ltr">{ticket.sender_phone}</p>
-                )}
                 {ticket.restaurant_name && <p className="text-muted-foreground">{ticket.restaurant_name}</p>}
               </div>
               <div className="space-y-1">
-                <p className="text-muted-foreground">النوع</p>
-                <p className="font-semibold">{ticketCategoryLabel(ticket.category)}</p>
-                <p className="text-muted-foreground">التاريخ</p>
-                <p className="font-mono">{formatDate(ticket.created_at)}</p>
+                <p className="text-muted-foreground">رقم الحساب</p>
+                {ticket.sender_phone ? (
+                  <bdi dir="ltr" className="block font-semibold tabular-nums">{ticket.sender_phone}</bdi>
+                ) : (
+                  <p>—</p>
+                )}
               </div>
               {ticket.related_order_number != null && (
                 <div className="space-y-1">
@@ -134,13 +137,13 @@ const TicketSheet: React.FC<{
                   {canAudit ? (
                     <Link
                       to={`/logs/order?order=${encodeURIComponent(String(ticket.related_order_number))}`}
-                      className="font-mono text-primary hover:underline"
+                      className="tabular-nums text-primary hover:underline"
                       dir="ltr"
                     >
                       #{ticket.related_order_number}
                     </Link>
                   ) : (
-                    <span className="font-mono" dir="ltr">#{ticket.related_order_number}</span>
+                    <span className="tabular-nums" dir="ltr">#{ticket.related_order_number}</span>
                   )}
                 </div>
               )}
@@ -155,38 +158,6 @@ const TicketSheet: React.FC<{
                   </Link>
                 </div>
               )}
-            </div>
-
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold">المحادثة</h3>
-              <div className="rounded-lg bg-muted/50 p-3 text-sm whitespace-pre-wrap break-words">
-                {ticket.body}
-              </div>
-              {messages.isLoading && <p className="text-xs text-muted-foreground">جارٍ تحميل الردود...</p>}
-              {messages.isError && (
-                <ErrorState
-                  title="تعذّر تحميل المحادثة"
-                  description={messages.error instanceof Error ? messages.error.message : undefined}
-                  retryLabel="إعادة المحاولة"
-                  onRetry={() => messages.refetch()}
-                />
-              )}
-              {(messages.data ?? []).map((m) => (
-                <div key={m.id} className={cn("flex", m.is_staff ? "justify-end" : "justify-start")}>
-                  <div
-                    className={cn(
-                      "max-w-[85%] rounded-lg p-3 text-sm space-y-1",
-                      m.is_staff ? "bg-primary/10 border border-primary/20" : "bg-muted/50"
-                    )}
-                  >
-                    <p className="text-xs font-semibold text-muted-foreground">
-                      {m.authorName || (m.is_staff ? "الدعم" : "المرسل")}
-                    </p>
-                    <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                    <p className="text-xs text-muted-foreground">{formatDate(m.created_at)}</p>
-                  </div>
-                </div>
-              ))}
             </div>
 
             {canManage && (
@@ -210,20 +181,6 @@ const TicketSheet: React.FC<{
                     </SelectContent>
                   </Select>
                 </div>
-                {ticket.status === "closed" && (
-                  <p className="text-xs text-warning-strong">التذكرة مغلقة. الرد سيعيدها إلى «تم الرد».</p>
-                )}
-                <Textarea
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder="اكتب ردّك هنا"
-                  rows={4}
-                  disabled={reply.isPending}
-                />
-                <Button onClick={sendReply} disabled={reply.isPending || !text.trim()} className="gap-1.5">
-                  <Send className="w-4 h-4" />
-                  إرسال الرد
-                </Button>
               </div>
             )}
           </div>
@@ -304,12 +261,12 @@ export const SupportTicketsPage: React.FC = () => {
       ),
     },
     {
-      id: "subject",
-      header: "العنوان",
+      id: "message",
+      header: "الرسالة",
       enableSorting: false,
       cell: ({ row }) => (
         <div className="max-w-[280px] space-y-0.5">
-          <p className="font-medium truncate">{row.original.subject}</p>
+          <p className="font-medium truncate">{row.original.subject || row.original.body}</p>
           <p className="text-xs text-muted-foreground">{ticketCategoryLabel(row.original.category)}</p>
         </div>
       ),
@@ -321,12 +278,12 @@ export const SupportTicketsPage: React.FC = () => {
       cell: ({ row }) => <StatusBadge status={row.original.status} />,
     },
     {
-      id: "last",
-      header: "آخر نشاط",
+      id: "date",
+      header: "التاريخ",
       enableSorting: false,
       cell: ({ row }) => (
         <span className="text-muted-foreground text-xs whitespace-nowrap">
-          {formatDate(row.original.last_message_at ?? row.original.created_at)}
+          {formatDate(row.original.created_at)}
         </span>
       ),
     },
@@ -392,7 +349,7 @@ export const SupportTicketsPage: React.FC = () => {
           <Label className="text-xs">بحث</Label>
           <Input
             className="w-56"
-            placeholder="عنوان، اسم، هاتف، رقم تذكرة"
+            placeholder="نص، اسم، هاتف، رقم تذكرة"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
           />
