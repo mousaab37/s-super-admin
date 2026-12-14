@@ -1,18 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
 import { toast } from "sonner";
-import {
-  Truck,
-  Plus,
-  Calendar,
-  Store,
-  Eye,
-  Pencil,
-  Trash2,
-  Power,
-  RefreshCw,
-  Info,
-} from "lucide-react";
+import { Truck, Plus, Calendar, Pencil, Trash2, Power, RefreshCw, Percent, Coins } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
@@ -35,86 +24,211 @@ import {
 } from "../components/ui/select";
 import { Label } from "../components/ui/label";
 import { Input } from "../components/ui/input";
-import { Textarea } from "../components/ui/textarea";
 import { restaurantsSupabaseApi } from "../features/restaurants/api/restaurantsSupabaseApi";
 import {
   promotionsApi,
-  type MenuItemOption,
+  type ApiError,
+  type CategoryOption,
+  type DeliveryOfferPayload,
 } from "../features/promotions/api/promotionsApi";
+import {
+  EMPTY_SCHEDULE,
+  ScheduleFields,
+  type ScheduleValue,
+} from "../features/promotions/components/ScheduleFields";
+import { LimitsFields, limitsToPayload, type LimitsValue } from "../features/promotions/components/LimitsFields";
+import { RLS_MESSAGE, isRlsError } from "../features/promotions/utils/promoErrors";
+import { computePromoStatus } from "../features/promotions/utils/promoStatus";
 import { formatCurrency, formatDamascusDate, toDamascusDateInput } from "../lib/utils";
-import { ARABIC_WEEKDAYS, formatWeekdays } from "../features/promotions/utils/promoStatus";
-import { RLS_MESSAGE, isRlsError, promoLimitMessage } from "../features/promotions/utils/promoErrors";
-import { describePlatformScope } from "../features/promotions/utils/platformOfferScope";
-import type { ItemDiscount, PlatformOffer, PromoSettings, Restaurant } from "../types";
+import type {
+  Coupon,
+  DeliveryOffer,
+  DeliveryOfferScope,
+  ItemDiscountType,
+  PromoDerivedStatus,
+  PromoVisibility,
+  Restaurant,
+} from "../types";
 import { useCan } from "../lib/roles";
 
-/** صف في جدول التوصيل المجاني: عرض صنف (قابل للتعديل هنا) أو عرض منصة (للقراءة فقط) */
-type DeliveryRow =
-  | { origin: "item"; offer: ItemDiscount }
-  | { origin: "platform"; offer: PlatformOffer };
+type CouponArgs = Parameters<typeof promotionsApi.createCoupon>[0];
+
+/** صف موحّد: عرض توصيل تلقائي أو كوبون توصيل */
+interface Row {
+  kind: "offer" | "coupon";
+  id: string;
+  title: string;
+  code?: string;
+  visibility?: PromoVisibility;
+  scope: DeliveryOfferScope;
+  categoryId: string | null;
+  restaurantIds: string[];
+  discountType: ItemDiscountType;
+  discountValue: number;
+  maxDiscountAmount?: number;
+  isActive: boolean;
+  validFrom?: string;
+  validUntil?: string;
+  usedCount: number;
+  totalRedemptionLimit?: number;
+  spentAmount: number;
+  budgetAmount?: number;
+  offer?: DeliveryOffer;
+  coupon?: Coupon;
+}
+
+const rowFromOffer = (o: DeliveryOffer): Row => ({ ...o, kind: "offer", offer: o });
+
+const rowFromCoupon = (c: Coupon): Row => ({
+  kind: "coupon",
+  id: c.id,
+  title: c.title || c.code,
+  code: c.code,
+  visibility: c.visibility,
+  scope: c.categoryId ? "category" : c.restaurantIds?.length ? "restaurants" : "all",
+  categoryId: c.categoryId ?? null,
+  restaurantIds: c.restaurantIds ?? [],
+  discountType: c.discountType === "fixed" ? "fixed_amount" : "percent",
+  discountValue: c.discountValue,
+  maxDiscountAmount: c.maxDiscountAmount,
+  isActive: c.isActive,
+  validFrom: c.startDate,
+  validUntil: c.endDate,
+  usedCount: c.usedCount,
+  totalRedemptionLimit: c.totalRedemptionLimit,
+  spentAmount: c.spentAmount,
+  budgetAmount: c.budgetAmount,
+  coupon: c,
+});
+
+interface FormState {
+  kind: "offer" | "coupon";
+  code: string;
+  visibility: PromoVisibility;
+  title: string;
+  scope: DeliveryOfferScope;
+  categoryId: string;
+  restaurantIds: string[];
+  discountType: ItemDiscountType;
+  discountValue: string;
+  maxDiscountAmount: string;
+  minOrderValue: string;
+  schedule: ScheduleValue;
+  limits: LimitsValue;
+}
+
+const emptyForm = (): FormState => ({
+  kind: "offer",
+  code: "",
+  visibility: "PUBLIC",
+  title: "",
+  scope: "all",
+  categoryId: "",
+  restaurantIds: [],
+  discountType: "percent",
+  discountValue: "100",
+  maxDiscountAmount: "",
+  minOrderValue: "",
+  schedule: { ...EMPTY_SCHEDULE, startDate: toDamascusDateInput() },
+  limits: { totalLimit: "", budgetAmount: "" },
+});
+
+const formFromRow = (r: Row): FormState => {
+  const c = r.coupon;
+  return {
+    ...emptyForm(),
+    kind: r.kind,
+    code: r.code ?? "",
+    visibility: r.visibility ?? "PUBLIC",
+    title: r.title,
+    scope: r.scope,
+    categoryId: r.categoryId ?? "",
+    restaurantIds: r.restaurantIds,
+    discountType: r.discountType,
+    discountValue: String(r.discountValue),
+    maxDiscountAmount: r.maxDiscountAmount ? String(r.maxDiscountAmount) : "",
+    minOrderValue: (c?.minOrderValue ?? r.offer?.minOrderValue) ? String(c?.minOrderValue ?? r.offer?.minOrderValue) : "",
+    schedule: {
+      startDate: toDamascusDateInput(r.validFrom),
+      endDate: toDamascusDateInput(r.validUntil),
+      weekdays: (c?.weekdays ?? r.offer?.weekdays) || [],
+      dailyStart: (c?.dailyStart ?? r.offer?.dailyStart) || "",
+      dailyEnd: (c?.dailyEnd ?? r.offer?.dailyEnd) || "",
+    },
+    limits: {
+      totalLimit: r.totalRedemptionLimit ? String(r.totalRedemptionLimit) : "",
+      ...(c ? { perCustomerLimit: c.perCustomerLimit ? String(c.perCustomerLimit) : "" } : {}),
+      budgetAmount: r.budgetAmount ? String(r.budgetAmount) : "",
+    },
+  };
+};
+
+/** يتحقق من النموذج ويعيد الحقول المشتركة للعرض والكوبون، أو رسالة الخطأ */
+function validate(form: FormState) {
+  if (!form.title.trim()) return { error: "يرجى إدخال عنوان العرض" } as const;
+  if (form.kind === "coupon" && !form.code.trim()) return { error: "يرجى إدخال رمز الكوبون" } as const;
+  const value = Number(form.discountValue) || 0;
+  if (value <= 0) return { error: "يرجى إدخال قيمة خصم أكبر من صفر" } as const;
+  if (form.discountType === "percent" && value > 100) {
+    return { error: "نسبة الخصم المئوية يجب ألا تتجاوز 100%" } as const;
+  }
+  if (form.scope === "category" && !form.categoryId) return { error: "يرجى اختيار التصنيف" } as const;
+  if (form.scope === "restaurants" && form.restaurantIds.length === 0) {
+    return { error: "يرجى اختيار مطعم واحد على الأقل" } as const;
+  }
+  return {
+    common: {
+      value,
+      categoryId: form.scope === "category" ? form.categoryId : null,
+      restaurantIds: form.scope === "restaurants" ? form.restaurantIds : [],
+      maxDiscountAmount: form.discountType === "percent" && form.maxDiscountAmount ? Number(form.maxDiscountAmount) : null,
+      minOrderValue: Number(form.minOrderValue) || 0,
+      weekdays: form.schedule.weekdays.length > 0 ? form.schedule.weekdays : null,
+      ...limitsToPayload(form.limits),
+    },
+  } as const;
+}
 
 export const DeliveryOffersPage: React.FC = () => {
   const canCreate = useCan("platform_offers.create");
   const canEdit = useCan("platform_offers.edit");
   const canDelete = useCan("platform_offers.delete");
-  const [deliveryOffers, setDeliveryOffers] = useState<ItemDiscount[]>([]);
-  const [platformOffers, setPlatformOffers] = useState<PlatformOffer[]>([]);
+  const canCreateCoupon = useCan("coupons.create");
+  const canEditCoupon = useCan("coupons.edit");
+  const canDeleteCoupon = useCan("coupons.delete");
+  const [offers, setOffers] = useState<DeliveryOffer[]>([]);
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
-  const [promoSettings, setPromoSettings] = useState<PromoSettings | null>(null);
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Filters
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | PromoDerivedStatus>("all");
+  const [kindFilter, setKindFilter] = useState<"all" | Row["kind"]>("all");
 
-  // Dialogs
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingOffer, setEditingOffer] = useState<ItemDiscount | null>(null);
-  const [viewModalOffer, setViewModalOffer] = useState<ItemDiscount | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<ItemDiscount | null>(null);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-
-  // Form states
-  const [formRestaurantId, setFormRestaurantId] = useState("");
-  const [formMenuItems, setFormMenuItems] = useState<MenuItemOption[]>([]);
-  const [formMenuItemId, setFormMenuItemId] = useState("");
-  const [formTitle, setFormTitle] = useState("");
-  const [formDescription, setFormDescription] = useState("");
-  const [formDiscountType, setFormDiscountType] = useState<"percent" | "fixed_amount">("percent");
-  const [formDiscountValue, setFormDiscountValue] = useState<number>(0);
-  const [formValidFrom, setFormValidFrom] = useState("");
-  const [formValidUntil, setFormValidUntil] = useState("");
-  const [formWeekdays, setFormWeekdays] = useState<number[]>([]);
-  const [formDailyStart, setFormDailyStart] = useState("");
-  const [formDailyEnd, setFormDailyEnd] = useState("");
-  const [formTotalLimit, setFormTotalLimit] = useState("");
-  const [formBudgetAmount, setFormBudgetAmount] = useState("");
+  const [editingRow, setEditingRow] = useState<Row | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Row | null>(null);
+  const [form, setForm] = useState<FormState>(emptyForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [loadingMenuItems, setLoadingMenuItems] = useState(false);
 
-  // Load Data
+  const patchForm = (partial: Partial<FormState>) => setForm((prev) => ({ ...prev, ...partial }));
+
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [offersRes, platformRes, restRes, settings] = await Promise.all([
-        promotionsApi.getItemDiscounts(),
-        promotionsApi.getPlatformOffers(),
+      const [offersRes, couponsRes, restRes, catRes] = await Promise.all([
+        promotionsApi.getDeliveryOffers(),
+        promotionsApi.getCoupons(),
         restaurantsSupabaseApi.getRestaurants(),
-        promotionsApi.getPromoSettings(),
+        promotionsApi.getCategories(),
       ]);
-
-      if (offersRes.error) {
-        toast.error(`تعذر تحميل عروض التوصيل: ${offersRes.error.message || "خطأ غير متوقع"}`);
-      }
-      setDeliveryOffers((offersRes.data || []).filter((d) => d.isFreeDelivery));
-      if (platformRes.error) {
-        toast.error(`تعذر تحميل عروض المنصة: ${platformRes.error.message || "خطأ غير متوقع"}`);
-      }
-      setPlatformOffers(platformRes.data.filter((p) => p.isFreeDelivery));
-      if (restRes.data) {
-        setRestaurants(restRes.data);
-      }
-      setPromoSettings(settings.data);
+      if (offersRes.error) toast.error(`تعذر تحميل عروض التوصيل: ${offersRes.error.message || "خطأ غير متوقع"}`);
+      if (couponsRes.error) toast.error(`تعذر تحميل كوبونات التوصيل: ${couponsRes.error.message || "خطأ غير متوقع"}`);
+      setOffers(offersRes.data);
+      setCoupons(couponsRes.data.filter((c) => c.appliesTo === "delivery"));
+      setRestaurants(restRes.data || []);
+      setCategories(catRes.data);
     } catch (err) {
       console.error("Error loading delivery offers:", err);
       toast.error("تعذر تحميل عروض التوصيل");
@@ -127,863 +241,642 @@ export const DeliveryOffersPage: React.FC = () => {
     loadData();
   }, [loadData]);
 
-  const rows = useMemo<DeliveryRow[]>(
-    () => [
-      ...deliveryOffers.map((offer): DeliveryRow => ({ origin: "item", offer })),
-      ...platformOffers.map((offer): DeliveryRow => ({ origin: "platform", offer })),
-    ],
-    [deliveryOffers, platformOffers]
-  );
-
-  // KPIs (real data only)
-  const kpis = useMemo(() => {
-    const activeCount = rows.filter((r) => r.offer.isActive).length;
-    const totalUsed = rows.reduce((sum, r) => sum + (r.offer.usedCount || 0), 0);
-    // Money totals stay on item offers only (as before task23): a platform offer's spend mixes discounts
-    // and free delivery. Server-side campaign totals come with task28.
-    const totalSpent = deliveryOffers.reduce((sum, o) => sum + (o.spentAmount || 0), 0);
-    const totalBudget = deliveryOffers.reduce((sum, o) => sum + (o.budgetAmount || 0), 0);
-    return { activeCount, totalUsed, totalSpent, totalBudget };
-  }, [rows, deliveryOffers]);
-
-  // Filtered list
-  const filteredRows = useMemo(() => {
-    return rows.filter((row) => {
-      const { offer } = row;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const matches =
-          row.origin === "item"
-            ? offer.title.toLowerCase().includes(q) ||
-              row.offer.restaurantName?.toLowerCase().includes(q) ||
-              row.offer.menuItemName?.toLowerCase().includes(q)
-            : offer.title.toLowerCase().includes(q) ||
-              describePlatformScope(row.offer).toLowerCase().includes(q);
-        if (!matches) return false;
-      }
-      if (statusFilter === "active" && !offer.isActive) return false;
-      if (statusFilter === "inactive" && offer.isActive) return false;
-      return true;
-    });
-  }, [rows, searchQuery, statusFilter]);
-
-  const loadMenuItemsFor = async (restaurantId: string, selectFirst: boolean) => {
-    if (!restaurantId) {
-      setFormMenuItems([]);
-      return;
-    }
-    setLoadingMenuItems(true);
-    try {
-      const res = await promotionsApi.getMenuItemsByRestaurant(restaurantId);
-      setFormMenuItems(res.data || []);
-      if (selectFirst && res.data && res.data.length > 0) {
-        setFormMenuItemId(res.data[0].id);
-      }
-    } catch (err) {
-      console.warn("Failed to load menu items for restaurant:", err);
-    } finally {
-      setLoadingMenuItems(false);
-    }
-  };
-
-  const handleRestaurantChange = async (newRestId: string) => {
-    setFormRestaurantId(newRestId);
-    setFormMenuItemId("");
-    await loadMenuItemsFor(newRestId, true);
-  };
-
-  // Handlers
-  const handleOpenCreate = async () => {
-    setEditingOffer(null);
-    const initialRestId = restaurants[0]?.id || "";
-    setFormRestaurantId(initialRestId);
-    setFormMenuItemId("");
-    setFormMenuItems([]);
-    setFormTitle("");
-    setFormDescription("");
-    setFormDiscountType("percent");
-    setFormDiscountValue(0);
-    setFormValidFrom(toDamascusDateInput());
-    setFormValidUntil("");
-    setFormWeekdays([]);
-    setFormDailyStart("");
-    setFormDailyEnd("");
-    setFormTotalLimit("");
-    setFormBudgetAmount("");
-    setIsDialogOpen(true);
-    await loadMenuItemsFor(initialRestId, true);
-  };
-
-  const handleOpenEdit = async (offer: ItemDiscount) => {
-    setEditingOffer(offer);
-    setFormRestaurantId(offer.restaurantId);
-    setFormMenuItemId(offer.menuItemId);
-    setFormTitle(offer.title);
-    setFormDescription(offer.description || "");
-    setFormDiscountType(offer.discountType);
-    setFormDiscountValue(offer.discountValue);
-    setFormValidFrom(toDamascusDateInput(offer.validFrom));
-    setFormValidUntil(toDamascusDateInput(offer.validUntil));
-    setFormWeekdays(offer.weekdays || []);
-    setFormDailyStart(offer.dailyStart || "");
-    setFormDailyEnd(offer.dailyEnd || "");
-    setFormTotalLimit(offer.totalRedemptionLimit ? String(offer.totalRedemptionLimit) : "");
-    setFormBudgetAmount(offer.budgetAmount ? String(offer.budgetAmount) : "");
-    setIsDialogOpen(true);
-    await loadMenuItemsFor(offer.restaurantId, false);
-  };
-
-  const reportError = (err: any, prefix: string) => {
-    const limitMsg = promoLimitMessage(err, promoSettings);
+  const reportError = (err: ApiError | null, prefix: string) => {
     if (isRlsError(err)) {
       toast.error(RLS_MESSAGE);
-    } else if (limitMsg) {
-      toast.error(limitMsg);
+    } else if (err?.code === "23514") {
+      toast.error("لا يمكن حذف عرض استُخدم في طلبات، أوقفه بدلاً من ذلك");
     } else {
       toast.error(`${prefix}: ${err?.message || "خطأ غير متوقع"}`);
     }
   };
 
-  const handleSaveOffer = async () => {
-    if (!formRestaurantId) {
-      toast.error("يرجى اختيار المطعم");
-      return;
-    }
-    if (!formMenuItemId) {
-      toast.error("يرجى اختيار الصنف المرتبط بعرض التوصيل");
-      return;
-    }
-    if (!formTitle.trim()) {
-      toast.error("يرجى إدخال عنوان حملة التوصيل المجاني");
-      return;
-    }
-    if (formDiscountValue < 0) {
-      toast.error("قيمة الخصم لا يمكن أن تكون سالبة");
-      return;
-    }
-    if (formDiscountType === "percent") {
-      const maxAllowed = promoSettings?.promoMaxDiscountPercent || 50;
-      if (formDiscountValue > 100) {
-        toast.error("نسبة الخصم المئوية يجب أن تكون بين 0% و 100%");
-        return;
+  const describeScope = useCallback(
+    (r: Row) => {
+      if (r.scope === "category") return `تصنيف: ${categories.find((c) => c.id === r.categoryId)?.name ?? "—"}`;
+      if (r.scope === "restaurants") {
+        const names = r.restaurantIds.map((id) => restaurants.find((x) => x.id === id)?.restaurantName ?? "—");
+        return names.length > 2 ? `${names.slice(0, 2).join("، ")} +${names.length - 2}` : names.join("، ");
       }
-      if (formDiscountValue > maxAllowed) {
-        toast.error(
-          `نسبة الخصم (${formDiscountValue}%) تتجاوز السقف المحدد في إعدادات المنصة (${maxAllowed}%)`
-        );
-        return;
+      return "كل المنصة";
+    },
+    [categories, restaurants]
+  );
+
+  const rows = useMemo(
+    () =>
+      [...offers.map(rowFromOffer), ...coupons.map(rowFromCoupon)].map((row) => ({
+        ...row,
+        scopeLabel: describeScope(row),
+        statusInfo: computePromoStatus({
+          isActive: row.isActive,
+          startDate: row.validFrom,
+          endDate: row.validUntil,
+          usedCount: row.usedCount,
+          totalRedemptionLimit: row.totalRedemptionLimit,
+          spentAmount: row.spentAmount,
+          budgetAmount: row.budgetAmount,
+        }),
+      })),
+    [offers, coupons, describeScope]
+  );
+
+  const filteredRows = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    return rows.filter((r) => {
+      if (q && !(r.title.toLowerCase().includes(q) || r.scopeLabel.toLowerCase().includes(q) || (r.code ?? "").toLowerCase().includes(q))) {
+        return false;
       }
+      if (statusFilter !== "all" && r.statusInfo.status !== statusFilter) return false;
+      if (kindFilter !== "all" && r.kind !== kindFilter) return false;
+      return true;
+    });
+  }, [rows, searchQuery, statusFilter, kindFilter]);
+
+  const handleOpenCreate = () => {
+    setEditingRow(null);
+    setForm({ ...emptyForm(), kind: canCreate ? "offer" : "coupon" });
+    setIsDialogOpen(true);
+  };
+
+  const handleOpenEdit = (row: Row) => {
+    setEditingRow(row);
+    setForm(formFromRow(row));
+    setIsDialogOpen(true);
+  };
+
+  const handleSubmitForm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const result = validate(form);
+    if ("error" in result) {
+      toast.error(result.error);
+      return;
     }
+    const c = result.common;
+    const isCoupon = form.kind === "coupon";
 
     setIsSubmitting(true);
     try {
-      const common = {
-        title: formTitle.trim(),
-        description: formDescription,
-        discountType: formDiscountType,
-        discountValue: Number(formDiscountValue) || 0,
-        isFreeDelivery: true,
-        validFrom: formValidFrom || null,
-        validUntil: formValidUntil || null,
-        weekdays: formWeekdays.length > 0 ? formWeekdays : null,
-        dailyStart: formDailyStart || null,
-        dailyEnd: formDailyEnd || null,
-        totalRedemptionLimit: formTotalLimit ? Number(formTotalLimit) : null,
-        budgetAmount: formBudgetAmount ? Number(formBudgetAmount) : null,
-      };
-
-      if (editingOffer) {
-        const res = await promotionsApi.updateItemDiscount(editingOffer.id, common);
-        if (res.error) {
-          reportError(res.error, "فشل تعديل عرض التوصيل");
-          return;
-        }
-        toast.success("تم تحديث حملة التوصيل المجاني بنجاح");
+      let res: { error: ApiError | null };
+      if (isCoupon) {
+        const payload: Omit<CouponArgs, "funder"> = {
+          restaurantId: null,
+          appliesTo: "delivery",
+          categoryId: c.categoryId,
+          restaurantIds: c.restaurantIds,
+          code: form.code.trim().toUpperCase().replace(/\s+/g, ""),
+          title: form.title.trim(),
+          discountType: form.discountType === "percent" ? "percentage" : "fixed",
+          discountValue: c.value,
+          maxDiscountAmount: c.maxDiscountAmount,
+          minOrderValue: c.minOrderValue,
+          visibility: form.visibility,
+          startDate: form.schedule.startDate || null,
+          endDate: form.schedule.endDate || null,
+          weekdays: c.weekdays,
+          dailyStart: form.schedule.dailyStart || null,
+          dailyEnd: form.schedule.dailyEnd || null,
+          totalRedemptionLimit: c.totalRedemptionLimit,
+          perCustomerLimit: c.perCustomerLimit,
+          budgetAmount: c.budgetAmount,
+        };
+        res = editingRow
+          ? await promotionsApi.updateCoupon(editingRow.id, payload)
+          : await promotionsApi.createCoupon({ ...payload, funder: "platform" });
       } else {
-        const res = await promotionsApi.createItemDiscount({
-          menuItemId: formMenuItemId,
-          ...common,
-        });
-        if (res.error) {
-          reportError(res.error, "فشل إنشاء عرض التوصيل");
+        const payload: DeliveryOfferPayload = {
+          title: form.title,
+          scope: form.scope,
+          categoryId: c.categoryId,
+          restaurantIds: c.restaurantIds,
+          discountType: form.discountType,
+          discountValue: c.value,
+          maxDiscountAmount: c.maxDiscountAmount,
+          minOrderValue: c.minOrderValue,
+          validFrom: form.schedule.startDate || null,
+          validUntil: form.schedule.endDate || null,
+          weekdays: c.weekdays,
+          dailyStart: form.schedule.dailyStart || null,
+          dailyEnd: form.schedule.dailyEnd || null,
+          totalRedemptionLimit: c.totalRedemptionLimit,
+          budgetAmount: c.budgetAmount,
+        };
+        res = editingRow
+          ? await promotionsApi.updateDeliveryOffer(editingRow.id, payload)
+          : await promotionsApi.createDeliveryOffer(payload);
+      }
+      if (res.error) {
+        if (isCoupon && res.error.code === "23505") {
+          toast.error("هذا الرمز مستخدم مسبقاً");
           return;
         }
-        toast.success("تم إنشاء حملة التوصيل المجاني بنجاح");
+        reportError(res.error, editingRow ? "فشل تعديل العرض" : "فشل إنشاء العرض");
+        return;
       }
-
+      toast.success(editingRow ? `تم تحديث العرض "${form.title}"` : `تم نشر عرض التوصيل "${form.title}"`);
       setIsDialogOpen(false);
       loadData();
-    } catch (err: any) {
-      reportError(err, "حدث خطأ غير متوقع");
+    } catch (err) {
+      reportError(err as ApiError, "حدث خطأ غير متوقع");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleToggleActive = async (offer: ItemDiscount) => {
-    try {
-      const next = !offer.isActive;
-      const res = await promotionsApi.toggleItemDiscountActive(offer.id, next);
-      if (!res.success) {
-        reportError(res.error, "فشل تحديث الحالة");
-        return;
-      }
-      toast.success(next ? "تم تفعيل عرض التوصيل بنجاح" : "تم إيقاف عرض التوصيل مؤقتاً");
-      loadData();
-    } catch (err: any) {
-      reportError(err, "فشل تحديث الحالة");
+  const handleToggleActive = async (row: Row) => {
+    const next = !row.isActive;
+    const res =
+      row.kind === "coupon"
+        ? await promotionsApi.toggleCouponActive(row.id, next)
+        : await promotionsApi.toggleDeliveryOfferActive(row.id, next);
+    if (res.error) {
+      reportError(res.error, "فشل تحديث الحالة");
+      return;
     }
+    toast.info(next ? `تم تفعيل العرض "${row.title}"` : `تم إيقاف العرض "${row.title}" مؤقتاً`);
+    loadData();
   };
 
-  const handleDelete = async () => {
+  const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
-    try {
-      const res = await promotionsApi.deleteItemDiscount(deleteTarget.id);
-      if (!res.success) {
-        reportError(res.error, "فشل حذف عرض التوصيل");
-        return;
-      }
-      toast.success("تم حذف عرض التوصيل بنجاح");
-      setIsDeleteDialogOpen(false);
-      setDeleteTarget(null);
-      loadData();
-    } catch (err: any) {
-      reportError(err, "فشل حذف عرض التوصيل");
+    const res =
+      deleteTarget.kind === "coupon"
+        ? await promotionsApi.deleteCoupon(deleteTarget.id)
+        : await promotionsApi.deleteDeliveryOffer(deleteTarget.id);
+    if (res.error) {
+      reportError(res.error, "فشل حذف العرض");
+      return;
     }
+    toast.success(`تم حذف العرض "${deleteTarget.title}"`);
+    setDeleteTarget(null);
+    loadData();
   };
 
-  const toggleWeekday = (day: number) => {
-    setFormWeekdays((prev) =>
-      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
-    );
-  };
+  const toggleRestaurant = (id: string) =>
+    patchForm({
+      restaurantIds: form.restaurantIds.includes(id)
+        ? form.restaurantIds.filter((x) => x !== id)
+        : [...form.restaurantIds, id],
+    });
 
-  const formatExtraDiscount = (o: Pick<ItemDiscount, "discountType" | "discountValue">) =>
-    o.discountType === "percent" ? `${o.discountValue}%` : formatCurrency(o.discountValue);
-
-  const columns: ColumnDef<DeliveryRow>[] = [
-    // Column 1: حملة التوصيل
+  const columns: ColumnDef<(typeof rows)[number]>[] = [
     {
       accessorKey: "title",
-      header: "حملة التوصيل",
+      header: "العرض",
       cell: ({ row }) => {
-        const { offer } = row.original;
+        const r = row.original;
         return (
           <div className="space-y-1 max-w-[220px]">
             <div className="flex items-center gap-1.5 font-bold text-xs text-foreground">
               <Truck className="w-3.5 h-3.5 text-primary shrink-0" />
-              <span className="truncate">{offer.title}</span>
+              <span className="truncate">{r.title}</span>
             </div>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <Badge variant="info">
-                توصيل مجاني
-              </Badge>
-              {offer.discountValue > 0 && (
-                <Badge variant="default">
-                  + خصم {formatExtraDiscount(offer)}
-                </Badge>
-              )}
-            </div>
-            {offer.description && (
-              <p className="text-xs text-muted-foreground truncate">{offer.description}</p>
-            )}
+            {r.code && <p className="text-xs font-mono text-foreground">{r.code}</p>}
           </div>
         );
       },
     },
-    // Column: المصدر
     {
-      id: "source",
-      header: "المصدر",
+      id: "kind",
+      header: "النوع",
+      cell: ({ row }) => {
+        const r = row.original;
+        return (
+          <Badge variant={r.kind === "offer" ? "default" : "info"}>
+            {r.kind === "offer" ? "تلقائي" : r.visibility === "PRIVATE" ? "كوبون خاص" : "كوبون عام"}
+          </Badge>
+        );
+      },
+    },
+    {
+      id: "scope",
+      header: "النطاق",
       cell: ({ row }) => (
-        <Badge variant={row.original.origin === "platform" ? "info" : "secondary"}>
-          {row.original.origin === "platform" ? "عرض منصة" : "صنف"}
+        <Badge variant="default" className="max-w-[180px] truncate">
+          {row.original.scopeLabel}
         </Badge>
       ),
     },
-    // Column 2: المطعم والصنف (أو نطاق عرض المنصة)
     {
-      id: "restaurant",
-      header: "المطعم والصنف",
+      accessorKey: "discountValue",
+      header: "الخصم",
       cell: ({ row }) => {
-        const item = row.original;
-        if (item.origin === "platform") {
-          return (
-            <p className="text-xs font-medium text-foreground truncate max-w-[180px]">
-              {describePlatformScope(item.offer)}
-            </p>
-          );
-        }
+        const r = row.original;
+        const isPct = r.discountType === "percent";
         return (
-          <div className="space-y-0.5 text-xs">
-            <div className="flex items-center gap-1.5 font-medium text-foreground">
-              <Store className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-              <span className="truncate max-w-[140px]">{item.offer.restaurantName}</span>
+          <div className="space-y-1">
+            <div className="flex items-center gap-1 font-bold text-xs text-foreground">
+              {isPct ? (
+                <Percent className="w-3.5 h-3.5 text-warning-strong shrink-0" />
+              ) : (
+                <Coins className="w-3.5 h-3.5 text-success-strong shrink-0" />
+              )}
+              <span>
+                {isPct ? (r.discountValue >= 100 ? "توصيل مجاني" : `${r.discountValue}%`) : formatCurrency(r.discountValue)}
+              </span>
             </div>
-            <p className="text-xs text-muted-foreground truncate max-w-[160px]">
-              {item.offer.menuItemName}
-            </p>
+            {r.maxDiscountAmount ? (
+              <span className="text-xs text-muted-foreground block">السقف: {formatCurrency(r.maxDiscountAmount)}</span>
+            ) : null}
           </div>
         );
       },
     },
-    // Column 3: الاستخدام
     {
       id: "usage",
-      header: "الاستخدام",
+      header: "الاستعمال والمصروف",
       cell: ({ row }) => {
-        const { offer } = row.original;
+        const r = row.original;
         return (
           <div className="text-xs text-muted-foreground space-y-0.5">
             <p>
-              مرات الاستخدام:{" "}
-              <span className="font-semibold text-foreground">{offer.usedCount}</span>
-              {offer.totalRedemptionLimit ? ` / ${offer.totalRedemptionLimit}` : ""}
+              الاستعمال:{" "}
+              <span className="font-semibold text-foreground font-mono">
+                {r.usedCount}
+                {r.totalRedemptionLimit ? ` / ${r.totalRedemptionLimit}` : ""}
+              </span>
             </p>
-            <p className="text-xs">
-              المصروف: {formatCurrency(offer.spentAmount)}
-              {offer.budgetAmount ? ` من ${formatCurrency(offer.budgetAmount)}` : ""}
+            <p>
+              المصروف:{" "}
+              <span className="font-semibold text-foreground">
+                {formatCurrency(r.spentAmount)}
+                {r.budgetAmount ? ` / ${formatCurrency(r.budgetAmount)}` : ""}
+              </span>
             </p>
           </div>
         );
       },
     },
-    // Column 4: الحالة والصلاحية
     {
-      accessorKey: "isActive",
+      id: "status",
       header: "الحالة والصلاحية",
       cell: ({ row }) => {
-        const { offer } = row.original;
+        const r = row.original;
         return (
           <div className="space-y-1 max-w-[130px]">
-            <Badge variant={offer.isActive ? "success" : "secondary"}>
-              <span>{offer.isActive ? "نشط ومفعل" : "معطل"}</span>
-            </Badge>
+            <Badge variant={r.statusInfo.badgeVariant}>{r.statusInfo.label}</Badge>
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <Calendar className="w-3 h-3 shrink-0" />
-              <span>{offer.validUntil ? formatDamascusDate(offer.validUntil) : "دائم"}</span>
+              <span>{r.validUntil ? formatDamascusDate(r.validUntil) : "دائم"}</span>
             </div>
           </div>
         );
       },
     },
-    // Column 5: الإجراءات
     {
       id: "actions",
       header: "الإجراءات",
       cell: ({ row }) => {
-        const item = row.original;
-        if (item.origin === "platform") {
-          return (
-            <span className="text-xs text-muted-foreground">
-              للقراءة فقط: التعديل من صفحة عروض المنصة
-            </span>
-          );
-        }
-        const offer = item.offer;
+        const r = row.original;
+        const canEditRow = r.kind === "coupon" ? canEditCoupon : canEdit;
+        const canDeleteRow = r.kind === "coupon" ? canDeleteCoupon : canDelete;
         return (
           <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="iconSm"
-              onClick={() => setViewModalOffer(offer)}
-              title="عرض التفاصيل الكاملة للعرض"
-              className="text-primary hover:text-primary hover:bg-primary/10"
-            >
-              <Eye className="w-4 h-4" />
-            </Button>
-            {canEdit && (<Button
-              variant="ghost"
-              size="iconSm"
-              onClick={() => handleOpenEdit(offer)}
-              title="تعديل الحملة"
-              className="text-muted-foreground hover:text-foreground hover:bg-muted"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </Button>)}
-            {canEdit && (<Button
-              variant="ghost"
-              size="iconSm"
-              onClick={() => handleToggleActive(offer)}
-              title={offer.isActive ? "إيقاف العرض مؤقتاً" : "تفعيل العرض"}
-              className={
-                offer.isActive
-                  ? "text-warning-strong hover:text-warning-strong hover:bg-warning/10"
-                  : "text-success-strong hover:bg-success/10"
-              }
-            >
-              <Power className="w-3.5 h-3.5" />
-            </Button>)}
-            {canDelete && (<Button
-              variant="ghost"
-              size="iconSm"
-              onClick={() => {
-                setDeleteTarget(offer);
-                setIsDeleteDialogOpen(true);
-              }}
-              title="حذف الحملة"
-              className="text-destructive hover:text-destructive hover:bg-destructive/10"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </Button>)}
+            {canEditRow && (
+              <Button
+                variant="ghost"
+                size="iconSm"
+                onClick={() => handleOpenEdit(r)}
+                title="تعديل العرض"
+                className="text-muted-foreground hover:text-foreground hover:bg-muted"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </Button>
+            )}
+            {canEditRow && (
+              <Button
+                variant="ghost"
+                size="iconSm"
+                onClick={() => handleToggleActive(r)}
+                title={r.isActive ? "إيقاف العرض مؤقتاً" : "تفعيل العرض"}
+                className={
+                  r.isActive
+                    ? "text-warning-strong hover:text-warning-strong hover:bg-warning/10"
+                    : "text-success-strong hover:bg-success/10"
+                }
+              >
+                <Power className="w-3.5 h-3.5" />
+              </Button>
+            )}
+            {canDeleteRow && (
+              <Button
+                variant="ghost"
+                size="iconSm"
+                onClick={() => setDeleteTarget(r)}
+                title="حذف العرض"
+                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </Button>
+            )}
           </div>
         );
       },
     },
   ];
 
+  const isCoupon = form.kind === "coupon";
+
   return (
     <div className="space-y-6">
       <PageHeader
-        title="عروض التوصيل المجاني"
+        title="عروض التوصيل"
         actions={
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={loadData}
-              disabled={isLoading}
-              className="gap-1.5"
-            >
-              <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+            <Button variant="outline" size="sm" onClick={loadData} disabled={isLoading} className="gap-1.5 text-xs">
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
               <span>تحديث</span>
             </Button>
-            {canCreate && (<Button
-              onClick={handleOpenCreate}
-              size="sm"
-              className="gap-1.5"
-            >
-              <Plus className="w-4 h-4" />
-              <span>إنشاء عرض</span>
-            </Button>)}
+            {(canCreate || canCreateCoupon) && (
+              <Button onClick={handleOpenCreate} size="sm" className="gap-2">
+                <Plus className="w-4 h-4" />
+                <span>إنشاء عرض توصيل</span>
+              </Button>
+            )}
           </div>
         }
       />
 
-      <p className="text-sm text-muted-foreground">
-        يُربط العرض بصنف من مطعم. عروض المنصة ذات التوصيل المجاني تظهر هنا للقراءة فقط.
-      </p>
-      <p className="text-sm text-muted-foreground">
-        {kpis.activeCount} فعّال من {rows.length} · {kpis.totalUsed} استخدام · المصروف {formatCurrency(kpis.totalSpent)} من {formatCurrency(kpis.totalBudget)}
+      <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+        خصم على رسوم التوصيل فقط، وتتحمل المنصة كلفته. يُطبَّق الأكبر بين العرض التلقائي وكوبون التوصيل، ولا يتراكمان.
       </p>
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2 flex-1 max-w-sm">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex-1 min-w-[200px]">
           <Input
-            placeholder="بحث بالاسم أو المطعم أو الصنف..."
+            placeholder="بحث بالعنوان أو النطاق أو الرمز..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-9"
+            className="text-xs h-9"
           />
         </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <Select value={statusFilter} onValueChange={(val: any) => setStatusFilter(val)}>
-            <SelectTrigger className="h-9 w-[130px]">
+        <div className="w-[150px]">
+          <Select value={kindFilter} onValueChange={(v) => setKindFilter(v as "all" | Row["kind"])}>
+            <SelectTrigger className="text-xs h-9">
+              <SelectValue placeholder="النوع" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">كل الأنواع</SelectItem>
+              <SelectItem value="offer">عروض تلقائية</SelectItem>
+              <SelectItem value="coupon">كوبونات</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="w-[150px]">
+          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as "all" | PromoDerivedStatus)}>
+            <SelectTrigger className="text-xs h-9">
               <SelectValue placeholder="الحالة" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">كافة الحالات</SelectItem>
-              <SelectItem value="active">النشطة فقط</SelectItem>
-              <SelectItem value="inactive">المعطلة</SelectItem>
+              <SelectItem value="ACTIVE">نشط وسارٍ</SelectItem>
+              <SelectItem value="SCHEDULED">مجدول</SelectItem>
+              <SelectItem value="PAUSED">موقوف مؤقتاً</SelectItem>
+              <SelectItem value="EXPIRED">منتهي الصلاحية</SelectItem>
+              <SelectItem value="EXHAUSTED">نفدت الميزانية/الحد</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </div>
 
-      {/* Data Table */}
       <DataTable
         columns={columns}
         data={filteredRows}
         isLoading={isLoading}
         searchColumnKey="title"
-        searchPlaceholder="بحث في عروض التوصيل..."
+        searchPlaceholder="بحث سريع في العروض المعروضة..."
+        emptyTitle="لا توجد عروض توصيل"
+        emptyDescription="أنشئ أول عرض توصيل تلقائي أو كوبون."
       />
 
-      {/* Details Modal (View Action) */}
-      {viewModalOffer && (
-        <Dialog open={Boolean(viewModalOffer)} onOpenChange={(open) => !open && setViewModalOffer(null)}>
-          <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                    <Truck className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <DialogTitle className="text-base font-bold flex items-center gap-2">
-                      <span>تفاصيل عرض التوصيل:</span>
-                      <span className="text-primary">{viewModalOffer.title}</span>
-                    </DialogTitle>
-                    <DialogDescription className="text-xs">
-                      {viewModalOffer.description || "تفاصيل حملة التوصيل المجاني"}
-                    </DialogDescription>
-                  </div>
-                </div>
-                <Badge variant={viewModalOffer.isActive ? "success" : "secondary"}>
-                  <span>{viewModalOffer.isActive ? "نشط ومفعل" : "معطل"}</span>
-                </Badge>
-              </div>
-            </DialogHeader>
-
-            <div className="space-y-4 py-2 text-xs">
-              {/* Summary Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                <div className="p-2.5 rounded-lg border bg-muted/30">
-                  <span className="text-xs text-muted-foreground block">خصم إضافي على الصنف</span>
-                  <span className="font-bold text-sm text-foreground">
-                    {viewModalOffer.discountValue > 0 ? formatExtraDiscount(viewModalOffer) : "بدون"}
-                  </span>
-                </div>
-
-                <div className="p-2.5 rounded-lg border bg-muted/30">
-                  <span className="text-xs text-muted-foreground block">مرات الاستخدام</span>
-                  <span className="font-bold text-sm text-foreground">{viewModalOffer.usedCount}</span>
-                  <span className="text-xs text-muted-foreground block">
-                    {viewModalOffer.totalRedemptionLimit
-                      ? `الحد: ${viewModalOffer.totalRedemptionLimit}`
-                      : "بدون حد"}
-                  </span>
-                </div>
-
-                <div className="p-2.5 rounded-lg border bg-muted/30">
-                  <span className="text-xs text-muted-foreground block">المصروف من الدعم</span>
-                  <span className="font-bold text-sm text-success-strong">
-                    {formatCurrency(viewModalOffer.spentAmount)}
-                  </span>
-                  <span className="text-xs text-muted-foreground block">
-                    {viewModalOffer.budgetAmount
-                      ? `من ${formatCurrency(viewModalOffer.budgetAmount)}`
-                      : "ميزانية مفتوحة"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Specs Grid */}
-              <div className="p-3 rounded-lg border bg-card space-y-2.5">
-                <h4 className="font-semibold text-xs text-foreground flex items-center gap-1.5">
-                  <Info className="w-3.5 h-3.5 text-primary" />
-                  <span>تفاصيل وشروط حملة التوصيل</span>
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  <div className="flex justify-between py-1 border-b border-border/50">
-                    <span className="text-muted-foreground">المطعم:</span>
-                    <span className="font-medium text-foreground">{viewModalOffer.restaurantName}</span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-border/50">
-                    <span className="text-muted-foreground">الصنف:</span>
-                    <span className="font-medium text-foreground">{viewModalOffer.menuItemName}</span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-border/50">
-                    <span className="text-muted-foreground">تاريخ البدء:</span>
-                    <span className="font-medium text-foreground">
-                      {viewModalOffer.validFrom ? formatDamascusDate(viewModalOffer.validFrom) : "مباشر"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-border/50">
-                    <span className="text-muted-foreground">تاريخ الانتهاء:</span>
-                    <span className="font-medium text-foreground">
-                      {viewModalOffer.validUntil
-                        ? formatDamascusDate(viewModalOffer.validUntil)
-                        : "دائم (مفتوح)"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-border/50">
-                    <span className="text-muted-foreground">الأيام الفعالة:</span>
-                    <span className="font-medium text-foreground">
-                      {viewModalOffer.weekdays && viewModalOffer.weekdays.length > 0
-                        ? formatWeekdays(viewModalOffer.weekdays)
-                        : "كافة أيام الأسبوع"}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-border/50">
-                    <span className="text-muted-foreground">ساعات الفعالية:</span>
-                    <span className="font-medium text-foreground">
-                      {viewModalOffer.dailyStart && viewModalOffer.dailyEnd
-                        ? `${viewModalOffer.dailyStart} - ${viewModalOffer.dailyEnd}`
-                        : "طوال اليوم"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Raw Record Metadata */}
-              <div className="p-3 rounded-lg border bg-muted/20 space-y-2">
-                <span className="text-xs font-mono text-muted-foreground block">
-                  معرف السجل الخام:
-                </span>
-                <div className="flex items-center justify-between bg-card p-1.5 rounded border font-mono text-xs">
-                  <span>Offer ID:</span>
-                  <span className="text-foreground select-all truncate max-w-[280px]">
-                    {viewModalOffer.id}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setViewModalOffer(null)}
-                className="text-xs"
-              >
-                إغلاق
-              </Button>
-              {canEdit && (<Button
-                type="button"
-                size="sm"
-                onClick={() => {
-                  const of = viewModalOffer;
-                  setViewModalOffer(null);
-                  handleOpenEdit(of);
-                }}
-                className="text-xs gap-1.5"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-                <span>تعديل الحملة</span>
-              </Button>)}
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
-
-      {/* Create / Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Truck className="w-4 h-4 text-primary" />
-              <span>{editingOffer ? "تعديل حملة التوصيل المجاني" : "إنشاء حملة توصيل مجاني جديدة"}</span>
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              اربط الإعفاء من رسوم التوصيل بصنف محدد من مطعم محدد.
+            <DialogTitle>{editingRow ? `تعديل العرض: ${editingRow.title}` : "إنشاء عرض توصيل"}</DialogTitle>
+            <DialogDescription>
+              {isCoupon
+                ? "يطبّقه الزبون برمز ويأخذ خانة الكوبون في الطلب، وتتحمل المنصة كلفته"
+                : "يُطبَّق تلقائياً على رسوم التوصيل ضمن النطاق المحدد، وتتحمل المنصة كلفته"}
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3.5 py-2 text-xs">
-            {/* Restaurant & Item */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs">المطعم *</Label>
-                <Select
-                  value={formRestaurantId}
-                  onValueChange={handleRestaurantChange}
-                  disabled={Boolean(editingOffer)}
-                >
-                  <SelectTrigger className="h-8 text-xs">
-                    <SelectValue placeholder="اختر المطعم..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {restaurants.map((r) => (
-                      <SelectItem key={r.id} value={r.id}>
-                        {r.restaurantName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1">
-                <Label className="text-xs">الصنف *</Label>
-                <Select
-                  value={formMenuItemId}
-                  onValueChange={setFormMenuItemId}
-                  disabled={Boolean(editingOffer) || loadingMenuItems}
-                >
-                  <SelectTrigger className="h-8 text-xs">
-                    <SelectValue placeholder={loadingMenuItems ? "جارٍ التحميل..." : "اختر الصنف..."} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {formMenuItems.map((m) => (
-                      <SelectItem key={m.id} value={m.id}>
-                        {m.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+          <form onSubmit={handleSubmitForm} className="space-y-4 py-1">
+            <div className="space-y-1.5">
+              <Label htmlFor="do-kind" className="text-xs font-semibold">
+                نوع العرض
+              </Label>
+              <Select
+                value={form.kind}
+                disabled={editingRow !== null}
+                onValueChange={(v) => {
+                  const kind = v as FormState["kind"];
+                  patchForm({ kind, limits: { ...form.limits, perCustomerLimit: kind === "coupon" ? "" : undefined } });
+                }}
+              >
+                <SelectTrigger id="do-kind" className="text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="offer" disabled={!canCreate}>عرض تلقائي</SelectItem>
+                  <SelectItem value="coupon" disabled={!canCreateCoupon}>كوبون</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
-            {/* Title */}
-            <div className="space-y-1">
-              <Label className="text-xs">عنوان الحملة *</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="do-title" className="text-xs font-semibold">
+                العنوان (إلزامي)
+              </Label>
               <Input
+                id="do-title"
                 placeholder="مثال: توصيل مجاني لعطلة نهاية الأسبوع"
-                value={formTitle}
-                onChange={(e) => setFormTitle(e.target.value)}
-                className="h-8 text-xs"
-              />
-            </div>
-
-            {/* Description */}
-            <div className="space-y-1">
-              <Label className="text-xs">الوصف الترويجي</Label>
-              <Textarea
-                placeholder="تفاصيل العرض للزبائن..."
-                value={formDescription}
-                onChange={(e) => setFormDescription(e.target.value)}
-                rows={2}
+                value={form.title}
+                onChange={(e) => patchForm({ title: e.target.value })}
                 className="text-xs"
+                required
               />
             </div>
 
-            {/* Extra item discount */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs">نوع الخصم الإضافي على الصنف</Label>
-                <Select
-                  value={formDiscountType}
-                  onValueChange={(val: any) => setFormDiscountType(val)}
-                >
-                  <SelectTrigger className="h-8 text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="percent">نسبة مئوية (%)</SelectItem>
-                    <SelectItem value="fixed_amount">مبلغ ثابت (ل.س)</SelectItem>
-                  </SelectContent>
-                </Select>
+            {isCoupon && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="do-code" className="text-xs font-semibold">
+                    الرمز (إلزامي)
+                  </Label>
+                  <Input
+                    id="do-code"
+                    placeholder="FREEDELIVERY"
+                    value={form.code}
+                    onChange={(e) => patchForm({ code: e.target.value.toUpperCase().replace(/\s+/g, "") })}
+                    className="font-mono text-xs"
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="do-visibility" className="text-xs">
+                    الظهور
+                  </Label>
+                  <Select value={form.visibility} onValueChange={(v) => patchForm({ visibility: v as PromoVisibility })}>
+                    <SelectTrigger id="do-visibility" className="text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="PUBLIC">عام — يظهر في التطبيق للجميع</SelectItem>
+                      <SelectItem value="PRIVATE">خاص — يعمل فقط لمن يدخل الرمز</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+
+            <div className="p-3.5 bg-muted/20 rounded-lg border border-border/60 space-y-3">
+              <span className="text-xs font-bold text-foreground block">نطاق العرض</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="do-scope" className="text-xs">
+                    النطاق
+                  </Label>
+                  <Select value={form.scope} onValueChange={(v) => patchForm({ scope: v as DeliveryOfferScope })}>
+                    <SelectTrigger id="do-scope" className="text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">كل المنصة</SelectItem>
+                      <SelectItem value="category">تصنيف مطاعم</SelectItem>
+                      <SelectItem value="restaurants">مطاعم محددة</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {form.scope === "category" && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="do-category" className="text-xs">
+                      التصنيف
+                    </Label>
+                    <Select value={form.categoryId} onValueChange={(v) => patchForm({ categoryId: v })}>
+                      <SelectTrigger id="do-category" className="text-xs">
+                        <SelectValue placeholder="اختر التصنيف" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {categories.map((c) => (
+                          <SelectItem key={c.id} value={c.id}>
+                            {c.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
               </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs">قيمة الخصم الإضافي (0 = بدون)</Label>
+              {form.scope === "restaurants" && (
+                <div className="space-y-1.5">
+                  <Label className="text-xs">المطاعم ({form.restaurantIds.length} محدد)</Label>
+                  <div className="max-h-40 overflow-y-auto rounded-md border bg-background p-2 space-y-1">
+                    {restaurants.map((r) => (
+                      <label key={r.id} className="flex items-center gap-2 text-xs cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={form.restaurantIds.includes(r.id)}
+                          onChange={() => toggleRestaurant(r.id)}
+                        />
+                        <span>{r.restaurantName}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="p-3.5 bg-muted/20 rounded-lg border border-border/60 space-y-3">
+              <span className="text-xs font-bold text-foreground block">قيمة الخصم على رسوم التوصيل</span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="do-type" className="text-xs">
+                    نوع الخصم
+                  </Label>
+                  <Select
+                    value={form.discountType}
+                    onValueChange={(v) => patchForm({ discountType: v as ItemDiscountType })}
+                  >
+                    <SelectTrigger id="do-type" className="text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="percent">نسبة مئوية (100% = توصيل مجاني)</SelectItem>
+                      <SelectItem value="fixed_amount">مبلغ ثابت (ل.س)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="do-value" className="text-xs">
+                    {form.discountType === "percent" ? "نسبة الخصم (%)" : "مبلغ الخصم (ل.س)"}
+                  </Label>
+                  <Input
+                    id="do-value"
+                    type="number"
+                    min="0"
+                    max={form.discountType === "percent" ? 100 : undefined}
+                    value={form.discountValue}
+                    onChange={(e) => patchForm({ discountValue: e.target.value })}
+                    className="font-mono text-xs"
+                  />
+                </div>
+                {form.discountType === "percent" && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="do-max" className="text-xs">
+                      سقف الخصم (ل.س)
+                    </Label>
+                    <Input
+                      id="do-max"
+                      type="number"
+                      min="1"
+                      placeholder="بدون سقف"
+                      value={form.maxDiscountAmount}
+                      onChange={(e) => patchForm({ maxDiscountAmount: e.target.value })}
+                      className="font-mono text-xs"
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="space-y-1.5 sm:w-1/3">
+                <Label htmlFor="do-min-order" className="text-xs">
+                  الحد الأدنى للطلب (ل.س)
+                </Label>
                 <Input
+                  id="do-min-order"
                   type="number"
                   min="0"
-                  value={formDiscountValue}
-                  onChange={(e) => setFormDiscountValue(Number(e.target.value))}
-                  className="h-8 text-xs"
+                  placeholder="0"
+                  value={form.minOrderValue}
+                  onChange={(e) => patchForm({ minOrderValue: e.target.value })}
+                  className="font-mono text-xs"
                 />
               </div>
             </div>
 
-            {/* Limit & Budget */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs">حد الاستخدام الكلي (اختياري)</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  placeholder="بدون حد"
-                  value={formTotalLimit}
-                  onChange={(e) => setFormTotalLimit(e.target.value)}
-                  className="h-8 text-xs"
-                />
-              </div>
+            <ScheduleFields value={form.schedule} onChange={(schedule) => patchForm({ schedule })} />
 
-              <div className="space-y-1">
-                <Label className="text-xs">ميزانية دعم الحملة (ل.س)</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  placeholder="بدون ميزانية محددة"
-                  value={formBudgetAmount}
-                  onChange={(e) => setFormBudgetAmount(e.target.value)}
-                  className="h-8 text-xs"
-                />
-              </div>
-            </div>
+            <LimitsFields value={form.limits} onChange={(limits) => patchForm({ limits })} />
 
-            {/* Dates */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs">تاريخ البدء</Label>
-                <Input
-                  type="date"
-                  value={formValidFrom}
-                  onChange={(e) => setFormValidFrom(e.target.value)}
-                  className="h-8 text-xs"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">تاريخ الانتهاء (اتركه فارغاً للدائم)</Label>
-                <Input
-                  type="date"
-                  value={formValidUntil}
-                  onChange={(e) => setFormValidUntil(e.target.value)}
-                  className="h-8 text-xs"
-                />
-              </div>
-            </div>
-
-            {/* Daily window */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs">بداية ساعات الفعالية</Label>
-                <Input
-                  type="time"
-                  value={formDailyStart}
-                  onChange={(e) => setFormDailyStart(e.target.value)}
-                  className="h-8 text-xs"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">نهاية ساعات الفعالية</Label>
-                <Input
-                  type="time"
-                  value={formDailyEnd}
-                  onChange={(e) => setFormDailyEnd(e.target.value)}
-                  className="h-8 text-xs"
-                />
-              </div>
-            </div>
-
-            {/* Weekdays */}
-            <div className="space-y-1.5 pt-1">
-              <Label className="text-xs">أيام الأسبوع المحددة (اختياري)</Label>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {ARABIC_WEEKDAYS.map((day) => {
-                  const isSelected = formWeekdays.includes(day.index);
-                  return (
-                    <Button
-                      key={day.index}
-                      type="button"
-                      variant={isSelected ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => toggleWeekday(day.index)}
-                      className="h-7 text-xs px-2"
-                    >
-                      {day.label}
-                    </Button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setIsDialogOpen(false)}
-              disabled={isSubmitting}
-              className="text-xs"
-            >
-              إلغاء
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleSaveOffer}
-              disabled={isSubmitting}
-              className="text-xs"
-            >
-              {isSubmitting ? "جارٍ الحفظ..." : editingOffer ? "حفظ التعديلات" : "إنشاء الحملة"}
-            </Button>
-          </DialogFooter>
+            <DialogFooter className="gap-2 sm:gap-0 pt-3">
+              <Button type="button" variant="outline" size="sm" onClick={() => setIsDialogOpen(false)} disabled={isSubmitting}>
+                إلغاء
+              </Button>
+              <Button type="submit" size="sm" disabled={isSubmitting}>
+                {isSubmitting ? "جارٍ الحفظ..." : editingRow ? "حفظ التعديلات" : "نشر العرض"}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Dialog */}
       <ConfirmDialog
-        isOpen={isDeleteDialogOpen}
-        onClose={() => setIsDeleteDialogOpen(false)}
-        onConfirm={handleDelete}
+        isOpen={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
         title="حذف عرض التوصيل"
-        description={`هل أنت متأكد من حذف عرض التوصيل "${deleteTarget?.title}" نهائياً؟`}
+        description={`هل أنت متأكد من حذف العرض "${deleteTarget?.title}" نهائياً؟`}
         confirmLabel="تأكيد الحذف"
         cancelLabel="تراجع"
         variant="destructive"

@@ -85,6 +85,7 @@ function mapDetails(value: unknown): LedgerStatementDetails | null {
     customer_payment_amount: toNumberOrNull(raw.customer_payment_amount),
     delivery_fee_amount: toNumberOrNull(raw.delivery_fee_amount),
     is_free_delivery: Boolean(raw.is_free_delivery),
+    delivery_discount_amount: toNumberOrNull(raw.delivery_discount_amount),
     commission_amount: toNumberOrNull(raw.commission_amount),
     platform_discount_amount: toNumberOrNull(raw.platform_discount_amount),
     driver_payout_amount: toNumberOrNull(raw.driver_payout_amount),

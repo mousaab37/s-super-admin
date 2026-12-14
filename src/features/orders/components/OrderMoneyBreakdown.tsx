@@ -53,12 +53,14 @@ const DISCOUNT_TYPE_LABELS: Record<OrderDiscount["discount_type"], string> = {
   item: "خصم صنف",
   coupon: "كوبون",
   free_delivery: "توصيل مجاني",
+  delivery: "خصم توصيل",
 };
 
 /** المصدر: كوبون + الكود، أو عرض صنف، أو عرض منصة + العنوان */
 const discountSourceLabel = (d: OrderDiscount): string => {
   if (d.source === "COUPON") return `كوبون ${d.coupon_code ?? ""}`.trim();
   if (d.source === "PLATFORM_OFFER") return `عرض منصة${d.title ? `: ${d.title}` : ""}`;
+  if (d.source === "DELIVERY_OFFER") return `عرض توصيل${d.title ? `: ${d.title}` : ""}`;
   return `عرض صنف${d.title ? `: ${d.title}` : ""}`;
 };
 
@@ -158,6 +160,13 @@ export const OrderMoneyBreakdown: React.FC<OrderMoneyBreakdownProps> = ({ order 
                   : `الأكبر بين الحد الأدنى ${amount(money.delivery_min_fee)} والكيلومترات مقرّبة للأعلى × ${formatCurrency(order.delivery_rate_per_km)}. المسافة = الخط المستقيم × ${money.delivery_distance_factor ?? "—"}`
               }
             />
+            {!money.is_free_delivery && money.delivery_discount_amount > 0 && (
+              <Row
+                tone="success"
+                label="خصم التوصيل (على حساب المنصة)"
+                value={`−${amount(money.delivery_discount_amount, true)}`}
+              />
+            )}
             <Row emphasis label="دفعة الزبون" value={amount(money.customer_payment_amount)} />
           </Group>
 

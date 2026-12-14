@@ -20,6 +20,7 @@ const SOURCE_LABELS_AR: Record<CampaignSource, string> = {
   COUPON: "كوبون",
   OFFER: "عرض صنف",
   PLATFORM_OFFER: "عرض منصة",
+  DELIVERY_OFFER: "عرض توصيل",
 };
 
 const columns: ColumnDef<CampaignCostRow>[] = [

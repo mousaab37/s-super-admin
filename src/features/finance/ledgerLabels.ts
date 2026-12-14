@@ -40,6 +40,7 @@ export const LEDGER_ENTRY_LABELS_AR: Record<string, string> = {
   commission: "عمولة المنصة",
   platform_discount_compensation: "تعويض خصم المنصة",
   delivery_commission: "حصة المنصة من التوصيل",
+  delivery_discount_compensation: "تعويض خصم التوصيل",
   free_delivery_payout: "مستحق توصيل مجاني",
   settlement: "تسوية",
   adjustment: "تعديل يدوي",

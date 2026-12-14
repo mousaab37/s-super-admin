@@ -5,7 +5,6 @@ import {
   Plus,
   Percent,
   Coins,
-  Truck,
   Calendar,
   Trash2,
   Power,
@@ -40,12 +39,9 @@ import {
 import { Label } from "../components/ui/label";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
-import { Switch } from "../components/ui/switch";
 import { restaurantsSupabaseApi } from "../features/restaurants/api/restaurantsSupabaseApi";
 import { promotionsApi, type MenuItemOption } from "../features/promotions/api/promotionsApi";
 import { PromoUsageLogModal } from "../features/promotions/components/PromoUsageLogModal";
-import { FunderBadge, RESTAURANT_FUNDED_HINT } from "../features/promotions/components/FunderBadge";
-import { FunderFilter, type FunderFilterValue } from "../features/promotions/components/FunderFilter";
 import {
   EMPTY_SCHEDULE,
   ScheduleFields,
@@ -72,7 +68,6 @@ export const ItemDiscountsPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<"all" | PromoDerivedStatus>("all");
   const [restaurantFilter, setRestaurantFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<"all" | "percent" | "fixed_amount" | "free_delivery">("all");
-  const [funderFilter, setFunderFilter] = useState<FunderFilterValue>("all");
 
   // Modals
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -90,7 +85,6 @@ export const ItemDiscountsPage: React.FC = () => {
   const [formDescription, setFormDescription] = useState("");
   const [formDiscountType, setFormDiscountType] = useState<"percent" | "fixed_amount">("percent");
   const [formDiscountValue, setFormDiscountValue] = useState<number>(20);
-  const [formIsFreeDelivery, setFormIsFreeDelivery] = useState<boolean>(false);
   const [formSchedule, setFormSchedule] = useState<ScheduleValue>(EMPTY_SCHEDULE);
   const [formLimits, setFormLimits] = useState<LimitsValue>({ totalLimit: "", budgetAmount: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -110,7 +104,7 @@ export const ItemDiscountsPage: React.FC = () => {
         setRestaurants(restRes.data);
       }
       if (offersRes.data) {
-        setOffers(offersRes.data);
+        setOffers(offersRes.data.filter((o) => o.funder === "restaurant"));
       }
       setPromoSettings(settings.data);
     } catch (err) {
@@ -155,7 +149,6 @@ export const ItemDiscountsPage: React.FC = () => {
     setFormDescription("");
     setFormDiscountType("percent");
     setFormDiscountValue(20);
-    setFormIsFreeDelivery(false);
     setFormSchedule({ ...EMPTY_SCHEDULE, startDate: toDamascusDateInput() });
     setFormLimits({ totalLimit: "", budgetAmount: "" });
     setIsDialogOpen(true);
@@ -183,7 +176,6 @@ export const ItemDiscountsPage: React.FC = () => {
     setFormDescription(offer.description || "");
     setFormDiscountType(offer.discountType);
     setFormDiscountValue(offer.discountValue);
-    setFormIsFreeDelivery(offer.isFreeDelivery);
     setFormSchedule({
       startDate: toDamascusDateInput(offer.validFrom),
       endDate: toDamascusDateInput(offer.validUntil),
@@ -241,7 +233,6 @@ export const ItemDiscountsPage: React.FC = () => {
           description: formDescription,
           discountType: formDiscountType,
           discountValue: Number(formDiscountValue),
-          isFreeDelivery: formIsFreeDelivery,
           validFrom: formSchedule.startDate || null,
           validUntil: formSchedule.endDate || null,
           weekdays: formSchedule.weekdays.length > 0 ? formSchedule.weekdays : null,
@@ -272,7 +263,7 @@ export const ItemDiscountsPage: React.FC = () => {
           description: formDescription,
           discountType: formDiscountType,
           discountValue: Number(formDiscountValue),
-          isFreeDelivery: formIsFreeDelivery,
+          funder: "restaurant",
           validFrom: formSchedule.startDate || null,
           validUntil: formSchedule.endDate || null,
           weekdays: formSchedule.weekdays.length > 0 ? formSchedule.weekdays : null,
@@ -376,21 +367,16 @@ export const ItemDiscountsPage: React.FC = () => {
         return false;
       }
       if (typeFilter !== "all") {
-        if (typeFilter === "free_delivery" && !offer.isFreeDelivery) return false;
         if (typeFilter === "percent" && offer.discountType !== "percent") return false;
         if (typeFilter === "fixed_amount" && offer.discountType !== "fixed_amount") return false;
       }
-      if (funderFilter !== "all" && offer.funder !== funderFilter) {
-        return false;
-      }
       return true;
     });
-  }, [offersWithStatus, searchQuery, statusFilter, restaurantFilter, typeFilter, funderFilter]);
+  }, [offersWithStatus, searchQuery, statusFilter, restaurantFilter, typeFilter]);
 
   // KPIs
   const kpis = useMemo(() => {
     const activeCount = offersWithStatus.filter((o) => o.statusInfo.status === "ACTIVE").length;
-    const freeDeliveryCount = offers.filter((o) => o.isFreeDelivery && o.isActive).length;
     const totalRedemptions = offers.reduce((sum, o) => sum + (o.usedCount || 0), 0);
     const totalSpent = offers.reduce((sum, o) => sum + (o.spentAmount || 0), 0);
     const totalBudget = offers.reduce((sum, o) => sum + (o.budgetAmount || 0), 0);
@@ -398,7 +384,6 @@ export const ItemDiscountsPage: React.FC = () => {
 
     return {
       activeCount,
-      freeDeliveryCount,
       totalRedemptions,
       totalSpent,
       remainingBudget,
@@ -422,21 +407,9 @@ export const ItemDiscountsPage: React.FC = () => {
             {offer.title && (
               <p className="text-xs text-muted-foreground truncate">{offer.title}</p>
             )}
-            {offer.isFreeDelivery && (
-              <Badge variant="info" className="gap-1 mt-0.5">
-                <Truck className="w-2.5 h-2.5" />
-                <span>إعفاء رسوم التوصيل</span>
-              </Badge>
-            )}
           </div>
         );
       },
-    },
-    // Column: الجهة الممولة
-    {
-      accessorKey: "funder",
-      header: "الجهة الممولة",
-      cell: ({ row }) => <FunderBadge funder={row.original.funder} />,
     },
     // Column 2: المطعم
     {
@@ -509,7 +482,6 @@ export const ItemDiscountsPage: React.FC = () => {
       header: "الإجراءات",
       cell: ({ row }) => {
         const offer = row.original;
-        const isRestaurantFunded = offer.funder === "restaurant";
         const toggleTitle = offer.isActive ? "إيقاف العرض مؤقتاً" : "تفعيل العرض";
         return (
           <div className="flex items-center gap-1">
@@ -522,7 +494,7 @@ export const ItemDiscountsPage: React.FC = () => {
             >
               <Eye className="w-4 h-4" />
             </Button>
-            {canEdit && !isRestaurantFunded && (<Button
+            {canEdit && (<Button
                 variant="ghost"
                 size="iconSm"
                 onClick={() => handleOpenEdit(offer)}
@@ -535,12 +507,12 @@ export const ItemDiscountsPage: React.FC = () => {
               variant="ghost"
               size="iconSm"
               onClick={() => handleToggleActive(offer)}
-              title={isRestaurantFunded ? `${toggleTitle} (${RESTAURANT_FUNDED_HINT})` : toggleTitle}
+              title={toggleTitle}
               className={offer.isActive ? "text-warning-strong hover:text-warning-strong hover:bg-warning/10" : "text-success-strong hover:bg-success/10"}
             >
               <Power className="w-3.5 h-3.5" />
             </Button>)}
-            {canDelete && !isRestaurantFunded && (<Button
+            {canDelete && (<Button
                 variant="ghost"
                 size="iconSm"
                 onClick={() => {
@@ -583,7 +555,7 @@ export const ItemDiscountsPage: React.FC = () => {
       />
 
       <p className="text-sm text-muted-foreground">
-        {kpis.activeCount} نشط من {offers.length} · {kpis.freeDeliveryCount} بتوصيل مجاني · {kpis.totalRedemptions} استخدام · الخصومات {formatCurrency(kpis.totalSpent)}
+        {kpis.activeCount} نشط من {offers.length} · {kpis.totalRedemptions} استخدام · الخصومات {formatCurrency(kpis.totalSpent)}
         {promoSettings && ` · سقف الخصم ${promoSettings.promoMaxDiscountPercent}%`}
       </p>
 
@@ -642,13 +614,9 @@ export const ItemDiscountsPage: React.FC = () => {
               <SelectItem value="all">كافة الأنواع</SelectItem>
               <SelectItem value="percent">نسبة مئوية (%)</SelectItem>
               <SelectItem value="fixed_amount">مبلغ ثابت (ل.س)</SelectItem>
-              <SelectItem value="free_delivery">توصيل مجاني فقط</SelectItem>
             </SelectContent>
           </Select>
         </div>
-
-        {/* Funder Filter */}
-        <FunderFilter value={funderFilter} onChange={setFunderFilter} noun="عروض" />
       </div>
 
       {/* Main Table */}
@@ -666,7 +634,7 @@ export const ItemDiscountsPage: React.FC = () => {
         <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingOffer ? `تعديل العرض: ${editingOffer.title}` : "عرض منصة على صنف"}
+              {editingOffer ? `تعديل العرض: ${editingOffer.title}` : "عرض لمطعم على صنف"}
             </DialogTitle>
             <DialogDescription>
               اختر المطعم والصنف المستهدف؛ الخصم يطبّق تلقائياً للزبون في سلة الطلب. إن كان على نفس الصنف عرض من المطعم، يُطبَّق عرض المطعم ويُلغى هذا العرض
@@ -805,23 +773,6 @@ export const ItemDiscountsPage: React.FC = () => {
                   />
                 </div>
               </div>
-
-              {/* Free delivery flag */}
-              <div className="flex items-center justify-between p-2.5 rounded-lg border bg-background text-xs">
-                <div className="space-y-0.5">
-                  <Label htmlFor="free-delivery-toggle" className="font-semibold text-xs cursor-pointer">
-                    إعفاء رسوم التوصيل للعميل (is_free_delivery)
-                  </Label>
-                  <p className="text-xs text-muted-foreground">
-                    عند تفعيل هذا الخيار، تصبح رسوم توصيل الطلب 0 ل.س تلقائياً للزبون
-                  </p>
-                </div>
-                <Switch
-                  id="free-delivery-toggle"
-                  checked={formIsFreeDelivery}
-                  onCheckedChange={setFormIsFreeDelivery}
-                />
-              </div>
             </div>
 
             <ScheduleFields value={formSchedule} onChange={setFormSchedule} />
@@ -945,16 +896,6 @@ export const ItemDiscountsPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Free delivery callout if enabled */}
-              {viewModalOffer.isFreeDelivery && (
-                <div className="p-3 rounded-lg border border-info/30 bg-info/10 text-info flex items-center gap-2">
-                  <Truck className="w-4 h-4 shrink-0" />
-                  <span className="font-medium">
-                    هذا العرض يشمل إعفاء كامل من رسوم التوصيل عند طلب هذا الصنف.
-                  </span>
-                </div>
-              )}
-
               {/* Description if any */}
               {viewModalOffer.description && (
                 <div className="p-3 rounded-lg border bg-card">
@@ -973,10 +914,6 @@ export const ItemDiscountsPage: React.FC = () => {
                   <div className="flex justify-between py-1 border-b border-border/50">
                     <span className="text-muted-foreground">المطعم:</span>
                     <span className="font-medium text-foreground">{viewModalOffer.restaurantName}</span>
-                  </div>
-                  <div className="flex justify-between items-center py-1 border-b border-border/50">
-                    <span className="text-muted-foreground">الجهة الممولة:</span>
-                    <FunderBadge funder={viewModalOffer.funder} />
                   </div>
                   <div className="flex justify-between py-1 border-b border-border/50">
                     <span className="text-muted-foreground">الصنف:</span>
@@ -1054,7 +991,7 @@ export const ItemDiscountsPage: React.FC = () => {
                 >
                   إغلاق
                 </Button>
-                {canEdit && viewModalOffer.funder === "platform" && (<Button
+                {canEdit && (<Button
                     type="button"
                     size="sm"
                     onClick={() => {

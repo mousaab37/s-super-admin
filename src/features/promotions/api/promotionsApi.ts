@@ -2,6 +2,8 @@ import { supabase } from "../../../lib/supabase/client";
 import { dateInputToIso } from "../../../lib/utils";
 import type {
   Coupon,
+  DeliveryOffer,
+  DeliveryOfferScope,
   ItemDiscount,
   ItemDiscountType,
   OrderDiscountRecord,
@@ -41,7 +43,6 @@ export type PlatformOfferPayload = PlatformOfferTarget & {
   discountType: ItemDiscountType;
   discountValue: number;
   maxDiscountAmount?: number | null;
-  isFreeDelivery: boolean;
   validFrom?: string | null;
   validUntil?: string | null;
   weekdays?: number[] | null;
@@ -62,7 +63,6 @@ interface PlatformOfferRow {
   discount_type: string;
   discount_value: number | string | null;
   max_discount_amount: number | string | null;
-  is_free_delivery: boolean | null;
   valid_from: string | null;
   valid_until: string | null;
   is_active: boolean | null;
@@ -100,7 +100,6 @@ function mapPlatformOffer(row: PlatformOfferRow): PlatformOffer {
     discountType: row.discount_type === "fixed_amount" ? "fixed_amount" : "percent",
     discountValue: Number(row.discount_value || 0),
     maxDiscountAmount: toOptionalNumber(row.max_discount_amount),
-    isFreeDelivery: Boolean(row.is_free_delivery),
     validFrom: row.valid_from || undefined,
     validUntil: row.valid_until || undefined,
     isActive: Boolean(row.is_active ?? true),
@@ -128,7 +127,7 @@ function platformOfferToRow(payload: PlatformOfferPayload): Record<string, unkno
     discount_type: payload.discountType,
     discount_value: Number(payload.discountValue) || 0,
     max_discount_amount: payload.maxDiscountAmount ? Number(payload.maxDiscountAmount) : null,
-    is_free_delivery: Boolean(payload.isFreeDelivery),
+    is_free_delivery: false, // ممنوع على الخادم: التوصيل صار في delivery_offers
     // بلا تاريخ بداية: الإنشاء يأخذ now() من الخادم، والتعديل يبقي القيمة المحفوظة
     ...(payload.validFrom ? { valid_from: dateInputToIso(payload.validFrom, "start") } : {}),
     valid_until: payload.validUntil ? dateInputToIso(payload.validUntil, "end") : null,
@@ -137,6 +136,70 @@ function platformOfferToRow(payload: PlatformOfferPayload): Record<string, unkno
     daily_end: payload.dailyEnd || null,
     total_redemption_limit: payload.totalRedemptionLimit ? Number(payload.totalRedemptionLimit) : null,
     budget_amount: payload.budgetAmount ? Number(payload.budgetAmount) : null,
+  };
+}
+
+export type DeliveryOfferPayload = {
+  title: string;
+  scope: DeliveryOfferScope;
+  categoryId?: string | null;
+  restaurantIds?: string[];
+  discountType: ItemDiscountType;
+  discountValue: number;
+  maxDiscountAmount?: number | null;
+  minOrderValue: number;
+  validFrom?: string | null;
+  validUntil?: string | null;
+  weekdays?: number[] | null;
+  dailyStart?: string | null;
+  dailyEnd?: string | null;
+  totalRedemptionLimit?: number | null;
+  budgetAmount?: number | null;
+};
+
+function mapDeliveryOffer(row: any): DeliveryOffer {
+  return {
+    id: String(row.id),
+    title: row.title || "عرض توصيل",
+    scope: row.scope === "category" || row.scope === "restaurants" ? row.scope : "all",
+    categoryId: row.category_id ? String(row.category_id) : null,
+    restaurantIds: Array.isArray(row.restaurant_ids) ? row.restaurant_ids.map(String) : [],
+    discountType: row.discount_type === "fixed_amount" ? "fixed_amount" : "percent",
+    discountValue: Number(row.discount_value || 0),
+    maxDiscountAmount: toOptionalNumber(row.max_discount_amount),
+    minOrderValue: Number(row.min_order_value || 0),
+    validFrom: row.valid_from || undefined,
+    validUntil: row.valid_until || undefined,
+    isActive: Boolean(row.is_active ?? true),
+    weekdays: Array.isArray(row.weekdays) ? row.weekdays : undefined,
+    dailyStart: row.daily_start || undefined,
+    dailyEnd: row.daily_end || undefined,
+    totalRedemptionLimit: toOptionalNumber(row.total_redemption_limit),
+    budgetAmount: toOptionalNumber(row.budget_amount),
+    usedCount: Number(row.used_count || 0),
+    spentAmount: Number(row.spent_amount || 0),
+    createdAt: row.created_at || new Date().toISOString(),
+    updatedAt: row.updated_at || undefined,
+  };
+}
+
+function deliveryOfferToRow(p: DeliveryOfferPayload): Record<string, unknown> {
+  return {
+    title: p.title.trim(),
+    scope: p.scope,
+    category_id: p.scope === "category" ? p.categoryId : null,
+    restaurant_ids: p.scope === "restaurants" ? p.restaurantIds : null,
+    discount_type: p.discountType,
+    discount_value: Number(p.discountValue),
+    max_discount_amount: p.discountType === "percent" && p.maxDiscountAmount ? Number(p.maxDiscountAmount) : null,
+    min_order_value: Number(p.minOrderValue) || 0,
+    ...(p.validFrom ? { valid_from: dateInputToIso(p.validFrom, "start") } : {}),
+    valid_until: p.validUntil ? dateInputToIso(p.validUntil, "end") : null,
+    weekdays: p.weekdays && p.weekdays.length > 0 ? p.weekdays : null,
+    daily_start: p.dailyStart || null,
+    daily_end: p.dailyEnd || null,
+    total_redemption_limit: p.totalRedemptionLimit ? Number(p.totalRedemptionLimit) : null,
+    budget_amount: p.budgetAmount ? Number(p.budgetAmount) : null,
   };
 }
 
@@ -181,6 +244,9 @@ export const promotionsApi = {
         budgetAmount: c.budget_amount != null ? Number(c.budget_amount) : undefined,
         usedCount: Number(c.used_count || 0),
         spentAmount: Number(c.spent_amount || 0),
+        appliesTo: c.applies_to === "delivery" ? "delivery" : "order",
+        categoryId: c.category_id ? String(c.category_id) : null,
+        restaurantIds: Array.isArray(c.restaurant_ids) ? c.restaurant_ids.map(String) : null,
         startDate: c.start_date || c.created_at,
         endDate: c.end_date || undefined,
         createdAt: c.created_at,
@@ -196,6 +262,10 @@ export const promotionsApi = {
 
   async createCoupon(payload: {
     restaurantId: string | null;
+    funder: PromoFunder;
+    appliesTo?: "order" | "delivery";
+    categoryId?: string | null;
+    restaurantIds?: string[] | null;
     code: string;
     title: string;
     description?: string;
@@ -217,7 +287,10 @@ export const promotionsApi = {
 
     const insertData: Record<string, any> = {
       restaurant_id: payload.restaurantId,
-      funder: "platform",
+      funder: payload.funder,
+      applies_to: payload.appliesTo ?? "order",
+      category_id: payload.categoryId ?? null,
+      restaurant_ids: payload.restaurantIds && payload.restaurantIds.length > 0 ? payload.restaurantIds : null,
       code: cleanCode,
       title: payload.title?.trim() || cleanCode,
       description: payload.description?.trim() || null,
@@ -253,6 +326,9 @@ export const promotionsApi = {
   async updateCoupon(
     id: string,
     payload: {
+      restaurantId?: string | null;
+      categoryId?: string | null;
+      restaurantIds?: string[] | null;
       code?: string;
       title?: string;
       description?: string;
@@ -272,6 +348,11 @@ export const promotionsApi = {
     }
   ): Promise<{ data: any; error: any }> {
     const updateData: Record<string, any> = {};
+    if (payload.restaurantId !== undefined) updateData.restaurant_id = payload.restaurantId;
+    if (payload.categoryId !== undefined) updateData.category_id = payload.categoryId;
+    if (payload.restaurantIds !== undefined) {
+      updateData.restaurant_ids = payload.restaurantIds && payload.restaurantIds.length > 0 ? payload.restaurantIds : null;
+    }
     if (payload.code !== undefined) updateData.code = payload.code.trim().toUpperCase();
     if (payload.title !== undefined) updateData.title = payload.title.trim();
     if (payload.description !== undefined) updateData.description = payload.description.trim() || null;
@@ -373,7 +454,6 @@ export const promotionsApi = {
           description: row.description || "",
           discountType: row.discount_type === "fixed_amount" ? "fixed_amount" : "percent",
           discountValue: Number(row.discount_value || 0),
-          isFreeDelivery: Boolean(row.is_free_delivery),
           validFrom: row.valid_from || undefined,
           validUntil: row.valid_until || undefined,
           isActive: Boolean(row.is_active ?? true),
@@ -402,7 +482,7 @@ export const promotionsApi = {
     description?: string;
     discountType: "percent" | "fixed_amount";
     discountValue: number;
-    isFreeDelivery: boolean;
+    funder: PromoFunder;
     validFrom?: string | null;
     validUntil?: string | null;
     weekdays?: number[] | null;
@@ -413,12 +493,11 @@ export const promotionsApi = {
   }): Promise<{ data: any; error: any }> {
     const insertData: Record<string, any> = {
       menu_item_id: payload.menuItemId,
-      funder: "platform",
+      funder: payload.funder,
       title: payload.title.trim(),
       description: payload.description?.trim() || null,
       discount_type: payload.discountType,
       discount_value: Number(payload.discountValue),
-      is_free_delivery: Boolean(payload.isFreeDelivery),
       valid_from: payload.validFrom ? dateInputToIso(payload.validFrom, "start") : new Date().toISOString(),
       valid_until: payload.validUntil ? dateInputToIso(payload.validUntil, "end") : null,
       is_active: true,
@@ -446,7 +525,6 @@ export const promotionsApi = {
       description?: string;
       discountType?: "percent" | "fixed_amount";
       discountValue?: number;
-      isFreeDelivery?: boolean;
       validFrom?: string | null;
       validUntil?: string | null;
       weekdays?: number[] | null;
@@ -461,7 +539,6 @@ export const promotionsApi = {
     if (payload.description !== undefined) updateData.description = payload.description.trim() || null;
     if (payload.discountType !== undefined) updateData.discount_type = payload.discountType;
     if (payload.discountValue !== undefined) updateData.discount_value = Number(payload.discountValue);
-    if (payload.isFreeDelivery !== undefined) updateData.is_free_delivery = Boolean(payload.isFreeDelivery);
     if (payload.validFrom !== undefined) {
       updateData.valid_from = payload.validFrom ? dateInputToIso(payload.validFrom, "start") : null;
     }
@@ -561,6 +638,58 @@ export const promotionsApi = {
   },
 
   // ==========================================
+  // DELIVERY OFFERS (delivery_offers)
+  // ==========================================
+  async getDeliveryOffers(): Promise<{ data: DeliveryOffer[]; error: ApiError | null }> {
+    try {
+      const { data, error } = await supabase
+        .from("delivery_offers")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) return { data: [], error };
+      return { data: (data || []).map(mapDeliveryOffer), error: null };
+    } catch (err) {
+      return { data: [], error: err as ApiError };
+    }
+  },
+
+  async createDeliveryOffer(payload: DeliveryOfferPayload): Promise<{ error: ApiError | null }> {
+    try {
+      const { error } = await supabase.from("delivery_offers").insert({ ...deliveryOfferToRow(payload), is_active: true });
+      return { error };
+    } catch (err) {
+      return { error: err as ApiError };
+    }
+  },
+
+  async updateDeliveryOffer(id: string, payload: DeliveryOfferPayload): Promise<{ error: ApiError | null }> {
+    try {
+      const { error } = await supabase.from("delivery_offers").update(deliveryOfferToRow(payload)).eq("id", id);
+      return { error };
+    } catch (err) {
+      return { error: err as ApiError };
+    }
+  },
+
+  async toggleDeliveryOfferActive(id: string, nextActive: boolean): Promise<{ error: ApiError | null }> {
+    try {
+      const { error } = await supabase.from("delivery_offers").update({ is_active: nextActive }).eq("id", id);
+      return { error };
+    } catch (err) {
+      return { error: err as ApiError };
+    }
+  },
+
+  async deleteDeliveryOffer(id: string): Promise<{ error: ApiError | null }> {
+    try {
+      const { error } = await supabase.from("delivery_offers").delete().eq("id", id);
+      return { error };
+    } catch (err) {
+      return { error: err as ApiError };
+    }
+  },
+
+  // ==========================================
   // CATEGORIES (تصنيفات المطاعم)
   // ==========================================
   async getCategories(): Promise<{ data: CategoryOption[]; error: ApiError | null }> {
@@ -615,7 +744,7 @@ export const promotionsApi = {
   // USAGE LOGS (order_discounts)
   // ==========================================
   async getOrderDiscounts(filter: {
-    source: "COUPON" | "OFFER" | "PLATFORM_OFFER";
+    source: "COUPON" | "OFFER" | "PLATFORM_OFFER" | "DELIVERY_OFFER";
     id: string;
   }): Promise<{ data: OrderDiscountRecord[]; error: any }> {
     try {
@@ -624,6 +753,8 @@ export const promotionsApi = {
           ? "coupon_id"
           : filter.source === "PLATFORM_OFFER"
           ? "platform_offer_id"
+          : filter.source === "DELIVERY_OFFER"
+          ? "delivery_offer_id"
           : "item_discount_id";
       const { data, error } = await supabase
         .from("order_discounts")

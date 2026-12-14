@@ -188,6 +188,10 @@ export interface Coupon {
   budgetAmount?: number;
   usedCount: number;
   spentAmount: number;
+  /** order = خصم على الطلب، delivery = خصم على رسوم التوصيل (منصة فقط) */
+  appliesTo: "order" | "delivery";
+  categoryId?: string | null;
+  restaurantIds?: string[] | null;
   startDate: string;
   endDate?: string;
   createdAt: string;
@@ -208,7 +212,6 @@ export interface ItemDiscount {
   description?: string;
   discountType: ItemDiscountType;
   discountValue: number;
-  isFreeDelivery: boolean;
   validFrom?: string;
   validUntil?: string;
   isActive: boolean;
@@ -238,7 +241,6 @@ export interface PlatformOffer {
   discountType: ItemDiscountType;
   discountValue: number;
   maxDiscountAmount?: number;
-  isFreeDelivery: boolean;
   validFrom?: string;
   validUntil?: string;
   isActive: boolean;
@@ -254,11 +256,38 @@ export interface PlatformOffer {
   updatedAt?: string;
 }
 
+export type DeliveryOfferScope = "all" | "category" | "restaurants";
+
+/** عرض تلقائي على رسوم التوصيل (جدول delivery_offers): تموّله المنصة دائماً */
+export interface DeliveryOffer {
+  id: string;
+  title: string;
+  scope: DeliveryOfferScope;
+  categoryId: string | null;
+  restaurantIds: string[];
+  discountType: ItemDiscountType;
+  discountValue: number;
+  maxDiscountAmount?: number;
+  minOrderValue: number;
+  validFrom?: string;
+  validUntil?: string;
+  isActive: boolean;
+  weekdays?: number[];
+  dailyStart?: string;
+  dailyEnd?: string;
+  totalRedemptionLimit?: number;
+  budgetAmount?: number;
+  usedCount: number;
+  spentAmount: number;
+  createdAt: string;
+  updatedAt?: string;
+}
+
 export interface OrderDiscountRecord {
   id: string;
   orderId: string;
   orderNumber?: string;
-  source: "COUPON" | "OFFER" | "PLATFORM_OFFER";
+  source: "COUPON" | "OFFER" | "PLATFORM_OFFER" | "DELIVERY_OFFER";
   couponId?: string;
   itemDiscountId?: string;
   platformOfferId?: string;

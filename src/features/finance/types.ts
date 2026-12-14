@@ -55,6 +55,7 @@ export interface LedgerStatementDetails {
   customer_payment_amount: number | null;
   delivery_fee_amount: number | null;
   is_free_delivery: boolean;
+  delivery_discount_amount: number | null;
   commission_amount: number | null;
   platform_discount_amount: number | null;
   driver_payout_amount: number | null;
@@ -171,7 +172,7 @@ export interface PlatformProfitReport {
   daily: PlatformProfitDailyPoint[];
 }
 
-export type CampaignSource = "COUPON" | "OFFER" | "PLATFORM_OFFER";
+export type CampaignSource = "COUPON" | "OFFER" | "PLATFORM_OFFER" | "DELIVERY_OFFER";
 
 export interface CampaignCostRow {
   source: CampaignSource;
