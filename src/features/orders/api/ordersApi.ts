@@ -147,6 +147,8 @@ export function mapRowToOrder(row: any): Order {
     cancel_reason: row.cancel_reason ?? null,
     restaurant_accepted_at: row.restaurant_accepted_at ?? null,
     driver_arrived_at: row.driver_arrived_at ?? null,
+    late_status: (row.late_status as OrderStatus | null) ?? null,
+    late_at: row.late_at ?? null,
     created_at: row.created_at || new Date().toISOString(),
     updated_at: row.updated_at || new Date().toISOString(),
 

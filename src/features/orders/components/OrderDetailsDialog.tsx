@@ -13,7 +13,7 @@ import {
 import { Button } from "../../../components/ui/button";
 import { ReasonDialog } from "../../../components/shared/ReasonDialog";
 import { useApplyRestaurantCancelCharge, useMarkCustomerRefusal } from "../hooks/useOrders";
-import { OrderStatusBadge } from "./OrderStatusBadge";
+import { OrderStatusBadge, OrderLateBadge } from "./OrderStatusBadge";
 import { OrderMoneyBreakdown } from "./OrderMoneyBreakdown";
 import type { Order } from "../types";
 import { OFFER_RESPONSE_LABELS_AR, failureReasonLabel } from "../statusLabels";
@@ -129,6 +129,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                 </Link>
               )}
               <OrderStatusBadge status={order.status} />
+              <OrderLateBadge order={order} />
               {order.payment_status === "collected" ? (
                 <Badge variant="success">
                   <CheckCircle2 className="w-3.5 h-3.5" />
