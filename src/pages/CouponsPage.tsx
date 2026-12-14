@@ -44,8 +44,6 @@ import { Textarea } from "../components/ui/textarea";
 import { restaurantsSupabaseApi } from "../features/restaurants/api/restaurantsSupabaseApi";
 import { promotionsApi } from "../features/promotions/api/promotionsApi";
 import { PromoUsageLogModal } from "../features/promotions/components/PromoUsageLogModal";
-import { FunderBadge, RESTAURANT_FUNDED_HINT } from "../features/promotions/components/FunderBadge";
-import { FunderFilter, type FunderFilterValue } from "../features/promotions/components/FunderFilter";
 import {
   EMPTY_SCHEDULE,
   ScheduleFields,
@@ -57,9 +55,6 @@ import { computePromoStatus, formatWeekdays } from "../features/promotions/utils
 import { formatCurrency, formatDamascusDate, toDamascusDateInput } from "../lib/utils";
 import type { Coupon, Restaurant, PromoDerivedStatus, PromoSettings } from "../types";
 import { useCan } from "../lib/roles";
-
-/** قيمة خيار «كل المطاعم» في قائمة المطعم (تُرسَل null) */
-const ALL_RESTAURANTS = "all";
 
 export const CouponsPage: React.FC = () => {
   const canCreate = useCan("coupons.create");
@@ -76,7 +71,6 @@ export const CouponsPage: React.FC = () => {
   const [restaurantFilter, setRestaurantFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<"all" | "percentage" | "fixed">("all");
   const [visibilityFilter, setVisibilityFilter] = useState<"all" | "PUBLIC" | "PRIVATE">("all");
-  const [funderFilter, setFunderFilter] = useState<FunderFilterValue>("all");
 
   // Modals
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -113,7 +107,7 @@ export const CouponsPage: React.FC = () => {
         setRestaurants(restRes.data);
       }
       if (couponsRes.data) {
-        setCoupons(couponsRes.data);
+        setCoupons(couponsRes.data.filter((c) => c.funder === "restaurant"));
       }
       setPromoSettings(settings.data);
     } catch (err) {
@@ -136,7 +130,7 @@ export const CouponsPage: React.FC = () => {
   // Open Create Dialog
   const handleOpenCreate = () => {
     setEditingCoupon(null);
-    setFormRestaurantId(ALL_RESTAURANTS);
+    setFormRestaurantId("");
     setFormCode("");
     setFormTitle("");
     setFormDescription("");
@@ -153,7 +147,7 @@ export const CouponsPage: React.FC = () => {
   // Open Edit Dialog
   const handleOpenEdit = (cp: Coupon) => {
     setEditingCoupon(cp);
-    setFormRestaurantId(cp.restaurantId ?? ALL_RESTAURANTS);
+    setFormRestaurantId(cp.restaurantId ?? "");
     setFormCode(cp.code);
     setFormTitle(cp.title || cp.code);
     setFormDescription(cp.description || "");
@@ -181,6 +175,11 @@ export const CouponsPage: React.FC = () => {
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanCode = formCode.trim().toUpperCase();
+
+    if (!formRestaurantId) {
+      toast.error("اختر المطعم");
+      return;
+    }
 
     if (!cleanCode) {
       toast.error("يرجى إدخال رمز الكوبون");
@@ -241,7 +240,8 @@ export const CouponsPage: React.FC = () => {
         toast.success(`تم تحديث الكوبون "${cleanCode}" بنجاح`);
       } else {
         const res = await promotionsApi.createCoupon({
-          restaurantId: formRestaurantId === ALL_RESTAURANTS ? null : formRestaurantId,
+          funder: "restaurant",
+          restaurantId: formRestaurantId,
           code: cleanCode,
           title: formTitle.trim() || cleanCode,
           description: formDescription,
@@ -367,13 +367,9 @@ export const CouponsPage: React.FC = () => {
       if (visibilityFilter !== "all" && (cp.visibility || "PUBLIC") !== visibilityFilter) {
         return false;
       }
-      // Funder
-      if (funderFilter !== "all" && cp.funder !== funderFilter) {
-        return false;
-      }
       return true;
     });
-  }, [couponsWithStatus, searchQuery, statusFilter, restaurantFilter, typeFilter, visibilityFilter, funderFilter]);
+  }, [couponsWithStatus, searchQuery, statusFilter, restaurantFilter, typeFilter, visibilityFilter]);
 
   // Overall KPIs
   const kpis = useMemo(() => {
@@ -430,12 +426,6 @@ export const CouponsPage: React.FC = () => {
         );
       },
     },
-    // Column: الجهة الممولة
-    {
-      accessorKey: "funder",
-      header: "الجهة الممولة",
-      cell: ({ row }) => <FunderBadge funder={row.original.funder} />,
-    },
     // Column 2: قيمة الخصم
     {
       accessorKey: "discountValue",
@@ -473,21 +463,13 @@ export const CouponsPage: React.FC = () => {
     // Column 3: المطعم / النطاق
     {
       accessorKey: "restaurantName",
-      header: "المطعم / النطاق",
+      header: "المطعم",
       cell: ({ row }) => {
         const cp = row.original;
         return (
           <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-            {cp.restaurantId === null ? (
-              <Badge variant="default">
-                كل المطاعم
-              </Badge>
-            ) : (
-              <>
-                <Store className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                <span className="truncate max-w-[140px]">{cp.restaurantName}</span>
-              </>
-            )}
+            <Store className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+            <span className="truncate max-w-[140px]">{cp.restaurantName}</span>
           </div>
         );
       },
@@ -518,7 +500,6 @@ export const CouponsPage: React.FC = () => {
       header: "الإجراءات",
       cell: ({ row }) => {
         const cp = row.original;
-        const isRestaurantFunded = cp.funder === "restaurant";
         const toggleTitle = cp.isActive ? "إيقاف الكوبون مؤقتاً" : "تفعيل الكوبون";
         return (
           <div className="flex items-center gap-1">
@@ -531,7 +512,7 @@ export const CouponsPage: React.FC = () => {
             >
               <Eye className="w-4 h-4" />
             </Button>
-            {canEdit && !isRestaurantFunded && (<Button
+            {canEdit && (<Button
                 variant="ghost"
                 size="iconSm"
                 onClick={() => handleOpenEdit(cp)}
@@ -544,12 +525,12 @@ export const CouponsPage: React.FC = () => {
               variant="ghost"
               size="iconSm"
               onClick={() => handleToggleActive(cp)}
-              title={isRestaurantFunded ? `${toggleTitle} (${RESTAURANT_FUNDED_HINT})` : toggleTitle}
+              title={toggleTitle}
               className={cp.isActive ? "text-warning-strong hover:text-warning-strong hover:bg-warning/10" : "text-success-strong hover:bg-success/10"}
             >
               <Power className="w-3.5 h-3.5" />
             </Button>)}
-            {canDelete && !isRestaurantFunded && (<Button
+            {canDelete && (<Button
                 variant="ghost"
                 size="iconSm"
                 onClick={() => {
@@ -668,9 +649,6 @@ export const CouponsPage: React.FC = () => {
             </SelectContent>
           </Select>
         </div>
-
-        {/* Funder Filter */}
-        <FunderFilter value={funderFilter} onChange={setFunderFilter} noun="كوبونات" />
       </div>
 
       {/* Main Coupons Table */}
@@ -688,12 +666,12 @@ export const CouponsPage: React.FC = () => {
         <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingCoupon ? `تعديل الكوبون: ${editingCoupon.code}` : "إنشاء كوبون منصة"}
+              {editingCoupon ? `تعديل الكوبون: ${editingCoupon.code}` : "إنشاء كوبون لمطعم"}
             </DialogTitle>
             <DialogDescription>
               {editingCoupon
                 ? "تعديل إعدادات وسقوف الكوبون"
-                : "حدد المطعم (أو كل المطاعم) والشروط والجدولة لنشر الكوبون فوراً"}
+                : "حدد المطعم والشروط والجدولة لنشر الكوبون فوراً"}
             </DialogDescription>
           </DialogHeader>
 
@@ -714,7 +692,7 @@ export const CouponsPage: React.FC = () => {
               {/* Restaurant */}
               <div className="space-y-1.5">
                 <Label htmlFor="coupon-restaurant" className="text-xs font-semibold">
-                  المطعم (اختياري)
+                  المطعم
                 </Label>
                 <Select
                   value={formRestaurantId}
@@ -725,7 +703,6 @@ export const CouponsPage: React.FC = () => {
                     <SelectValue placeholder="اختر المطعم" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={ALL_RESTAURANTS}>كل المطاعم</SelectItem>
                     {restaurants.map((rst) => (
                       <SelectItem key={rst.id} value={rst.id}>
                         {rst.restaurantName}
@@ -733,9 +710,6 @@ export const CouponsPage: React.FC = () => {
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-muted-foreground">
-                  كوبون المنصة يُطبَّق فقط على الأصناف التي ليس عليها عرض من المطعم
-                </p>
               </div>
 
               {/* Code */}
@@ -1010,10 +984,6 @@ export const CouponsPage: React.FC = () => {
                     <span className="text-muted-foreground">نطاق المطعم:</span>
                     <span className="font-medium text-foreground">{viewModalCoupon.restaurantName}</span>
                   </div>
-                  <div className="flex justify-between items-center py-1 border-b border-border/50">
-                    <span className="text-muted-foreground">الجهة الممولة:</span>
-                    <FunderBadge funder={viewModalCoupon.funder} />
-                  </div>
                   <div className="flex justify-between py-1 border-b border-border/50">
                     <span className="text-muted-foreground">نوع الظهور:</span>
                     <span className="font-medium text-foreground">
@@ -1061,7 +1031,7 @@ export const CouponsPage: React.FC = () => {
                   </div>
                   <div className="flex items-center justify-between bg-card p-1.5 rounded border">
                     <span>Restaurant ID:</span>
-                    <span className="text-foreground select-all truncate max-w-[180px]">{viewModalCoupon.restaurantId || "NULL (Platform-wide)"}</span>
+                    <span className="text-foreground select-all truncate max-w-[180px]">{viewModalCoupon.restaurantId}</span>
                   </div>
                 </div>
               </div>
@@ -1092,7 +1062,7 @@ export const CouponsPage: React.FC = () => {
                 >
                   إغلاق
                 </Button>
-                {canEdit && viewModalCoupon.funder === "platform" && (<Button
+                {canEdit && (<Button
                     type="button"
                     size="sm"
                     onClick={() => {

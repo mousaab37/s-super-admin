@@ -102,6 +102,7 @@ export const orderMoneySchema = z.object({
   delivery_min_fee: z.number().nullable(),
   delivery_distance_factor: z.number().nullable(),
   is_free_delivery: z.boolean(),
+  delivery_discount_amount: z.number(),
   driver_commission_rate: z.number().nullable(),
   driver_commission_amount: z.number().nullable(),
   driver_payout_amount: z.number().nullable(),
@@ -111,8 +112,8 @@ export const orderMoneySchema = z.object({
 });
 
 // خصم مطبَّق على الطلب (order_discounts) مع جهته الممولة؛ funder null إن حُذف العرض الأصلي
-export const orderDiscountSourceSchema = z.enum(["COUPON", "OFFER", "PLATFORM_OFFER"]);
-export const orderDiscountTypeSchema = z.enum(["item", "coupon", "free_delivery"]);
+export const orderDiscountSourceSchema = z.enum(["COUPON", "OFFER", "PLATFORM_OFFER", "DELIVERY_OFFER"]);
+export const orderDiscountTypeSchema = z.enum(["item", "coupon", "free_delivery", "delivery"]);
 export const promoFunderSchema = z.enum(["restaurant", "platform"]);
 
 export const orderDiscountSchema = z.object({
@@ -157,6 +158,9 @@ export const orderSchema = z.object({
   cancel_reason: z.string().nullable().optional(),
   restaurant_accepted_at: z.string().nullable().optional(),
   driver_arrived_at: z.string().nullable().optional(),
+  /** الخطوة التي تجاوزت مهلتها؛ الطلب متأخر فقط إذا ساوت status */
+  late_status: orderStatusSchema.nullable().optional(),
+  late_at: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
 

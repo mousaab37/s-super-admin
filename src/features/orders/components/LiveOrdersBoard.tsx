@@ -7,7 +7,7 @@ import {
 } from "../../../components/ui/card";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
-import { OrderStatusBadge } from "./OrderStatusBadge";
+import { OrderStatusBadge, OrderLateBadge, isOrderLate } from "./OrderStatusBadge";
 import { FilterBar } from "../../../components/shared/FilterBar";
 import { useRealtimeOrders } from "../hooks/useRealtimeOrders";
 import {
@@ -88,7 +88,8 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
       );
     }
 
-    return list;
+    // المتأخرة أولاً؛ sort مستقر فيبقى ترتيب الخادم داخل كل مجموعة
+    return [...list].sort((a, b) => Number(isOrderLate(b)) - Number(isOrderLate(a)));
   }, [liveOrders, activeTab, searchQuery]);
 
   // Format relative minutes
@@ -179,7 +180,11 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                 key={order.id}
                 dir="rtl"
                 className={`overflow-hidden rounded-lg border text-start bg-card ${
-                  isHighUrgency ? "border-warning" : "border-border"
+                  isOrderLate(order)
+                    ? "border-destructive"
+                    : isHighUrgency
+                      ? "border-warning"
+                      : "border-border"
                 }`}
               >
                 {/* Header with Order Number & Time Elapsed */}
@@ -190,7 +195,10 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                     </span>
                     <p className="text-xs text-muted-foreground">{getElapsedMinutes(order.created_at)}</p>
                   </div>
-                  <OrderStatusBadge status={order.status} />
+                  <div className="flex flex-col items-end gap-1">
+                    <OrderStatusBadge status={order.status} />
+                    <OrderLateBadge order={order} />
+                  </div>
                 </CardHeader>
 
                 <CardContent className="p-4 space-y-3 text-sm">

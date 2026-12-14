@@ -15,6 +15,8 @@ export const ORDER_STATUS_LABELS_AR: Record<OrderStatus, string> = {
 export const FAILURE_REASON_LABELS_AR: Record<string, string> = {
   restaurant_rejected: "رفضه المطعم",
   restaurant_timeout: "المطعم لم يرد في المهلة",
+  restaurant_late: "أُلغي تلقائياً: تأخر المطعم",
+  driver_late: "أُلغي تلقائياً: تأخر الكابتن",
   no_driver: "لم يقبله أي كابتن",
   customer_cancelled: "ألغاه الزبون",
   admin_cancelled: "ألغته الإدارة",

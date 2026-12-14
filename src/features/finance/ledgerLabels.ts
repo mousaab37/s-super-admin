@@ -40,6 +40,7 @@ export const LEDGER_ENTRY_LABELS_AR: Record<string, string> = {
   commission: "عمولة المنصة",
   platform_discount_compensation: "تعويض خصم المنصة",
   delivery_commission: "حصة المنصة من التوصيل",
+  delivery_discount_compensation: "تعويض خصم التوصيل",
   free_delivery_payout: "مستحق توصيل مجاني",
   settlement: "تسوية",
   adjustment: "تعديل يدوي",
@@ -47,6 +48,8 @@ export const LEDGER_ENTRY_LABELS_AR: Record<string, string> = {
   restaurant_cancel_payout: "تعويض إلغاء المطعم",
   restaurant_cancel_charge: "رسم إلغاء المطعم",
   rounding_writeoff: "فرق تقريب (شُطب)",
+  driver_late_charge: "ثمن طعام لم يُستلم (تأخر الكابتن)",
+  driver_late_payout: "تعويض طعام لم يستلمه الكابتن",
 };
 
 export function ledgerEntryLabel(type: string): string {

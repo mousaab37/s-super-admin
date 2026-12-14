@@ -6,6 +6,10 @@ export const PLATFORM_SETTING_KEYS = {
   driverOfferTimeoutSeconds: "driver_offer_timeout_seconds",
   driverMaxOffers: "driver_max_offers",
   restaurantResponseTimeoutMinutes: "restaurant_response_timeout_minutes",
+  preparingTimeoutMinutes: "preparing_timeout_minutes",
+  readyForPickupTimeoutMinutes: "ready_for_pickup_timeout_minutes",
+  outForDeliveryTimeoutMinutes: "out_for_delivery_timeout_minutes",
+  orderMaxLifetimeMinutes: "order_max_lifetime_minutes",
   driverCommissionRate: "driver_commission_rate",
   deliveryMinFee: "delivery_min_fee",
   deliveryDistanceFactor: "delivery_distance_factor",
@@ -44,6 +48,10 @@ export interface PlatformSettings {
   driverOfferTimeoutSeconds: number;
   driverMaxOffers: number;
   restaurantResponseTimeoutMinutes: number;
+  preparingTimeoutMinutes: number;
+  readyForPickupTimeoutMinutes: number;
+  outForDeliveryTimeoutMinutes: number;
+  orderMaxLifetimeMinutes: number;
   driverCommissionRate: number;
   deliveryMinFee: number;
   deliveryDistanceFactor: number;
@@ -77,6 +85,10 @@ const DEFAULTS: PlatformSettings = {
   driverOfferTimeoutSeconds: 0,
   driverMaxOffers: 0,
   restaurantResponseTimeoutMinutes: 0,
+  preparingTimeoutMinutes: 0,
+  readyForPickupTimeoutMinutes: 0,
+  outForDeliveryTimeoutMinutes: 0,
+  orderMaxLifetimeMinutes: 0,
   driverCommissionRate: 0,
   deliveryMinFee: 0,
   deliveryDistanceFactor: 0,
