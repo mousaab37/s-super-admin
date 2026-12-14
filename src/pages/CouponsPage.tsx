@@ -40,7 +40,6 @@ import {
 } from "../components/ui/select";
 import { Label } from "../components/ui/label";
 import { Input } from "../components/ui/input";
-import { Textarea } from "../components/ui/textarea";
 import { restaurantsSupabaseApi } from "../features/restaurants/api/restaurantsSupabaseApi";
 import { promotionsApi } from "../features/promotions/api/promotionsApi";
 import { PromoUsageLogModal } from "../features/promotions/components/PromoUsageLogModal";
@@ -84,7 +83,6 @@ export const CouponsPage: React.FC = () => {
   const [formRestaurantId, setFormRestaurantId] = useState("");
   const [formCode, setFormCode] = useState("");
   const [formTitle, setFormTitle] = useState("");
-  const [formDescription, setFormDescription] = useState("");
   const [formDiscountType, setFormDiscountType] = useState<"percentage" | "fixed">("percentage");
   const [formDiscountValue, setFormDiscountValue] = useState<number>(15);
   const [formMaxDiscountAmount, setFormMaxDiscountAmount] = useState<string>("");
@@ -133,7 +131,6 @@ export const CouponsPage: React.FC = () => {
     setFormRestaurantId("");
     setFormCode("");
     setFormTitle("");
-    setFormDescription("");
     setFormDiscountType("percentage");
     setFormDiscountValue(15);
     setFormMaxDiscountAmount("");
@@ -150,7 +147,6 @@ export const CouponsPage: React.FC = () => {
     setFormRestaurantId(cp.restaurantId ?? "");
     setFormCode(cp.code);
     setFormTitle(cp.title || cp.code);
-    setFormDescription(cp.description || "");
     setFormDiscountType(cp.discountType);
     setFormDiscountValue(cp.discountValue);
     setFormMaxDiscountAmount(cp.maxDiscountAmount ? String(cp.maxDiscountAmount) : "");
@@ -185,6 +181,10 @@ export const CouponsPage: React.FC = () => {
       toast.error("يرجى إدخال رمز الكوبون");
       return;
     }
+    if (!formTitle.trim()) {
+      toast.error("يرجى إدخال عنوان الكوبون");
+      return;
+    }
 
     // Check discount percent guardrails from app_settings
     if (formDiscountType === "percentage") {
@@ -204,8 +204,7 @@ export const CouponsPage: React.FC = () => {
       if (editingCoupon) {
         const res = await promotionsApi.updateCoupon(editingCoupon.id, {
           code: cleanCode,
-          title: formTitle.trim() || cleanCode,
-          description: formDescription,
+          title: formTitle.trim(),
           discountType: formDiscountType,
           discountValue: Number(formDiscountValue),
           maxDiscountAmount: formDiscountType === "percentage" && formMaxDiscountAmount ? Number(formMaxDiscountAmount) : null,
@@ -243,8 +242,7 @@ export const CouponsPage: React.FC = () => {
           funder: "restaurant",
           restaurantId: formRestaurantId,
           code: cleanCode,
-          title: formTitle.trim() || cleanCode,
-          description: formDescription,
+          title: formTitle.trim(),
           discountType: formDiscountType,
           discountValue: Number(formDiscountValue),
           maxDiscountAmount: formDiscountType === "percentage" && formMaxDiscountAmount ? Number(formMaxDiscountAmount) : null,
@@ -418,9 +416,6 @@ export const CouponsPage: React.FC = () => {
             </div>
             {cp.title && (
               <p className="font-semibold text-xs text-foreground truncate">{cp.title}</p>
-            )}
-            {cp.description && !cp.title && (
-              <p className="text-xs text-muted-foreground truncate">{cp.description}</p>
             )}
           </div>
         );
@@ -762,20 +757,6 @@ export const CouponsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Description */}
-            <div className="space-y-1.5">
-              <Label htmlFor="coupon-desc" className="text-xs">
-                وصف الشروط والأحكام (اختياري)
-              </Label>
-              <Textarea
-                id="coupon-desc"
-                placeholder="تفاصيل العرض، الشروط الإضافية، أو القيود على الأصناف..."
-                value={formDescription}
-                onChange={(e) => setFormDescription(e.target.value)}
-                rows={2}
-                className="text-xs"
-              />
-            </div>
 
             {/* Discount rules */}
             <div className="p-3.5 bg-muted/20 rounded-lg border border-border/60 space-y-3">
@@ -965,13 +946,6 @@ export const CouponsPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Description if any */}
-              {viewModalCoupon.description && (
-                <div className="p-3 rounded-lg border bg-card">
-                  <span className="text-xs font-semibold text-muted-foreground block mb-1">الوصف الترويجي:</span>
-                  <p className="text-foreground leading-relaxed">{viewModalCoupon.description}</p>
-                </div>
-              )}
 
               {/* Detailed Specs Grid */}
               <div className="p-3 rounded-lg border bg-card space-y-2.5">

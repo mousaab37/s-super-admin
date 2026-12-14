@@ -31,15 +31,12 @@ export interface ApiError {
   code?: string;
 }
 
-/** نطاق عرض المنصة: التصنيف أو المطعم يُرسَل فقط حسب النطاق */
-export type PlatformOfferTarget =
-  | { scope: "all" }
-  | { scope: "category"; categoryId: string }
-  | { scope: "restaurant"; restaurantId: string };
-
-export type PlatformOfferPayload = PlatformOfferTarget & {
+export type PlatformOfferPayload = {
   title: string;
-  description?: string;
+  scope: PlatformOfferScope;
+  categoryId: string | null;
+  restaurantIds: string[] | null;
+  areaIds: string[] | null;
   discountType: ItemDiscountType;
   discountValue: number;
   maxDiscountAmount?: number | null;
@@ -59,7 +56,8 @@ interface PlatformOfferRow {
   image_url: string | null;
   scope: PlatformOfferScope;
   category_id: string | null;
-  restaurant_id: string | null;
+  restaurant_ids: string[] | null;
+  area_ids: string[] | null;
   discount_type: string;
   discount_value: number | string | null;
   max_discount_amount: number | string | null;
@@ -77,7 +75,6 @@ interface PlatformOfferRow {
   created_at: string;
   updated_at: string | null;
   category: { category_name: string | null } | null;
-  restaurant: { restaurant_name: string | null } | null;
 }
 
 /** قيمة غير معروفة تُعامل كجهة المطعم (الأضيق صلاحيةً في اللوحة) */
@@ -95,8 +92,8 @@ function mapPlatformOffer(row: PlatformOfferRow): PlatformOffer {
     scope: row.scope,
     categoryId: row.category_id ? String(row.category_id) : null,
     categoryName: row.category?.category_name || undefined,
-    restaurantId: row.restaurant_id ? String(row.restaurant_id) : null,
-    restaurantName: row.restaurant?.restaurant_name || undefined,
+    restaurantIds: row.restaurant_ids,
+    areaIds: row.area_ids,
     discountType: row.discount_type === "fixed_amount" ? "fixed_amount" : "percent",
     discountValue: Number(row.discount_value || 0),
     maxDiscountAmount: toOptionalNumber(row.max_discount_amount),
@@ -120,10 +117,10 @@ function mapPlatformOffer(row: PlatformOfferRow): PlatformOffer {
 function platformOfferToRow(payload: PlatformOfferPayload): Record<string, unknown> {
   return {
     title: payload.title.trim(),
-    description: payload.description?.trim() || null,
     scope: payload.scope,
-    category_id: payload.scope === "category" ? payload.categoryId : null,
-    restaurant_id: payload.scope === "restaurant" ? payload.restaurantId : null,
+    category_id: payload.categoryId,
+    restaurant_ids: payload.restaurantIds,
+    area_ids: payload.areaIds,
     discount_type: payload.discountType,
     discount_value: Number(payload.discountValue) || 0,
     max_discount_amount: payload.maxDiscountAmount ? Number(payload.maxDiscountAmount) : null,
@@ -143,7 +140,8 @@ export type DeliveryOfferPayload = {
   title: string;
   scope: DeliveryOfferScope;
   categoryId?: string | null;
-  restaurantIds?: string[];
+  restaurantIds?: string[] | null;
+  areaIds?: string[] | null;
   discountType: ItemDiscountType;
   discountValue: number;
   maxDiscountAmount?: number | null;
@@ -161,9 +159,10 @@ function mapDeliveryOffer(row: any): DeliveryOffer {
   return {
     id: String(row.id),
     title: row.title || "عرض توصيل",
-    scope: row.scope === "category" || row.scope === "restaurants" ? row.scope : "all",
+    scope: ["category", "restaurants", "areas"].includes(row.scope) ? row.scope : "all",
     categoryId: row.category_id ? String(row.category_id) : null,
     restaurantIds: Array.isArray(row.restaurant_ids) ? row.restaurant_ids.map(String) : [],
+    areaIds: Array.isArray(row.area_ids) ? row.area_ids.map(String) : [],
     discountType: row.discount_type === "fixed_amount" ? "fixed_amount" : "percent",
     discountValue: Number(row.discount_value || 0),
     maxDiscountAmount: toOptionalNumber(row.max_discount_amount),
@@ -187,8 +186,9 @@ function deliveryOfferToRow(p: DeliveryOfferPayload): Record<string, unknown> {
   return {
     title: p.title.trim(),
     scope: p.scope,
-    category_id: p.scope === "category" ? p.categoryId : null,
-    restaurant_ids: p.scope === "restaurants" ? p.restaurantIds : null,
+    category_id: p.categoryId ?? null,
+    restaurant_ids: p.restaurantIds ?? null,
+    area_ids: p.areaIds ?? null,
     discount_type: p.discountType,
     discount_value: Number(p.discountValue),
     max_discount_amount: p.discountType === "percent" && p.maxDiscountAmount ? Number(p.maxDiscountAmount) : null,
@@ -247,6 +247,7 @@ export const promotionsApi = {
         appliesTo: c.applies_to === "delivery" ? "delivery" : "order",
         categoryId: c.category_id ? String(c.category_id) : null,
         restaurantIds: Array.isArray(c.restaurant_ids) ? c.restaurant_ids.map(String) : null,
+        areaIds: Array.isArray(c.area_ids) ? c.area_ids.map(String) : null,
         startDate: c.start_date || c.created_at,
         endDate: c.end_date || undefined,
         createdAt: c.created_at,
@@ -266,9 +267,9 @@ export const promotionsApi = {
     appliesTo?: "order" | "delivery";
     categoryId?: string | null;
     restaurantIds?: string[] | null;
+    areaIds?: string[] | null;
     code: string;
     title: string;
-    description?: string;
     discountType: "percentage" | "fixed";
     discountValue: number;
     maxDiscountAmount?: number | null;
@@ -291,9 +292,9 @@ export const promotionsApi = {
       applies_to: payload.appliesTo ?? "order",
       category_id: payload.categoryId ?? null,
       restaurant_ids: payload.restaurantIds && payload.restaurantIds.length > 0 ? payload.restaurantIds : null,
+      area_ids: payload.areaIds && payload.areaIds.length > 0 ? payload.areaIds : null,
       code: cleanCode,
       title: payload.title?.trim() || cleanCode,
-      description: payload.description?.trim() || null,
       discount_type: payload.discountType,
       discount_value: Number(payload.discountValue),
       max_discount_amount: payload.discountType === "percentage" && payload.maxDiscountAmount ? Number(payload.maxDiscountAmount) : null,
@@ -329,9 +330,9 @@ export const promotionsApi = {
       restaurantId?: string | null;
       categoryId?: string | null;
       restaurantIds?: string[] | null;
+      areaIds?: string[] | null;
       code?: string;
       title?: string;
-      description?: string;
       discountType?: "percentage" | "fixed";
       discountValue?: number;
       maxDiscountAmount?: number | null;
@@ -353,9 +354,11 @@ export const promotionsApi = {
     if (payload.restaurantIds !== undefined) {
       updateData.restaurant_ids = payload.restaurantIds && payload.restaurantIds.length > 0 ? payload.restaurantIds : null;
     }
+    if (payload.areaIds !== undefined) {
+      updateData.area_ids = payload.areaIds && payload.areaIds.length > 0 ? payload.areaIds : null;
+    }
     if (payload.code !== undefined) updateData.code = payload.code.trim().toUpperCase();
     if (payload.title !== undefined) updateData.title = payload.title.trim();
-    if (payload.description !== undefined) updateData.description = payload.description.trim() || null;
     if (payload.discountType !== undefined) updateData.discount_type = payload.discountType;
     if (payload.discountValue !== undefined) updateData.discount_value = Number(payload.discountValue);
     if (payload.maxDiscountAmount !== undefined) {
@@ -479,7 +482,6 @@ export const promotionsApi = {
   async createItemDiscount(payload: {
     menuItemId: string;
     title: string;
-    description?: string;
     discountType: "percent" | "fixed_amount";
     discountValue: number;
     funder: PromoFunder;
@@ -495,7 +497,6 @@ export const promotionsApi = {
       menu_item_id: payload.menuItemId,
       funder: payload.funder,
       title: payload.title.trim(),
-      description: payload.description?.trim() || null,
       discount_type: payload.discountType,
       discount_value: Number(payload.discountValue),
       valid_from: payload.validFrom ? dateInputToIso(payload.validFrom, "start") : new Date().toISOString(),
@@ -522,8 +523,7 @@ export const promotionsApi = {
     id: string,
     payload: {
       title?: string;
-      description?: string;
-      discountType?: "percent" | "fixed_amount";
+        discountType?: "percent" | "fixed_amount";
       discountValue?: number;
       validFrom?: string | null;
       validUntil?: string | null;
@@ -536,7 +536,6 @@ export const promotionsApi = {
   ): Promise<{ data: any; error: any }> {
     const updateData: Record<string, any> = {};
     if (payload.title !== undefined) updateData.title = payload.title.trim();
-    if (payload.description !== undefined) updateData.description = payload.description.trim() || null;
     if (payload.discountType !== undefined) updateData.discount_type = payload.discountType;
     if (payload.discountValue !== undefined) updateData.discount_value = Number(payload.discountValue);
     if (payload.validFrom !== undefined) {
@@ -584,7 +583,7 @@ export const promotionsApi = {
     try {
       const { data, error } = await supabase
         .from("platform_offers")
-        .select("*, category:categories(category_name), restaurant:restaurants(restaurant_name)")
+        .select("*, category:categories(category_name)")
         .order("created_at", { ascending: false });
 
       if (error) {

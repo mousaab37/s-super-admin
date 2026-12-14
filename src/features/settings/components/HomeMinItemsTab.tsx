@@ -32,7 +32,7 @@ async function load() {
   const [cfg, radius, offers, discounts, featured] = await Promise.all([
     supabase.from("app_settings").select("value").eq("key", KEY).maybeSingle(),
     supabase.from("app_settings").select("value").eq("key", "nearby_radius_km").maybeSingle(),
-    supabase.from("platform_offers").select("id", { count: "exact", head: true }).eq("is_active", true).eq("scope", "restaurant"),
+    supabase.from("platform_offers").select("id", { count: "exact", head: true }).eq("is_active", true).eq("scope", "restaurants"),
     supabase.from("item_discounts").select("id", { count: "exact", head: true }).eq("is_active", true),
     supabase.from("restaurants").select("id", { count: "exact", head: true }).eq("is_active", true).eq("is_featured", true),
   ]);

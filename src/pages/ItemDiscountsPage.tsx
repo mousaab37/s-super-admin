@@ -38,7 +38,6 @@ import {
 } from "../components/ui/select";
 import { Label } from "../components/ui/label";
 import { Input } from "../components/ui/input";
-import { Textarea } from "../components/ui/textarea";
 import { restaurantsSupabaseApi } from "../features/restaurants/api/restaurantsSupabaseApi";
 import { promotionsApi, type MenuItemOption } from "../features/promotions/api/promotionsApi";
 import { PromoUsageLogModal } from "../features/promotions/components/PromoUsageLogModal";
@@ -82,7 +81,6 @@ export const ItemDiscountsPage: React.FC = () => {
   const [formMenuItems, setFormMenuItems] = useState<MenuItemOption[]>([]);
   const [formMenuItemId, setFormMenuItemId] = useState("");
   const [formTitle, setFormTitle] = useState("");
-  const [formDescription, setFormDescription] = useState("");
   const [formDiscountType, setFormDiscountType] = useState<"percent" | "fixed_amount">("percent");
   const [formDiscountValue, setFormDiscountValue] = useState<number>(20);
   const [formSchedule, setFormSchedule] = useState<ScheduleValue>(EMPTY_SCHEDULE);
@@ -146,7 +144,6 @@ export const ItemDiscountsPage: React.FC = () => {
     const initialRestId = restaurants[0]?.id || "";
     setFormRestaurantId(initialRestId);
     setFormTitle("");
-    setFormDescription("");
     setFormDiscountType("percent");
     setFormDiscountValue(20);
     setFormSchedule({ ...EMPTY_SCHEDULE, startDate: toDamascusDateInput() });
@@ -173,7 +170,6 @@ export const ItemDiscountsPage: React.FC = () => {
     setFormRestaurantId(offer.restaurantId);
     setFormMenuItemId(offer.menuItemId);
     setFormTitle(offer.title);
-    setFormDescription(offer.description || "");
     setFormDiscountType(offer.discountType);
     setFormDiscountValue(offer.discountValue);
     setFormSchedule({
@@ -230,7 +226,6 @@ export const ItemDiscountsPage: React.FC = () => {
       if (editingOffer) {
         const res = await promotionsApi.updateItemDiscount(editingOffer.id, {
           title: formTitle.trim(),
-          description: formDescription,
           discountType: formDiscountType,
           discountValue: Number(formDiscountValue),
           validFrom: formSchedule.startDate || null,
@@ -260,7 +255,6 @@ export const ItemDiscountsPage: React.FC = () => {
         const res = await promotionsApi.createItemDiscount({
           menuItemId: formMenuItemId,
           title: formTitle.trim(),
-          description: formDescription,
           discountType: formDiscountType,
           discountValue: Number(formDiscountValue),
           funder: "restaurant",
@@ -718,20 +712,6 @@ export const ItemDiscountsPage: React.FC = () => {
               />
             </div>
 
-            {/* Description */}
-            <div className="space-y-1.5">
-              <Label htmlFor="offer-desc" className="text-xs">
-                وصف العرض الإعلاني (اختياري)
-              </Label>
-              <Textarea
-                id="offer-desc"
-                placeholder="تفاصيل الصنف أو الوجبة أو المشروب المجاني المصاحب..."
-                value={formDescription}
-                onChange={(e) => setFormDescription(e.target.value)}
-                rows={2}
-                className="text-xs"
-              />
-            </div>
 
             {/* Discount Type and Value */}
             <div className="p-3.5 bg-muted/20 rounded-lg border border-border/60 space-y-3">
@@ -896,13 +876,6 @@ export const ItemDiscountsPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Description if any */}
-              {viewModalOffer.description && (
-                <div className="p-3 rounded-lg border bg-card">
-                  <span className="text-xs font-semibold text-muted-foreground block mb-1">الوصف الترويجي:</span>
-                  <p className="text-foreground leading-relaxed">{viewModalOffer.description}</p>
-                </div>
-              )}
 
               {/* Detailed Specs Grid */}
               <div className="p-3 rounded-lg border bg-card space-y-2.5">

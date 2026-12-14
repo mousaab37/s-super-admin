@@ -24,6 +24,10 @@ import {
 } from "../components/ui/select";
 import { Label } from "../components/ui/label";
 import { Input } from "../components/ui/input";
+import { ScopeFields } from "../features/promotions/components/ScopeFields";
+import { describeScope, scopeError, scopeOf, scopeToColumns, EMPTY_SCOPE, type ScopeValue } from "../features/promotions/utils/platformOfferScope";
+import { listZones } from "../features/zones/api/zonesApi";
+import type { Zone } from "../features/zones/types";
 import { restaurantsSupabaseApi } from "../features/restaurants/api/restaurantsSupabaseApi";
 import {
   promotionsApi,
@@ -43,7 +47,6 @@ import { formatCurrency, formatDamascusDate, toDamascusDateInput } from "../lib/
 import type {
   Coupon,
   DeliveryOffer,
-  DeliveryOfferScope,
   ItemDiscountType,
   PromoDerivedStatus,
   PromoVisibility,
@@ -60,9 +63,7 @@ interface Row {
   title: string;
   code?: string;
   visibility?: PromoVisibility;
-  scope: DeliveryOfferScope;
-  categoryId: string | null;
-  restaurantIds: string[];
+  scopeValue: ScopeValue;
   discountType: ItemDiscountType;
   discountValue: number;
   maxDiscountAmount?: number;
@@ -77,7 +78,7 @@ interface Row {
   coupon?: Coupon;
 }
 
-const rowFromOffer = (o: DeliveryOffer): Row => ({ ...o, kind: "offer", offer: o });
+const rowFromOffer = (o: DeliveryOffer): Row => ({ ...o, kind: "offer", scopeValue: scopeOf(o), offer: o });
 
 const rowFromCoupon = (c: Coupon): Row => ({
   kind: "coupon",
@@ -85,9 +86,7 @@ const rowFromCoupon = (c: Coupon): Row => ({
   title: c.title || c.code,
   code: c.code,
   visibility: c.visibility,
-  scope: c.categoryId ? "category" : c.restaurantIds?.length ? "restaurants" : "all",
-  categoryId: c.categoryId ?? null,
-  restaurantIds: c.restaurantIds ?? [],
+  scopeValue: scopeOf(c),
   discountType: c.discountType === "fixed" ? "fixed_amount" : "percent",
   discountValue: c.discountValue,
   maxDiscountAmount: c.maxDiscountAmount,
@@ -106,9 +105,7 @@ interface FormState {
   code: string;
   visibility: PromoVisibility;
   title: string;
-  scope: DeliveryOfferScope;
-  categoryId: string;
-  restaurantIds: string[];
+  scope: ScopeValue;
   discountType: ItemDiscountType;
   discountValue: string;
   maxDiscountAmount: string;
@@ -122,9 +119,7 @@ const emptyForm = (): FormState => ({
   code: "",
   visibility: "PUBLIC",
   title: "",
-  scope: "all",
-  categoryId: "",
-  restaurantIds: [],
+  scope: EMPTY_SCOPE,
   discountType: "percent",
   discountValue: "100",
   maxDiscountAmount: "",
@@ -141,9 +136,7 @@ const formFromRow = (r: Row): FormState => {
     code: r.code ?? "",
     visibility: r.visibility ?? "PUBLIC",
     title: r.title,
-    scope: r.scope,
-    categoryId: r.categoryId ?? "",
-    restaurantIds: r.restaurantIds,
+    scope: r.scopeValue,
     discountType: r.discountType,
     discountValue: String(r.discountValue),
     maxDiscountAmount: r.maxDiscountAmount ? String(r.maxDiscountAmount) : "",
@@ -165,22 +158,19 @@ const formFromRow = (r: Row): FormState => {
 
 /** يتحقق من النموذج ويعيد الحقول المشتركة للعرض والكوبون، أو رسالة الخطأ */
 function validate(form: FormState) {
-  if (!form.title.trim()) return { error: "يرجى إدخال عنوان العرض" } as const;
+  if (!form.title.trim()) return { error: form.kind === "coupon" ? "يرجى إدخال عنوان الكوبون" : "يرجى إدخال عنوان العرض" } as const;
   if (form.kind === "coupon" && !form.code.trim()) return { error: "يرجى إدخال رمز الكوبون" } as const;
   const value = Number(form.discountValue) || 0;
   if (value <= 0) return { error: "يرجى إدخال قيمة خصم أكبر من صفر" } as const;
   if (form.discountType === "percent" && value > 100) {
     return { error: "نسبة الخصم المئوية يجب ألا تتجاوز 100%" } as const;
   }
-  if (form.scope === "category" && !form.categoryId) return { error: "يرجى اختيار التصنيف" } as const;
-  if (form.scope === "restaurants" && form.restaurantIds.length === 0) {
-    return { error: "يرجى اختيار مطعم واحد على الأقل" } as const;
-  }
+  const scopeErr = scopeError(form.scope);
+  if (scopeErr) return { error: scopeErr } as const;
   return {
     common: {
       value,
-      categoryId: form.scope === "category" ? form.categoryId : null,
-      restaurantIds: form.scope === "restaurants" ? form.restaurantIds : [],
+      ...scopeToColumns(form.scope),
       maxDiscountAmount: form.discountType === "percent" && form.maxDiscountAmount ? Number(form.maxDiscountAmount) : null,
       minOrderValue: Number(form.minOrderValue) || 0,
       weekdays: form.schedule.weekdays.length > 0 ? form.schedule.weekdays : null,
@@ -200,6 +190,7 @@ export const DeliveryOffersPage: React.FC = () => {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [areas, setAreas] = useState<Zone[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -217,11 +208,12 @@ export const DeliveryOffersPage: React.FC = () => {
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [offersRes, couponsRes, restRes, catRes] = await Promise.all([
+      const [offersRes, couponsRes, restRes, catRes, zones] = await Promise.all([
         promotionsApi.getDeliveryOffers(),
         promotionsApi.getCoupons(),
         restaurantsSupabaseApi.getRestaurants(),
         promotionsApi.getCategories(),
+        listZones().catch(() => [] as Zone[]),
       ]);
       if (offersRes.error) toast.error(`تعذر تحميل عروض التوصيل: ${offersRes.error.message || "خطأ غير متوقع"}`);
       if (couponsRes.error) toast.error(`تعذر تحميل كوبونات التوصيل: ${couponsRes.error.message || "خطأ غير متوقع"}`);
@@ -229,6 +221,7 @@ export const DeliveryOffersPage: React.FC = () => {
       setCoupons(couponsRes.data.filter((c) => c.appliesTo === "delivery"));
       setRestaurants(restRes.data || []);
       setCategories(catRes.data);
+      setAreas(zones);
     } catch (err) {
       console.error("Error loading delivery offers:", err);
       toast.error("تعذر تحميل عروض التوصيل");
@@ -251,23 +244,11 @@ export const DeliveryOffersPage: React.FC = () => {
     }
   };
 
-  const describeScope = useCallback(
-    (r: Row) => {
-      if (r.scope === "category") return `تصنيف: ${categories.find((c) => c.id === r.categoryId)?.name ?? "—"}`;
-      if (r.scope === "restaurants") {
-        const names = r.restaurantIds.map((id) => restaurants.find((x) => x.id === id)?.restaurantName ?? "—");
-        return names.length > 2 ? `${names.slice(0, 2).join("، ")} +${names.length - 2}` : names.join("، ");
-      }
-      return "كل المنصة";
-    },
-    [categories, restaurants]
-  );
-
   const rows = useMemo(
     () =>
       [...offers.map(rowFromOffer), ...coupons.map(rowFromCoupon)].map((row) => ({
         ...row,
-        scopeLabel: describeScope(row),
+        scopeLabel: describeScope(row.scopeValue, { categories, restaurants: restaurants.map((x) => ({ id: x.id, name: x.restaurantName })), areas }),
         statusInfo: computePromoStatus({
           isActive: row.isActive,
           startDate: row.validFrom,
@@ -278,7 +259,7 @@ export const DeliveryOffersPage: React.FC = () => {
           budgetAmount: row.budgetAmount,
         }),
       })),
-    [offers, coupons, describeScope]
+    [offers, coupons, categories, restaurants, areas]
   );
 
   const filteredRows = useMemo(() => {
@@ -324,6 +305,7 @@ export const DeliveryOffersPage: React.FC = () => {
           appliesTo: "delivery",
           categoryId: c.categoryId,
           restaurantIds: c.restaurantIds,
+          areaIds: c.areaIds,
           code: form.code.trim().toUpperCase().replace(/\s+/g, ""),
           title: form.title.trim(),
           discountType: form.discountType === "percent" ? "percentage" : "fixed",
@@ -346,9 +328,10 @@ export const DeliveryOffersPage: React.FC = () => {
       } else {
         const payload: DeliveryOfferPayload = {
           title: form.title,
-          scope: form.scope,
+          scope: c.scope,
           categoryId: c.categoryId,
           restaurantIds: c.restaurantIds,
+          areaIds: c.areaIds,
           discountType: form.discountType,
           discountValue: c.value,
           maxDiscountAmount: c.maxDiscountAmount,
@@ -411,13 +394,6 @@ export const DeliveryOffersPage: React.FC = () => {
     setDeleteTarget(null);
     loadData();
   };
-
-  const toggleRestaurant = (id: string) =>
-    patchForm({
-      restaurantIds: form.restaurantIds.includes(id)
-        ? form.restaurantIds.filter((x) => x !== id)
-        : [...form.restaurantIds, id],
-    });
 
   const columns: ColumnDef<(typeof rows)[number]>[] = [
     {
@@ -729,64 +705,13 @@ export const DeliveryOffersPage: React.FC = () => {
               </div>
             )}
 
-            <div className="p-3.5 bg-muted/20 rounded-lg border border-border/60 space-y-3">
-              <span className="text-xs font-bold text-foreground block">نطاق العرض</span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="do-scope" className="text-xs">
-                    النطاق
-                  </Label>
-                  <Select value={form.scope} onValueChange={(v) => patchForm({ scope: v as DeliveryOfferScope })}>
-                    <SelectTrigger id="do-scope" className="text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">كل المنصة</SelectItem>
-                      <SelectItem value="category">تصنيف مطاعم</SelectItem>
-                      <SelectItem value="restaurants">مطاعم محددة</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {form.scope === "category" && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="do-category" className="text-xs">
-                      التصنيف
-                    </Label>
-                    <Select value={form.categoryId} onValueChange={(v) => patchForm({ categoryId: v })}>
-                      <SelectTrigger id="do-category" className="text-xs">
-                        <SelectValue placeholder="اختر التصنيف" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.map((c) => (
-                          <SelectItem key={c.id} value={c.id}>
-                            {c.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-              </div>
-
-              {form.scope === "restaurants" && (
-                <div className="space-y-1.5">
-                  <Label className="text-xs">المطاعم ({form.restaurantIds.length} محدد)</Label>
-                  <div className="max-h-40 overflow-y-auto rounded-md border bg-background p-2 space-y-1">
-                    {restaurants.map((r) => (
-                      <label key={r.id} className="flex items-center gap-2 text-xs cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={form.restaurantIds.includes(r.id)}
-                          onChange={() => toggleRestaurant(r.id)}
-                        />
-                        <span>{r.restaurantName}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+            <ScopeFields
+              value={form.scope}
+              onChange={(scope) => patchForm({ scope })}
+              categories={categories}
+              restaurants={restaurants.map((x) => ({ id: x.id, name: x.restaurantName }))}
+              areas={areas}
+            />
 
             <div className="p-3.5 bg-muted/20 rounded-lg border border-border/60 space-y-3">
               <span className="text-xs font-bold text-foreground block">قيمة الخصم على رسوم التوصيل</span>

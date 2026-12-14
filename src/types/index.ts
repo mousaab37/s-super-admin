@@ -192,6 +192,7 @@ export interface Coupon {
   appliesTo: "order" | "delivery";
   categoryId?: string | null;
   restaurantIds?: string[] | null;
+  areaIds?: string[] | null;
   startDate: string;
   endDate?: string;
   createdAt: string;
@@ -226,7 +227,7 @@ export interface ItemDiscount {
   updatedAt?: string;
 }
 
-export type PlatformOfferScope = "category" | "restaurant" | "all";
+export type PlatformOfferScope = "all" | "category" | "restaurants" | "areas";
 
 export interface PlatformOffer {
   id: string;
@@ -236,8 +237,8 @@ export interface PlatformOffer {
   scope: PlatformOfferScope;
   categoryId: string | null;
   categoryName?: string;
-  restaurantId: string | null;
-  restaurantName?: string;
+  restaurantIds: string[] | null;
+  areaIds: string[] | null;
   discountType: ItemDiscountType;
   discountValue: number;
   maxDiscountAmount?: number;
@@ -256,7 +257,7 @@ export interface PlatformOffer {
   updatedAt?: string;
 }
 
-export type DeliveryOfferScope = "all" | "category" | "restaurants";
+export type DeliveryOfferScope = PlatformOfferScope;
 
 /** عرض تلقائي على رسوم التوصيل (جدول delivery_offers): تموّله المنصة دائماً */
 export interface DeliveryOffer {
@@ -265,6 +266,7 @@ export interface DeliveryOffer {
   scope: DeliveryOfferScope;
   categoryId: string | null;
   restaurantIds: string[];
+  areaIds: string[];
   discountType: ItemDiscountType;
   discountValue: number;
   maxDiscountAmount?: number;
