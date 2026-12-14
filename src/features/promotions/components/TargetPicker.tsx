@@ -23,30 +23,34 @@ export const TARGET_KIND_LABELS: Record<TargetKind, string> = {
 interface Option {
   id: string;
   label: string;
+  usable: boolean;
 }
+
+const notExpired = (end?: string | null) => !end || new Date(end) > new Date();
 
 async function loadOptions(kind: TargetKind): Promise<Option[]> {
   if (kind === "restaurant") {
     const res = await restaurantsSupabaseApi.getRestaurants();
     if (res.error) throw res.error;
-    return res.data.map((r) => ({ id: r.id, label: r.restaurantName }));
+    return res.data.map((r) => ({ id: r.id, label: r.restaurantName, usable: true }));
   }
   if (kind === "category") {
     const res = await promotionsApi.getCategories();
     if (res.error) throw res.error;
-    return res.data.map((c) => ({ id: c.id, label: c.name }));
+    return res.data.map((c) => ({ id: c.id, label: c.name, usable: true }));
   }
   if (kind === "coupon") {
     const res = await promotionsApi.getCoupons();
     if (res.error) throw res.error;
     return res.data.map((c) => ({
       id: c.id,
-      label: `${c.title && c.title !== c.code ? `${c.title} (${c.code})` : c.code}${c.isActive ? "" : " - غير مفعّل"}`,
+      label: `${c.title && c.title !== c.code ? `${c.title} (${c.code})` : c.code}${c.appliesTo === "delivery" ? " (على التوصيل)" : ""}`,
+      usable: c.visibility === "PUBLIC" && c.isActive && notExpired(c.endDate),
     }));
   }
   const res = await promotionsApi.getPlatformOffers();
   if (res.error) throw res.error;
-  return res.data.map((o) => ({ id: o.id, label: `${o.title}${o.isActive ? "" : " - غير مفعّل"}` }));
+  return res.data.map((o) => ({ id: o.id, label: o.title, usable: o.isActive && notExpired(o.validUntil) }));
 }
 
 export const useTargetOptions = (kind: TargetKind) =>
@@ -63,7 +67,10 @@ interface TargetPickerProps {
 
 export const TargetPicker: React.FC<TargetPickerProps> = ({ kind, value, onChange }) => {
   const { data, isLoading, isError } = useTargetOptions(kind);
-  const options = data ?? [];
+  const all = data ?? [];
+  // the current selection stays visible even if no longer usable
+  const options = all.filter((o) => o.usable || o.id === value);
+  const usableCount = all.filter((o) => o.usable).length;
 
   return (
     <div className="space-y-1.5">
@@ -76,13 +83,20 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({ kind, value, onChang
           {options.map((o) => (
             <SelectItem key={o.id} value={o.id} className="text-xs">
               {o.label}
+              {o.usable ? "" : " — منتهٍ/غير متاح"}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
       {isError && <p className="text-xs text-destructive">تعذّر تحميل القائمة</p>}
-      {!isLoading && !isError && options.length === 0 && (
-        <p className="text-xs text-muted-foreground">لا توجد عناصر متاحة</p>
+      {!isLoading && !isError && usableCount === 0 && (
+        <p className="text-xs text-muted-foreground">
+          {kind === "coupon"
+            ? "لا توجد كوبونات عامة فعّالة"
+            : kind === "platform_offer"
+              ? "لا توجد عروض منصة فعّالة"
+              : "لا توجد عناصر متاحة"}
+        </p>
       )}
     </div>
   );

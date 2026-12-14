@@ -111,21 +111,37 @@ export const OffersDashboardTab: React.FC = () => {
   const couponsQ = useTargetOptions("coupon");
   const platformQ = useTargetOptions("platform_offer");
 
-  const targetName = (offer: ClientOffer): string | null => {
-    const find = (list: { id: string; label: string }[] | undefined, id?: string) =>
-      id ? list?.find((o) => o.id === id)?.label ?? "غير معروف" : "غير محدد";
+  const targetName = (offer: ClientOffer): { text: string; warn: boolean } | null => {
+    const find = (
+      list: { id: string; label: string; usable: boolean }[] | undefined,
+      id?: string,
+      needsUsable = false,
+    ) => {
+      const o = id ? list?.find((x) => x.id === id) : undefined;
+      if (needsUsable && (!o || !o.usable)) return { text: "—", warn: true };
+      return { text: id ? o?.label ?? "غير معروف" : "غير محدد", warn: false };
+    };
+    const wrap = (prefix: string, r: { text: string; warn: boolean }) => ({ text: `${prefix}: ${r.text}`, warn: r.warn });
     switch (offer.targetType) {
       case "restaurant":
-        return `مطعم: ${find(restaurantsQ.data, offer.restaurantId)}`;
+        return wrap("مطعم", find(restaurantsQ.data, offer.restaurantId));
       case "category":
-        return `تصنيف: ${find(categoriesQ.data, offer.categoryId)}`;
+        return wrap("تصنيف", find(categoriesQ.data, offer.categoryId));
       case "coupon":
-        return `كوبون: ${find(couponsQ.data, offer.couponId)}`;
+        return wrap("كوبون", find(couponsQ.data, offer.couponId, true));
       case "platform_offer":
-        return `عرض: ${find(platformQ.data, offer.platformOfferId)}`;
+        return wrap("عرض", find(platformQ.data, offer.platformOfferId, true));
       default:
         return null;
     }
+  };
+
+  const TARGET_HINTS: Record<OfferTarget, string> = {
+    general: "",
+    restaurant: "يفتح صفحة المطعم",
+    category: "يفتح قائمة المطاعم مفلترة بهذا التصنيف",
+    coupon: "يفتح نافذة بملخص الكوبون (القيمة، الشروط، الكود مع زر نسخ) والمطاعم المشاركة",
+    platform_offer: "يفتح نافذة بملخص العرض (يُطبَّق تلقائياً بلا كود) والمطاعم المشاركة",
   };
 
   // Form states
@@ -459,9 +475,11 @@ export const OffersDashboardTab: React.FC = () => {
                         {offer.title}
                       </h4>
                       {targetName(offer) && (
-                        <p className="text-xs text-white/90 flex items-center gap-1 mt-0.5">
+                        <p
+                          className={`text-xs flex items-center gap-1 mt-0.5 ${targetName(offer)!.warn ? "text-amber-300" : "text-white/90"}`}
+                        >
                           <Store className="w-3 h-3 text-primary" />
-                          <span>{targetName(offer)}</span>
+                          <span>{targetName(offer)!.text}</span>
                         </p>
                       )}
                     </div>
@@ -607,6 +625,13 @@ export const OffersDashboardTab: React.FC = () => {
                     ))}
                   </SelectContent>
                 </Select>
+                {targetType === "general" ? (
+                  <p className="text-xs text-amber-600">
+                    الضغط على البانر لا يفعل شيئاً — استعمله للإعلانات فقط، لا للعروض
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">{TARGET_HINTS[targetType]}</p>
+                )}
               </div>
 
               {targetType !== "general" && (
@@ -616,7 +641,7 @@ export const OffersDashboardTab: React.FC = () => {
               {/* Image Upload Field - Enforcing < 2MB limit */}
               <ImageUploadField
                 label="صورة بانر العرض (إلزامية)"
-                description="اختر صورة العرض من جهازك (JPG, PNG, WebP) - الحد الأقصى 2 ميغابايت"
+                description="اختر صورة العرض من جهازك (JPG, PNG, WebP) - الحد الأقصى 2 ميغابايت. اكتب العرض داخل التصميم نفسه إن أردت، التطبيق لا يضيف نصاً"
                 currentImageUrl={imageUrlInput}
                 onImageSelected={(file, previewUrl) => {
                   setImageFile(file);
