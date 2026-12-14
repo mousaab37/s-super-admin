@@ -44,6 +44,7 @@ import {
   type PlatformSettings,
 } from "../features/settings/api/platformSettingsApi";
 import { AppVersionsTab } from "../features/settings/components/AppVersionsTab";
+import { HomeMinItemsTab } from "../features/settings/components/HomeMinItemsTab";
 import { OrderingSettingsTab } from "../features/ordering/components/OrderingSettingsTab";
 
 type FormState = Record<PlatformSettingField, string>;
@@ -381,12 +382,13 @@ const TABS: TabConfig[] = [
 const CUSTOM_TABS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: "versions", label: "إصدارات التطبيقات", icon: Smartphone },
   { id: "ordering", label: "ساعات العمل وإيقاف الطلبات", icon: CalendarClock },
+  { id: "home-min", label: "حدود ظهور الأقسام", icon: LayoutGrid },
 ];
 
 /** التبويبات الرئيسية وتبويباتها الفرعية، بالترتيب المعروض */
 const NAV_GROUPS: { title: string; ids: string[] }[] = [
   { title: "التشغيل", ids: ["finance", "drivers", "delivery", "restaurants", "promo"] },
-  { title: "التطبيقات", ids: ["home-sections", "versions", "ordering"] },
+  { title: "التطبيقات", ids: ["home-sections", "home-min", "versions", "ordering"] },
   { title: "النظام", ids: ["system"] },
 ];
 
@@ -501,6 +503,11 @@ export const SettingsPage: React.FC = () => {
   const [customDirty, setCustomDirty] = useState<Record<string, boolean>>({});
   const setVersionsDirty = useCallback(
     (d: boolean) => setCustomDirty((p) => (p.versions === d ? p : { ...p, versions: d })),
+    []
+  );
+
+  const setHomeMinDirty = useCallback(
+    (d: boolean) => setCustomDirty((p) => (p["home-min"] === d ? p : { ...p, "home-min": d })),
     []
   );
 
@@ -794,6 +801,9 @@ export const SettingsPage: React.FC = () => {
         {/* forceMount: يبقى المكوّن في DOM مخفياً كي لا تضيع تغييراته غير المحفوظة عند تبديل التبويب */}
         <TabsContent value="versions" forceMount className="data-[state=inactive]:hidden">
           <AppVersionsTab canEdit={canEdit} onDirtyChange={setVersionsDirty} />
+        </TabsContent>
+        <TabsContent value="home-min" forceMount className="data-[state=inactive]:hidden">
+          <HomeMinItemsTab canEdit={canEdit} userId={currentAdmin?.id ?? null} onDirtyChange={setHomeMinDirty} />
         </TabsContent>
         <TabsContent value="ordering" forceMount className="data-[state=inactive]:hidden">
           <OrderingSettingsTab
