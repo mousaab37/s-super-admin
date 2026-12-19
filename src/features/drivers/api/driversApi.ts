@@ -245,9 +245,6 @@ export const driversApi = {
   },
 };
 
-/** بعد كم دقيقة بلا تحديث للموقع يُعدّ موقع الكابتن المتصل قديماً */
-export const STALE_LOCATION_MINUTES = 5;
-
 export type DriverPosition = {
   driverId: string;
   fullName: string;
@@ -265,6 +262,8 @@ export type DriverPosition = {
   activeRestaurantName: string | null;
   lastSeenAt: string | null;
   isActive: boolean;
+  /** متصل وموقعه أقدم من driver_location_stale_seconds أو بلا موقع (من الخادم) */
+  locationStale: boolean;
 };
 
 const POSITIONS_ERROR_MESSAGES: RpcErrorMessages = [
@@ -294,6 +293,7 @@ export async function getDriverPositions(): Promise<DriverPosition[]> {
     activeRestaurantName: r.active_restaurant_name ?? null,
     lastSeenAt: r.last_seen_at ?? null,
     isActive: r.is_active !== false,
+    locationStale: Boolean(r.location_stale),
   }));
 }
 

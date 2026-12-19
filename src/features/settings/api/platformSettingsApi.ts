@@ -32,6 +32,14 @@ export const PLATFORM_SETTING_KEYS = {
   trendingMinOrders: "trending_min_orders",
   trendingRatingMinCount: "trending_rating_min_count",
   trendingMinRating: "trending_min_rating",
+  driverMaxDistanceKm: "driver_max_distance_km",
+  driverRingWidthM: "driver_ring_width_m",
+  driverSearchSeconds: "driver_search_seconds",
+  driverHeartbeatIntervalSeconds: "driver_heartbeat_interval_seconds",
+  driverLocationStaleSeconds: "driver_location_stale_seconds",
+  driverAutoOfflineMinutes: "driver_auto_offline_minutes",
+  maxOrderDistanceKm: "max_order_distance_km",
+  driverLocationRetentionDays: "driver_location_retention_days",
 } as const;
 
 export type PlatformSettingField = keyof typeof PLATFORM_SETTING_KEYS;
@@ -75,6 +83,14 @@ export interface PlatformSettings {
   trendingMinOrders: number;
   trendingRatingMinCount: number;
   trendingMinRating: number;
+  driverMaxDistanceKm: number;
+  driverRingWidthM: number;
+  driverSearchSeconds: number;
+  driverHeartbeatIntervalSeconds: number;
+  driverLocationStaleSeconds: number;
+  driverAutoOfflineMinutes: number;
+  maxOrderDistanceKm: number;
+  driverLocationRetentionDays: number;
   updatedAt: string | null;
   updatedBy: string | null;
 }
@@ -111,6 +127,14 @@ const DEFAULTS: PlatformSettings = {
   trendingMinOrders: 0,
   trendingRatingMinCount: 0,
   trendingMinRating: 0,
+  driverMaxDistanceKm: 0,
+  driverRingWidthM: 0,
+  driverSearchSeconds: 0,
+  driverHeartbeatIntervalSeconds: 0,
+  driverLocationStaleSeconds: 0,
+  driverAutoOfflineMinutes: 0,
+  maxOrderDistanceKm: 0,
+  driverLocationRetentionDays: 0,
   updatedAt: null,
   updatedBy: null,
 };

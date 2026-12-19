@@ -1,19 +1,14 @@
 import { useEffect, useState } from "react";
-import { STALE_LOCATION_MINUTES, type DriverPosition } from "../api/driversApi";
+import type { DriverPosition } from "../api/driversApi";
 import { APP_LOCALE } from "../../../lib/utils";
 
 export type TrackingKind = "busy" | "available" | "stale" | "offline";
 
 export const hasLocation = (d: DriverPosition): boolean => d.latitude != null && d.longitude != null;
 
-export function isStaleLocation(d: DriverPosition, now: number): boolean {
-  if (!d.recordedAt) return false;
-  return now - new Date(d.recordedAt).getTime() > STALE_LOCATION_MINUTES * 60_000;
-}
-
-export function trackingKind(d: DriverPosition, now: number): TrackingKind {
+export function trackingKind(d: DriverPosition): TrackingKind {
   if (!d.isOnline) return "offline";
-  if (hasLocation(d) && isStaleLocation(d, now)) return "stale";
+  if (d.locationStale) return "stale";
   return d.activeOrderId ? "busy" : "available";
 }
 

@@ -66,7 +66,11 @@ const orderStatusLabel = (s: string | null) =>
 function KindBadge({ d, kind }: { d: DriverPosition; kind: TrackingKind }) {
   if (kind === "busy")
     return <Badge variant="info">في طلب #{d.activeOrderNumber ?? "—"}</Badge>;
-  if (kind === "stale") return <Badge variant="secondary">موقع قديم</Badge>;
+  if (kind === "stale") return (
+      <Badge variant="secondary" title="متصل بلا موقع حديث: لا تصله عروض">
+        متصل بلا موقع حديث: لا تصله عروض
+      </Badge>
+    );
   if (kind === "available") return <Badge variant="success">متاح</Badge>;
   return <Badge variant="secondary">غير متصل</Badge>;
 }
@@ -148,7 +152,7 @@ export const DriversLiveMap: React.FC<DriversLiveMapProps> = ({
   const lastView = useRef<MapView | null>(null);
 
   const rows = useMemo(
-    () => drivers.map((d) => ({ d, kind: trackingKind(d, now) })),
+    () => drivers.map((d) => ({ d, kind: trackingKind(d) })),
     [drivers, now],
   );
 

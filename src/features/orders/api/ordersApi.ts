@@ -44,7 +44,7 @@ export const ORDER_SELECT = `
   address:user_addresses(id, label, address, city, latitude, longitude),
   items:order_items(id, menu_item_id, item_name, item_image_url, quantity, unit_price, total_price, commission_base, tax_amount),
   history:order_status_history(id, status, changed_by, changed_at, actor:profiles!order_status_history_changed_by_fkey(full_name, role)),
-  offers:order_driver_offers(id, driver_id, offered_at, expires_at, response, responded_at, assigned_by, driver:profiles!order_driver_offers_driver_id_fkey(full_name)),
+  offers:order_driver_offers(id, driver_id, offered_at, expires_at, response, responded_at, assigned_by, distance_km, ring, driver:profiles!order_driver_offers_driver_id_fkey(full_name)),
   discounts:order_discounts(id, source, discount_type, discount_amount, reversed_at, coupon:coupons(code, funder), item_discount:item_discounts(title, funder), platform_offer:platform_offers(title), delivery_offer:delivery_offers(title))
 `;
 
