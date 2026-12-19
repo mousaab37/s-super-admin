@@ -20,6 +20,7 @@ export interface SupabaseRestaurantRow {
   is_open?: boolean | null;
   is_featured?: boolean | null;
   is_familiar_brand?: boolean | null;
+  price_matches?: boolean | null;
   is_active?: boolean | null;
   created_at?: string | null;
   owner_id?: string | null;
@@ -49,6 +50,7 @@ export function mapRowToRestaurant(row: SupabaseRestaurantRow): Restaurant {
     isOpen: row.is_open ?? true,
     isFeatured: row.is_featured ?? false,
     isFamiliarBrand: row.is_familiar_brand ?? false,
+    priceMatches: row.price_matches ?? true,
     isActive: row.is_active ?? true,
     isApproved: true,
     createdAt: row.created_at || new Date().toISOString(),
@@ -184,6 +186,7 @@ export const restaurantsSupabaseApi = {
         is_open: payload.isOpen ?? true,
         is_featured: payload.isFeatured ?? false,
         is_familiar_brand: payload.isFamiliarBrand ?? false,
+        price_matches: payload.priceMatches ?? true,
         is_active: payload.isActive ?? true,
       };
 
@@ -232,6 +235,7 @@ export const restaurantsSupabaseApi = {
       if (updates.isFeatured !== undefined) updateData.is_featured = updates.isFeatured;
       if (updates.isFamiliarBrand !== undefined)
         updateData.is_familiar_brand = updates.isFamiliarBrand;
+      if (updates.priceMatches !== undefined) updateData.price_matches = updates.priceMatches;
       if (updates.isActive !== undefined) updateData.is_active = updates.isActive;
 
       const { data, error } = await supabase

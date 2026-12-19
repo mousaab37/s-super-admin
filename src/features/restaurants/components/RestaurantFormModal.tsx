@@ -141,6 +141,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
       isActive: true,
       isFeatured: false,
       isFamiliarBrand: false,
+      priceMatches: true,
     },
   });
 
@@ -149,6 +150,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
   const watchIsActive = watch("isActive");
   const watchIsFeatured = watch("isFeatured");
   const watchIsFamiliarBrand = watch("isFamiliarBrand");
+  const watchPriceMatches = watch("priceMatches");
   const watchLatitude = watch("latitude") || DEIR_ALZOR_DEFAULT.latitude;
   const watchLongitude = watch("longitude") || DEIR_ALZOR_DEFAULT.longitude;
   const watchAddress = watch("address");
@@ -218,6 +220,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
         isActive: restaurantToEdit.isActive,
         isFeatured: restaurantToEdit.isFeatured,
         isFamiliarBrand: restaurantToEdit.isFamiliarBrand,
+        priceMatches: restaurantToEdit.priceMatches,
       });
       setImagePreview(restaurantToEdit.logoUrl || "");
       setCreatedVendorInfo(null);
@@ -250,6 +253,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
         isActive: true,
         isFeatured: false,
         isFamiliarBrand: false,
+        priceMatches: true,
       });
       setImagePreview("");
     }
@@ -389,6 +393,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
         if (canEditRestaurant) {
           payloadUpdates.isFeatured = data.isFeatured;
           payloadUpdates.isFamiliarBrand = data.isFamiliarBrand;
+          payloadUpdates.priceMatches = data.priceMatches;
         }
 
         const { data: updatedSupabase, error: updateError } =
@@ -444,6 +449,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
           isActive: data.isActive,
           isFeatured: data.isFeatured,
           isFamiliarBrand: data.isFamiliarBrand,
+          priceMatches: data.priceMatches,
           ownerId: createdVendorUserId,
           ownerName: vendorFullName || "التاجر المعتمد",
         };
@@ -972,6 +978,17 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                     <Switch
                       checked={watchIsFamiliarBrand}
                       onCheckedChange={(val) => setValue("isFamiliarBrand", val)}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between p-2.5 rounded-lg border bg-background min-w-0">
+                    <div>
+                      <p className="text-xs font-semibold">السعر مطابق</p>
+                      <p className="text-xs text-muted-foreground">يظهر للزبون أن الأسعار مطابقة للواقع</p>
+                    </div>
+                    <Switch
+                      checked={watchPriceMatches}
+                      onCheckedChange={(val) => setValue("priceMatches", val)}
                     />
                   </div>
                 </div>
