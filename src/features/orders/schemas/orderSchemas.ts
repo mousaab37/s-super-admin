@@ -87,6 +87,8 @@ export const orderOfferSchema = z.object({
   response: orderOfferResponseSchema,
   responded_at: z.string().nullable(),
   assigned_by: z.string().nullable(),
+  distance_km: z.coerce.number().nullable(),
+  ring: z.number().int().nullable(),
   driver: z.object({ full_name: z.string() }).nullable(),
 });
 

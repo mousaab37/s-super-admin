@@ -10,7 +10,7 @@ export const LiveMapPage: React.FC = () => {
   const now = useNow();
   const drivers = q.data ?? [];
 
-  const kinds = drivers.map((d) => ({ d, kind: trackingKind(d, now) }));
+  const kinds = drivers.map((d) => ({ d, kind: trackingKind(d) }));
   const onlineCount = kinds.filter((x) => x.d.isOnline).length;
   const busyCount = kinds.filter((x) => x.d.isOnline && x.d.activeOrderId).length;
   const availableCount = kinds.filter((x) => x.d.isOnline && !x.d.activeOrderId).length;

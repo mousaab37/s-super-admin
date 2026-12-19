@@ -31,7 +31,7 @@ import {
   FileText,
 } from "lucide-react";
 import { hasPermission } from "../../../lib/roles";
-import { formatCurrency, formatCurrencyExact, formatDate, formatTime } from "../../../lib/utils";
+import { formatCurrency, formatCurrencyExact, formatDate, formatNumber, formatTime } from "../../../lib/utils";
 import { Badge } from "../../../components/ui/badge";
 
 /** Outline button for the two irreversible money exceptions. */
@@ -341,6 +341,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                       <th className="py-2.5 px-3 text-start">الكابتن</th>
                       <th className="py-2.5 px-3 text-start">وقت العرض</th>
                       <th className="py-2.5 px-3 text-start">المهلة</th>
+                      <th className="py-2.5 px-3 text-start">المسافة</th>
                       <th className="py-2.5 px-3 text-start">الرد</th>
                       <th className="py-2.5 px-3 text-start">وقت الرد</th>
                     </tr>
@@ -356,6 +357,11 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                         </td>
                         <td className="py-2.5 px-3 font-mono">{formatDate(offer.offered_at)}</td>
                         <td className="py-2.5 px-3 font-mono">{formatDate(offer.expires_at)}</td>
+                        <td className="py-2.5 px-3">
+                          {offer.distance_km != null
+                            ? `${formatNumber(offer.distance_km)} كم${offer.ring != null ? ` · الحلقة ${offer.ring}` : ""}`
+                            : "—"}
+                        </td>
                         <td className="py-2.5 px-3">{OFFER_RESPONSE_LABELS_AR[offer.response]}</td>
                         <td className="py-2.5 px-3 font-mono">
                           {offer.responded_at ? formatDate(offer.responded_at) : "—"}

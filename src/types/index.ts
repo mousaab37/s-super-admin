@@ -379,9 +379,7 @@ export interface PushNotificationRecord {
 export interface ClientOffer {
   id: string;
   title: string;
-  description?: string;
   imageUrl: string;
-  badgeText?: string;
   restaurantId?: string;
   restaurantName?: string;
   targetType: "general" | "restaurant" | "category" | "coupon" | "platform_offer";

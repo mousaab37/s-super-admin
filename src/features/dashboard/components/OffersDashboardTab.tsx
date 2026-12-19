@@ -24,7 +24,6 @@ import {
 } from "../../../components/ui/dialog";
 import { Label } from "../../../components/ui/label";
 import { Input } from "../../../components/ui/input";
-import { Textarea } from "../../../components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -60,9 +59,7 @@ function offerErrorMessage(error: { code?: string; message?: string } | null | u
 const mapOffer = (o: any): ClientOffer => ({
   id: String(o.id),
   title: o.title,
-  description: o.description || "",
   imageUrl: o.image_url,
-  badgeText: o.badge_text || "",
   restaurantId: o.restaurant_id ? String(o.restaurant_id) : undefined,
   categoryId: o.category_id ? String(o.category_id) : undefined,
   couponId: o.coupon_id ? String(o.coupon_id) : undefined,
@@ -146,8 +143,6 @@ export const OffersDashboardTab: React.FC = () => {
 
   // Form states
   const [titleInput, setTitleInput] = useState("");
-  const [descriptionInput, setDescriptionInput] = useState("");
-  const [badgeInput, setBadgeInput] = useState("");
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [targetType, setTargetType] = useState<OfferTarget>("general");
@@ -195,8 +190,6 @@ export const OffersDashboardTab: React.FC = () => {
   const handleOpenCreate = () => {
     setEditingOffer(null);
     setTitleInput("");
-    setDescriptionInput("");
-    setBadgeInput("");
     setImageUrlInput("");
     setImageFile(null);
     setTargetType("general");
@@ -209,8 +202,6 @@ export const OffersDashboardTab: React.FC = () => {
   const handleOpenEdit = (offer: ClientOffer) => {
     setEditingOffer(offer);
     setTitleInput(offer.title);
-    setDescriptionInput(offer.description || "");
-    setBadgeInput(offer.badgeText || "");
     setImageUrlInput(offer.imageUrl || "");
     setImageFile(null);
     setTargetType(offer.targetType);
@@ -253,9 +244,7 @@ export const OffersDashboardTab: React.FC = () => {
       // معرّف الوجهة المختارة فقط، وnull للبقية
       const row = {
         title: titleInput.trim(),
-        description: descriptionInput.trim() || null,
         image_url: finalImageUrl,
-        badge_text: badgeInput.trim() || null,
         target_type: targetType,
         restaurant_id: targetType === "restaurant" ? targetId : null,
         category_id: targetType === "category" ? targetId : null,
@@ -453,11 +442,6 @@ export const OffersDashboardTab: React.FC = () => {
 
                     {/* Top Badges */}
                     <div className="absolute top-2.5 start-2.5 flex items-center gap-1.5">
-                      {offer.badgeText && (
-                        <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-primary text-white">
-                          {offer.badgeText}
-                        </span>
-                      )}
                       <span
                         className={`px-2 py-0.5 rounded-md text-xs font-medium border ${
                           offer.isActive
@@ -487,11 +471,6 @@ export const OffersDashboardTab: React.FC = () => {
 
                   {/* Body & Actions */}
                   <CardContent className="p-3.5 flex-1 flex flex-col justify-between gap-3 text-xs">
-                    {offer.description && (
-                      <p className="text-muted-foreground line-clamp-2 leading-relaxed">
-                        {offer.description}
-                      </p>
-                    )}
 
                     <div className="flex items-center justify-between pt-2 border-t mt-auto">
                       {/* Active Switch */}
@@ -560,43 +539,14 @@ export const OffersDashboardTab: React.FC = () => {
               {/* Offer Title */}
               <div className="space-y-1.5">
                 <Label htmlFor="offer-title" className="text-xs font-semibold">
-                  عنوان العرض الرئيسي <span className="text-destructive">*</span>
+                  عنوان البانر (للإدارة فقط) <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="offer-title"
-                  placeholder="مثال: خصم 30% على كافة وجبات العشاء"
+                  placeholder="مثال: بانر كوبون رمضان"
                   value={titleInput}
                   onChange={(e) => setTitleInput(e.target.value)}
                   required
-                  className="text-xs"
-                />
-              </div>
-
-              {/* Offer Description */}
-              <div className="space-y-1.5">
-                <Label htmlFor="offer-desc" className="text-xs font-semibold">
-                  وصف مختصر للعرض
-                </Label>
-                <Textarea
-                  id="offer-desc"
-                  placeholder="مثال: اطلب الآن بقيمة 30 ل.س واحصل على توصيل مجاني فوري..."
-                  value={descriptionInput}
-                  onChange={(e) => setDescriptionInput(e.target.value)}
-                  rows={2}
-                  className="text-xs resize-none"
-                />
-              </div>
-
-              {/* Badge Text */}
-              <div className="space-y-1.5">
-                <Label htmlFor="offer-badge" className="text-xs font-semibold">
-                  نص شارة العرض المميزة
-                </Label>
-                <Input
-                  id="offer-badge"
-                  placeholder="مثال: خصم 25% ، توصيل مجاني ، عرض حصري"
-                  value={badgeInput}
-                  onChange={(e) => setBadgeInput(e.target.value)}
                   className="text-xs"
                 />
               </div>

@@ -82,6 +82,14 @@ const FIELD_LABELS: Record<PlatformSettingField, string> = {
   trendingMinOrders: "الحد الأدنى للطلبات",
   trendingRatingMinCount: "حد المقيّمين",
   trendingMinRating: "الحد الأدنى للتقييم (نجوم)",
+  driverMaxDistanceKm: "أقصى مسافة للكابتن (كم)",
+  driverRingWidthM: "عرض الحلقة (متر)",
+  driverSearchSeconds: "مدة البحث عن كابتن (ثوانٍ)",
+  driverHeartbeatIntervalSeconds: "فاصل نبضة الكابتن (ثوانٍ)",
+  driverLocationStaleSeconds: "عمر الموقع المقبول (ثوانٍ)",
+  driverAutoOfflineMinutes: "الإنزال التلقائي بعد (دقائق)",
+  maxOrderDistanceKm: "أقصى مسافة للطلب (كم)",
+  driverLocationRetentionDays: "مدة حفظ مسار الكابتن (أيام)",
 };
 
 interface FieldRule {
@@ -126,6 +134,14 @@ const FIELD_RULES: Record<PlatformSettingField, FieldRule> = {
   trendingMinOrders: { min: 1, max: 10000, integer: true, step: 1 },
   trendingRatingMinCount: { min: 1, max: 10000, integer: true, step: 1 },
   trendingMinRating: { min: 1, max: 5, integer: false, step: 0.1 },
+  driverMaxDistanceKm: { min: 1, max: 50, integer: false, step: 0.5 },
+  driverRingWidthM: { min: 100, max: 5000, integer: true, step: 1 },
+  driverSearchSeconds: { min: 30, max: 600, integer: true, step: 1 },
+  driverHeartbeatIntervalSeconds: { min: 15, max: 300, integer: true, step: 1 },
+  driverLocationStaleSeconds: { min: 30, max: 1800, integer: true, step: 1 },
+  driverAutoOfflineMinutes: { min: 1, max: 120, integer: true, step: 1 },
+  maxOrderDistanceKm: { min: 0.1, max: 50, integer: false, step: 0.1 },
+  driverLocationRetentionDays: { min: 7, max: 365, integer: true, step: 1 },
 };
 
 interface FieldHint {
@@ -195,13 +211,34 @@ const TABS: TabConfig[] = [
     icon: Bike,
     groups: [
       {
+        title: "العروض والبحث بالحلقات",
         fields: [
           {
             field: "driverOfferTimeoutSeconds",
             hint: "لكل كابتن، قبل الانتقال للتالي",
             icon: Clock,
           },
-          { field: "driverMaxOffers", hint: "بعدهم يُلغى الطلب: لا كابتن" },
+          { field: "driverMaxOffers", hint: "بعدها يُلغى الطلب: لا كابتن" },
+          { field: "driverMaxDistanceKm", hint: "أبعد كابتن يصله العرض، بعد معامل المسافة" },
+          {
+            field: "driverRingWidthM",
+            hint: "نبحث في أقرب حلقة للمطعم ثم التي تليها. داخل الحلقة يأخذ الأطول انتظاراً",
+          },
+          { field: "driverSearchSeconds", hint: "إن مرّت دون أي كابتن مناسب يُلغى الطلب" },
+        ],
+      },
+      {
+        title: "الاتصال والموقع",
+        fields: [
+          { field: "driverHeartbeatIntervalSeconds", hint: "يقرؤه تطبيق الكابتن من الخادم" },
+          {
+            field: "driverLocationStaleSeconds",
+            hint: "بعدها بلا موقع يبقى الكابتن متصلاً لكن لا تصله عروض. على الأقل ضعف فاصل النبضة",
+          },
+          {
+            field: "driverAutoOfflineMinutes",
+            hint: "بعدها بلا نبضة يُطفأ «متصل» تلقائياً ويصله إشعار، إلا إن كان معه طلب",
+          },
         ],
       },
       {
@@ -259,6 +296,15 @@ const TABS: TabConfig[] = [
           {
             field: "deliveryDistanceFactor",
             hint: "المسافة المستقيمة × هذا المعامل لتقريب مسافة الطريق",
+          },
+        ],
+      },
+      {
+        title: "أقصى مسافة الطلب",
+        fields: [
+          {
+            field: "maxOrderDistanceKm",
+            hint: "تُقاس بعد معامل المسافة مثل مسافة الفاتورة (7 كم ≈ 5.4 كم مستقيمة). الأبعد يرى المطعم ويُرفض طلبه عند التأكيد",
           },
         ],
       },
@@ -372,6 +418,10 @@ const TABS: TabConfig[] = [
             hint: "تُحذف السجلات الأقدم من هذه المدة يومياً الساعة 3 فجراً بتوقيت دمشق. لا تُحذف الطلبات نفسها.",
             icon: Clock,
           },
+          {
+            field: "driverLocationRetentionDays",
+            hint: "مسار الكابتن أثناء التوصيل يُحذف بعد هذه المدة",
+          },
         ],
       },
     ],
@@ -441,6 +491,29 @@ const validateField = (field: PlatformSettingField, raw: string): string | null 
     return max !== undefined
       ? `${label}: القيمة بين ${min} و ${max}`
       : `${label}: القيمة لا تقل عن ${min}`;
+  }
+  return null;
+};
+
+/** القيود المتقاطعة بين حقول التبويب نفسه (الخادم يفرضها أيضاً). */
+const crossCheck = (tabId: string, f: FormState): string | null => {
+  const n = (k: PlatformSettingField) => Number(f[k]);
+  if (tabId === "drivers") {
+    if (n("driverRingWidthM") >= n("driverMaxDistanceKm") * 1000) {
+      return `${FIELD_LABELS.driverRingWidthM}: يجب أن يكون أقل من أقصى مسافة للكابتن`;
+    }
+    if (n("driverLocationStaleSeconds") < 2 * n("driverHeartbeatIntervalSeconds")) {
+      return `${FIELD_LABELS.driverLocationStaleSeconds}: على الأقل ضعف فاصل النبضة`;
+    }
+    if (n("driverAutoOfflineMinutes") * 60 <= n("driverLocationStaleSeconds")) {
+      return `${FIELD_LABELS.driverAutoOfflineMinutes}: يجب أن يكون أطول من مدة الاستبعاد بلا موقع`;
+    }
+  }
+  if (
+    tabId === "delivery" &&
+    n("maxOrderDistanceKm") < n("nearbyRadiusKm") * n("deliveryDistanceFactor")
+  ) {
+    return `${FIELD_LABELS.maxOrderDistanceKm}: لا تقل عن مسافة لبابك × معامل المسافة`;
   }
   return null;
 };
@@ -614,6 +687,12 @@ export const SettingsPage: React.FC = () => {
       return;
     }
 
+    const crossErr = crossCheck(tab.id, formState);
+    if (crossErr) {
+      toast.error(crossErr);
+      return;
+    }
+
     if (Object.keys(getTabChanges(tab)).length === 0) {
       toast.info("لا توجد تغييرات");
       return;
@@ -640,8 +719,13 @@ export const SettingsPage: React.FC = () => {
             f.error?.code === "23514" ||
             f.error?.message?.includes("INVALID_HOME_SECTION_SETTING")
         );
+        const isCombination = failed.some((f) =>
+          f.error?.message?.includes("INVALID_DISPATCH_SETTING_COMBINATION")
+        );
         toast.error(
-          isInvalidHome
+          isCombination
+            ? "القيم لا تتوافق: تحقق من عرض الحلقة ومدة الاستبعاد والإنزال التلقائي وأقصى مسافة الطلب"
+            : isInvalidHome
             ? "قيمة غير صالحة لإعداد أقسام الشاشة الرئيسية. راجع الحدود المسموحة."
             : isRls
             ? "ليست لديك صلاحية لهذه العملية."
