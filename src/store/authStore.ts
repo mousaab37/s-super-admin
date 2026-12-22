@@ -33,10 +33,11 @@ interface MyPermissions {
 
 type StaffLookup =
   | { ok: true; user: AdminUser }
-  | { ok: false; reason: "not_staff" | "inactive" };
+  | { ok: false; reason: "not_staff" | "inactive" | "lookup_failed" };
 
 const NOT_STAFF_ERROR = "غير مصرح لك بالدخول، لوحة الإدارة مخصصة لموظفي الإدارة فقط.";
 const INACTIVE_ERROR = "تم إيقاف حسابك، تواصل مع المشرف العام.";
+const LOOKUP_FAILED_ERROR = "تعذر التحقق من صلاحياتك بسبب مشكلة في الاتصال. حدّث الصفحة أو أعد تسجيل الدخول.";
 
 /** Reads profile + server-side permissions and decides whether this auth user may enter the panel. */
 async function lookupStaff(authUser: {
@@ -46,7 +47,9 @@ async function lookupStaff(authUser: {
 }, fallbackEmail: string): Promise<StaffLookup> {
   const { data: perms, error: permsError } = await supabase.rpc("my_permissions");
   const my = perms as MyPermissions | null;
-  if (permsError || !my || !my.is_staff) return { ok: false, reason: "not_staff" };
+  // my_permissions always returns an object, so an error or null is a failed lookup, not a "not staff" answer.
+  if (permsError || !my) return { ok: false, reason: "lookup_failed" };
+  if (!my.is_staff) return { ok: false, reason: "not_staff" };
   if (!my.is_active) return { ok: false, reason: "inactive" };
 
   const { data: profile } = await supabase
@@ -129,6 +132,10 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       // 2. Verify staff status and permissions on the server
       const lookup = await lookupStaff(data.user, cleanEmail);
       if (!lookup.ok) {
+        if (lookup.reason === "lookup_failed") {
+          set({ lastAuthError: LOOKUP_FAILED_ERROR });
+          return { success: false, error: LOOKUP_FAILED_ERROR };
+        }
         await supabase.auth.signOut();
         const err = lookup.reason === "inactive" ? INACTIVE_ERROR : NOT_STAFF_ERROR;
         set({ user: null, token: null, isAuthenticated: false, lastAuthError: err });
@@ -200,13 +207,19 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       // The page stays usable during a re-check, so the user may have logged out meanwhile.
       if (isRecheck && get().user?.id !== user.id) return;
       if (!lookup.ok) {
-        await supabase.auth.signOut();
+        const lookupFailed = lookup.reason === "lookup_failed";
+        // Unconfirmed either way: keep an already verified user, let nobody new in, and keep the session for a retry.
+        if (lookupFailed && get().user?.id === user.id) {
+          set({ isLoadingSession: false });
+          return;
+        }
+        if (!lookupFailed) await supabase.auth.signOut();
         set({
           user: null,
           token: null,
           isAuthenticated: false,
           isLoadingSession: false,
-          lastAuthError: lookup.reason === "inactive" ? INACTIVE_ERROR : null,
+          lastAuthError: lookupFailed ? LOOKUP_FAILED_ERROR : lookup.reason === "inactive" ? INACTIVE_ERROR : null,
         });
         return;
       }
