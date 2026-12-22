@@ -299,6 +299,7 @@ export interface OrderDiscountRecord {
   reversedAt?: string | null;
   createdAt: string;
   customerName?: string;
+  customerPhone?: string;
   restaurantName?: string;
   itemName?: string;
 }

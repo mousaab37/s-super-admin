@@ -11,6 +11,7 @@ import {
   Power,
   RefreshCw,
   Pencil,
+  FileText,
 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
@@ -34,6 +35,7 @@ import {
 } from "../components/ui/select";
 import { Label } from "../components/ui/label";
 import { Input } from "../components/ui/input";
+import { PromoUsageLogModal } from "../features/promotions/components/PromoUsageLogModal";
 import { restaurantsSupabaseApi } from "../features/restaurants/api/restaurantsSupabaseApi";
 import {
   promotionsApi,
@@ -48,7 +50,8 @@ import {
 } from "../features/promotions/components/ScheduleFields";
 import { RLS_MESSAGE, isRlsError, promoLimitMessage } from "../features/promotions/utils/promoErrors";
 import { LimitsFields, limitsToPayload, type LimitsValue } from "../features/promotions/components/LimitsFields";
-import { computePromoStatus } from "../features/promotions/utils/promoStatus";
+import { computePromoStatus, isArchivedStatus } from "../features/promotions/utils/promoStatus";
+import { PromoStatusSelect, PromoViewTabs, type PromoView } from "../features/promotions/components/PromoViewFilter";
 import { ScopeFields } from "../features/promotions/components/ScopeFields";
 import {
   EMPTY_SCOPE,
@@ -60,7 +63,7 @@ import {
 } from "../features/promotions/utils/platformOfferScope";
 import { listZones } from "../features/zones/api/zonesApi";
 import type { Zone } from "../features/zones/types";
-import { formatCurrency, formatDamascusDate, toDamascusDateInput } from "../lib/utils";
+import { formatCurrency, formatDamascusDate, toDamascusDateInput, matchesSearch } from "../lib/utils";
 import type {
   Coupon,
   ItemDiscountType,
@@ -285,6 +288,7 @@ export const PlatformOffersPage: React.FC = () => {
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
+  const [view, setView] = useState<PromoView>("current");
   const [statusFilter, setStatusFilter] = useState<"all" | PromoDerivedStatus>("all");
   const [scopeFilter, setScopeFilter] = useState<"any" | PlatformOfferScope>("any");
   const [kindFilter, setKindFilter] = useState<"all" | Row["kind"]>("all");
@@ -293,6 +297,7 @@ export const PlatformOffersPage: React.FC = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingOffer, setEditingOffer] = useState<Row | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Row | null>(null);
+  const [logTarget, setLogTarget] = useState<Row | null>(null);
   const [form, setForm] = useState<OfferFormState>(emptyForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -380,7 +385,7 @@ export const PlatformOffersPage: React.FC = () => {
       }
       if (res.error) {
         if (isCoupon && res.error.code === "23505") {
-          toast.error("هذا الرمز مستخدم مسبقاً");
+          toast.error("هذا الرمز مستخدم مسبقاً (قد يكون في المؤرشفة)");
           return;
         }
         reportError(res.error, editingOffer ? "فشل تعديل العرض" : "فشل إنشاء العرض");
@@ -408,7 +413,7 @@ export const PlatformOffersPage: React.FC = () => {
       reportError(res.error, "فشل تحديث الحالة");
       return;
     }
-    toast.info(next ? `تم تفعيل العرض "${offer.title}"` : `تم إيقاف العرض "${offer.title}" مؤقتاً`);
+    toast.info(next ? `تم تفعيل العرض "${offer.title}"` : `تم إيقاف العرض "${offer.title}" ونقله إلى المؤرشفة`);
     loadData();
   };
 
@@ -422,7 +427,11 @@ export const PlatformOffersPage: React.FC = () => {
       reportError(res.error, "فشل حذف العرض");
       return;
     }
-    toast.success(`تم حذف العرض "${deleteTarget.title}"`);
+    if (res.archived) {
+      toast.info(`"${deleteTarget.title}" له استخدامات سابقة، فحُفظ في المؤرشفة`);
+    } else {
+      toast.success(`تم حذف العرض "${deleteTarget.title}"`);
+    }
     setDeleteTarget(null);
     loadData();
   };
@@ -450,22 +459,18 @@ export const PlatformOffersPage: React.FC = () => {
     [offers, coupons, categories, restaurants, areas]
   );
 
+  const archivedCount = offersWithStatus.filter((x) => isArchivedStatus(x.statusInfo.status)).length;
+
   const filteredOffers = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
     return offersWithStatus.filter((offer) => {
-      if (q) {
-        const matches =
-          offer.title.toLowerCase().includes(q) ||
-          offer.scopeLabel.toLowerCase().includes(q) ||
-          (offer.code ?? "").toLowerCase().includes(q);
-        if (!matches) return false;
-      }
+      if (!matchesSearch(searchQuery, offer.title, offer.scopeLabel, offer.code)) return false;
+      if (isArchivedStatus(offer.statusInfo.status) !== (view === "archived")) return false;
       if (statusFilter !== "all" && offer.statusInfo.status !== statusFilter) return false;
       if (scopeFilter !== "any" && offer.scopeValue.scope !== scopeFilter) return false;
       if (kindFilter !== "all" && offer.kind !== kindFilter) return false;
       return true;
     });
-  }, [offersWithStatus, searchQuery, statusFilter, scopeFilter, kindFilter]);
+  }, [offersWithStatus, view, searchQuery, statusFilter, scopeFilter, kindFilter]);
 
   const columns: ColumnDef<(typeof offersWithStatus)[number]>[] = [
     {
@@ -582,6 +587,15 @@ export const PlatformOffersPage: React.FC = () => {
         const canDeleteRow = offer.kind === "coupon" ? canDeleteCoupon : canDelete;
         return (
           <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="iconSm"
+              onClick={() => setLogTarget(offer)}
+              title="سجل الاستخدامات"
+              className="text-primary hover:text-primary hover:bg-primary/10"
+            >
+              <FileText className="w-3.5 h-3.5" />
+            </Button>
             {canEditRow && (<Button
               variant="ghost"
               size="iconSm"
@@ -595,7 +609,7 @@ export const PlatformOffersPage: React.FC = () => {
               variant="ghost"
               size="iconSm"
               onClick={() => handleToggleActive(offer)}
-              title={offer.isActive ? "إيقاف العرض مؤقتاً" : "تفعيل العرض"}
+              title={offer.isActive ? "إيقاف ونقل إلى المؤرشفة" : "تفعيل العرض"}
               className={
                 offer.isActive
                   ? "text-warning-strong hover:text-warning-strong hover:bg-warning/10"
@@ -647,6 +661,16 @@ export const PlatformOffersPage: React.FC = () => {
         إن كان على الصنف عرض من المطعم، يُطبَّق عرض المطعم بدل عرض المنصة. الحدود والميزانية توقف العرض تلقائياً.
       </p>
 
+      <PromoViewTabs
+        value={view}
+        onChange={(v) => {
+          setView(v);
+          setStatusFilter("all");
+        }}
+        currentCount={offersWithStatus.length - archivedCount}
+        archivedCount={archivedCount}
+      />
+
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex-1 min-w-[200px]">
           <Input
@@ -685,31 +709,20 @@ export const PlatformOffersPage: React.FC = () => {
           </Select>
         </div>
 
-        <div className="w-[150px]">
-          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as "all" | PromoDerivedStatus)}>
-            <SelectTrigger className="text-xs h-9">
-              <SelectValue placeholder="الحالة" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">كافة الحالات</SelectItem>
-              <SelectItem value="ACTIVE">نشط وسارٍ</SelectItem>
-              <SelectItem value="SCHEDULED">مجدول</SelectItem>
-              <SelectItem value="PAUSED">موقوف مؤقتاً</SelectItem>
-              <SelectItem value="EXPIRED">منتهي الصلاحية</SelectItem>
-              <SelectItem value="EXHAUSTED">نفدت الميزانية/الحد</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <PromoStatusSelect view={view} value={statusFilter} onChange={setStatusFilter} />
       </div>
 
       <DataTable
         columns={columns}
         data={filteredOffers}
         isLoading={isLoading}
-        searchColumnKey="title"
-        searchPlaceholder="بحث سريع في العروض المعروضة..."
-        emptyTitle="لا توجد عروض منصة"
-        emptyDescription="أنشئ أول عرض على تصنيف مطاعم أو مطعم أو كل المنصة."
+        enableGlobalFilter={false}
+        emptyTitle={view === "archived" ? "لا شيء في المؤرشفة" : "لا توجد عروض منصة"}
+        emptyDescription={
+          view === "archived"
+            ? "ما يتوقف أو تنتهي صلاحيته أو تنفد ميزانيته ينتقل إلى هنا تلقائياً."
+            : "أنشئ أول عرض على تصنيف مطاعم أو مطعم أو كل المنصة."
+        }
       />
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -899,12 +912,27 @@ export const PlatformOffersPage: React.FC = () => {
         </DialogContent>
       </Dialog>
 
+      {logTarget && (
+        <PromoUsageLogModal
+          isOpen
+          onClose={() => setLogTarget(null)}
+          title={logTarget.title}
+          codeOrLabel={logTarget.code ?? "عرض المنصة"}
+          source={logTarget.kind === "coupon" ? "COUPON" : "PLATFORM_OFFER"}
+          targetId={logTarget.id}
+          usedCount={logTarget.usedCount}
+          spentAmount={logTarget.spentAmount}
+          budgetAmount={logTarget.budgetAmount}
+          totalRedemptionLimit={logTarget.totalRedemptionLimit}
+        />
+      )}
+
       <ConfirmDialog
         isOpen={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
         title="حذف عرض المنصة"
-        description={`هل أنت متأكد من حذف العرض "${deleteTarget?.title}" نهائياً؟`}
+        description={`إن استُعمل "${deleteTarget?.title}" في أي طلب فسيُنقل إلى المؤرشفة مع سجل استخداماته، وإلا يُحذف نهائياً.`}
         confirmLabel="تأكيد الحذف"
         cancelLabel="تراجع"
         variant="destructive"

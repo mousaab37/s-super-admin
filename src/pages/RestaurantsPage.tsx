@@ -46,7 +46,7 @@ import { ResetPasswordModal } from "../components/shared/ResetPasswordModal";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
 import { EmptyState } from "../components/shared/EmptyState";
 import { useAuthStore } from "../store/authStore";
-import { formatCurrency } from "../lib/utils";
+import { formatCurrency, matchesSearch } from "../lib/utils";
 import type { Restaurant } from "../types";
 import { hasPermission } from "../lib/roles";
 import { useZones } from "../features/zones/hooks/useZones";
@@ -258,15 +258,7 @@ export const RestaurantsPage: React.FC = () => {
     if (homeFilter === "featured" && !r.isFeatured) return false;
     if (homeFilter === "familiar" && !r.isFamiliarBrand) return false;
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      const matchName = r.restaurantName.toLowerCase().includes(q);
-      const matchAddress = r.address.toLowerCase().includes(q);
-      const matchPhone = r.phone.includes(q);
-      return matchName || matchAddress || matchPhone;
-    }
-
-    return true;
+    return matchesSearch(searchQuery, r.restaurantName, r.address, r.phone);
   });
 
   // Calculate live stats

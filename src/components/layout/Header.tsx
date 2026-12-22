@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -6,17 +6,14 @@ import {
   Menu,
   Globe,
   LogOut,
-  Search,
   Check,
   Volume2,
   VolumeX,
-  X,
 } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 import { useNotificationsStore } from "../../store/notificationsStore";
 import { setAppLanguage } from "../../lib/i18n";
 import { Button } from "../ui/button";
-import { Input } from "../ui/input";
 import { Avatar } from "../ui/avatar";
 import sombsLogo from "../../assets/logo.jpg";
 import {
@@ -27,13 +24,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
-import { Badge } from "../../components/ui/badge";
 import { ROLE_LABELS, hasPermission } from "../../lib/roles";
 import { useOrderingStatus } from "../../features/ordering/hooks/useOrdering";
 import { reasonText, untilText } from "../../features/ordering/statusText";
-import { useQuickSearch, QUICK_SEARCH_MIN_CHARS } from "../../features/search/api/quickSearchApi";
-import { ORDER_STATUS_LABELS_AR } from "../../features/orders/statusLabels";
-import type { OrderStatus } from "../../features/orders/types";
+import { QuickSearch } from "../../features/search/components/QuickSearch";
 
 interface HeaderProps {
   onMobileMenuToggle: () => void;
@@ -47,50 +41,6 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
   const orderingQ = useOrderingStatus();
   const ordering = orderingQ.isError ? undefined : orderingQ.data;
   const canViewSettings = hasPermission(user, "settings.view");
-  const canViewAudit = hasPermission(user, "audit.view");
-
-  const [searchQuery, setSearchQuery] = useState("");
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const searchContainerRef = useRef<HTMLDivElement>(null);
-
-  // Close search popover on outside click
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
-        setIsSearchOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const trimmedQuery = searchQuery.trim();
-  const quick = useQuickSearch(searchQuery);
-  const totalResults = quick.data
-    ? quick.data.restaurants.length + quick.data.drivers.length + quick.data.orders.length
-    : 0;
-
-  const go = (path: string) => {
-    navigate(path);
-    setIsSearchOpen(false);
-    setSearchQuery("");
-  };
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!trimmedQuery) return;
-
-    const d = quick.data;
-    if (d && d.restaurants.length > 0) {
-      navigate(`/restaurants?search=${encodeURIComponent(trimmedQuery)}`);
-    } else if (d && d.drivers.length > 0) {
-      navigate(`/drivers?search=${encodeURIComponent(trimmedQuery)}`);
-    } else {
-      navigate(`/orders?search=${encodeURIComponent(trimmedQuery)}`);
-    }
-    setIsSearchOpen(false);
-    setSearchQuery("");
-  };
 
   const handleLanguageChange = (lang: "ar" | "en") => {
     setAppLanguage(lang);
@@ -126,115 +76,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
           </span>
         </div>
 
-        {/* Global Active Quick Search Input */}
-        <div ref={searchContainerRef} className="relative hidden md:flex items-center w-64 lg:w-80">
-          <form onSubmit={handleSearchSubmit} className="w-full relative">
-            <Search className="absolute start-3 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <Input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setIsSearchOpen(true);
-              }}
-              onFocus={() => {
-                if (searchQuery.trim()) setIsSearchOpen(true);
-              }}
-              placeholder="بحث سريع (مطاعم، كباتن، طلبات)..."
-              className="h-9 w-full rounded-lg bg-background ps-9 pe-8 text-xs border-border text-foreground transition-all"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery("");
-                  setIsSearchOpen(false);
-                }}
-                className="absolute end-2.5 top-2.5 text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </form>
-
-          {/* Quick Search Popover Result Dropdown */}
-          {isSearchOpen && trimmedQuery && (
-            <div className="absolute top-full start-0 mt-2 w-80 sm:w-96 rounded-lg border border-border bg-popover text-popover-foreground p-2 z-50 text-start">
-              {trimmedQuery.length < QUICK_SEARCH_MIN_CHARS ? (
-                <div className="p-4 text-center text-xs text-muted-foreground">اكتب حرفين على الأقل</div>
-              ) : quick.isError ? (
-                <div className="p-4 text-center text-xs text-destructive">تعذّر البحث، حاول مرة أخرى</div>
-              ) : quick.isLoading || quick.pending || !quick.data ? (
-                <div className="p-4 text-center text-xs text-muted-foreground">جارٍ البحث...</div>
-              ) : totalResults === 0 ? (
-                <div className="p-4 text-center text-xs text-muted-foreground">لا نتائج</div>
-              ) : (
-                <div className="space-y-2">
-                  {quick.data.restaurants.length > 0 && (
-                    <div>
-                      <div className="px-2 py-1 text-xs font-medium text-muted-foreground">المطاعم</div>
-                      {quick.data.restaurants.map((r) => (
-                        <button
-                          key={r.id}
-                          type="button"
-                          onClick={() => go(`/restaurants?search=${encodeURIComponent(r.name)}`)}
-                          className="flex w-full items-center gap-2.5 rounded-md p-2 text-start transition-colors hover:bg-muted"
-                        >
-                          <p className="min-w-0 flex-1 text-sm font-medium text-foreground truncate">{r.name}</p>
-                          {!r.isActive && <Badge variant="secondary">غير نشط</Badge>}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {quick.data.drivers.length > 0 && (
-                    <div className="pt-1 border-t">
-                      <div className="px-2 py-1 text-xs font-medium text-muted-foreground">الكباتن</div>
-                      {quick.data.drivers.map((d) => (
-                        <button
-                          key={d.id}
-                          type="button"
-                          onClick={() => go(`/drivers?search=${encodeURIComponent(d.name)}`)}
-                          className="flex w-full items-center gap-2.5 rounded-md p-2 text-start transition-colors hover:bg-muted"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-medium text-foreground truncate">{d.name}</p>
-                            <p className="text-xs text-muted-foreground truncate"><bdi dir="ltr">{d.phone}</bdi></p>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {quick.data.orders.length > 0 && (
-                    <div className="pt-1 border-t">
-                      <div className="px-2 py-1 text-xs font-medium text-muted-foreground">الطلبات</div>
-                      {quick.data.orders.map((o) => (
-                        <button
-                          key={o.id}
-                          type="button"
-                          onClick={() =>
-                            go(
-                              canViewAudit
-                                ? `/logs/order?order=${encodeURIComponent(o.orderNumber)}`
-                                : `/orders?search=${encodeURIComponent(o.orderNumber)}`,
-                            )
-                          }
-                          className="flex w-full items-center gap-2.5 rounded-md p-2 text-start transition-colors hover:bg-muted"
-                        >
-                          <p className="min-w-0 flex-1 text-sm font-medium text-foreground font-mono">#{o.orderNumber}</p>
-                          <Badge variant="secondary">
-                            {ORDER_STATUS_LABELS_AR[o.status as OrderStatus] ?? o.status}
-                          </Badge>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        <QuickSearch />
       </div>
 
       {/* Right / End Section: Language, Theme, Notifications, User Menu */}

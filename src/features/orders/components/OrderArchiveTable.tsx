@@ -19,6 +19,7 @@ import {
   useAssignDriver,
 } from "../hooks/useOrders";
 import { formatCurrency, formatDate } from "../../../lib/utils";
+import { useDebouncedValue } from "../../../lib/useDebouncedValue";
 import { OrderDetailsDialog } from "./OrderDetailsDialog";
 import { OrderStatusTransitionModal } from "./OrderStatusTransitionModal";
 import { AssignDriverModal } from "./AssignDriverModal";
@@ -45,8 +46,9 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
     pageSize: 10,
   });
 
+  const debouncedSearch = useDebouncedValue(filters.search);
   const { data, isLoading, isError, isPlaceholderData, refetch, isFetching } =
-    useOrderArchive(filters);
+    useOrderArchive({ ...filters, search: debouncedSearch });
   const confirmPaymentMutation = useConfirmPayment();
   const updateStatusMutation = useUpdateOrderStatus();
   const assignDriverMutation = useAssignDriver();
@@ -168,10 +170,11 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
             {/* Search Input */}
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground">
-                رقم الطلب
+                بحث
               </label>
               <Input
-                placeholder="رقم الطلب..."
+                placeholder="رقم الطلب أو اسم الزبون أو هاتفه..."
+                aria-label="بحث في الأرشيف"
                 value={filters.search}
                 onChange={(e) =>
                   setFilters((prev) => ({ ...prev, search: e.target.value, page: 1 }))

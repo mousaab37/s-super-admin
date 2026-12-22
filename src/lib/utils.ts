@@ -19,6 +19,28 @@ export function toLatinDigits(value: string): string {
   });
 }
 
+const foldForSearch = (value: string) =>
+  toLatinDigits(value)
+    .trim()
+    .toLowerCase()
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/[\u064B-\u0652\u0640]/g, "");
+
+/** بحث يتجاهل الهمزات والتاء المربوطة والتشكيل، ويطابق 09.. مع +9639..؛ نفس قواعد admin_search_match على الخادم. */
+export function matchesSearch(query: string, ...fields: unknown[]): boolean {
+  const q = foldForSearch(query).replace(/^#+/, "");
+  if (!q) return true;
+  const texts = fields.filter((f) => f !== null && f !== undefined).map(String);
+  if (texts.some((text) => foldForSearch(text).includes(q))) return true;
+  if (!/^[+0-9 ()-]+$/.test(q)) return false;
+  const digits = q.replace(/\D/g, "").replace(/^(00963|963|0)/, "");
+  if (digits.length < 2) return false;
+  // 9 أرقام فأكثر: هاتف، وليس مبلغاً أو عدداً
+  return texts.map((text) => text.replace(/\D/g, "")).some((d) => d.length >= 9 && d.includes(digits));
+}
+
 /** رقم بفواصل آلاف وأرقام لاتينية (للمحاور والعدّادات). */
 export function formatNumber(n: number): string {
   return new Intl.NumberFormat(APP_LOCALE, { notation: "compact", maximumFractionDigits: 1 }).format(n);

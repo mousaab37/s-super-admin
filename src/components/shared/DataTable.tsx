@@ -8,6 +8,7 @@ import {
   getFilteredRowModel,
   type SortingState,
   type ColumnFiltersState,
+  type Row,
   useReactTable,
 } from "@tanstack/react-table";
 import { useTranslation } from "react-i18next";
@@ -20,6 +21,7 @@ import {
   TableRow,
 } from "../ui/table";
 import { Button } from "../ui/button";
+import { matchesSearch } from "../../lib/utils";
 import { Input } from "../ui/input";
 import {
   Select,
@@ -81,6 +83,9 @@ function cellClass(meta: DataTableColumnMeta): string {
     .join(" ");
 }
 
+const searchFilter = (row: Row<any>, columnId: string, query: string) =>
+  matchesSearch(query, row.getValue(columnId));
+
 export function DataTable<TData, TValue>({
   columns,
   data,
@@ -111,6 +116,8 @@ export function DataTable<TData, TValue>({
   const table = useReactTable({
     data,
     columns,
+    defaultColumn: { filterFn: searchFilter },
+    globalFilterFn: searchFilter,
     state: {
       sorting,
       columnFilters,

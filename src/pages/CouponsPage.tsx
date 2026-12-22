@@ -50,8 +50,9 @@ import {
 } from "../features/promotions/components/ScheduleFields";
 import { RLS_MESSAGE, isRlsError, promoLimitMessage } from "../features/promotions/utils/promoErrors";
 import { LimitsFields, limitsToPayload, type LimitsValue } from "../features/promotions/components/LimitsFields";
-import { computePromoStatus, formatWeekdays } from "../features/promotions/utils/promoStatus";
-import { formatCurrency, formatDamascusDate, toDamascusDateInput } from "../lib/utils";
+import { computePromoStatus, formatWeekdays, isArchivedStatus } from "../features/promotions/utils/promoStatus";
+import { PromoStatusSelect, PromoViewTabs, type PromoView } from "../features/promotions/components/PromoViewFilter";
+import { formatCurrency, formatDamascusDate, toDamascusDateInput, matchesSearch } from "../lib/utils";
 import type { Coupon, Restaurant, PromoDerivedStatus, PromoSettings } from "../types";
 import { useCan } from "../lib/roles";
 
@@ -66,6 +67,7 @@ export const CouponsPage: React.FC = () => {
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
+  const [view, setView] = useState<PromoView>("current");
   const [statusFilter, setStatusFilter] = useState<"all" | PromoDerivedStatus>("all");
   const [restaurantFilter, setRestaurantFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<"all" | "percentage" | "fixed">("all");
@@ -229,7 +231,7 @@ export const CouponsPage: React.FC = () => {
             return;
           }
           if (res.error.code === "23505") {
-            toast.error("هذا الكود مستعمل في كوبون آخر");
+            toast.error("هذا الكود مستعمل في كوبون آخر (قد يكون في المؤرشفة)");
             return;
           }
           toast.error(`فشل تعديل الكوبون: ${res.error.message}`);
@@ -267,7 +269,7 @@ export const CouponsPage: React.FC = () => {
             return;
           }
           if (res.error.code === "23505") {
-            toast.error("هذا الكود مستعمل في كوبون آخر");
+            toast.error("هذا الكود مستعمل في كوبون آخر (قد يكون في المؤرشفة)");
             return;
           }
           toast.error(`فشل إنشاء الكوبون: ${res.error.message}`);
@@ -295,7 +297,7 @@ export const CouponsPage: React.FC = () => {
         toast.error(`فشل تحديث الحالة: ${res.error.message}`);
         return;
       }
-      toast.info(next ? `تم تفعيل الكوبون "${cp.code}"` : `تم إيقاف الكوبون "${cp.code}" مؤقتاً`);
+      toast.info(next ? `تم تفعيل الكوبون "${cp.code}"` : `تم إيقاف الكوبون "${cp.code}" ونقله إلى المؤرشفة`);
       loadData();
     } catch (err: any) {
       toast.error(err.message || "فشل التحديث");
@@ -311,7 +313,11 @@ export const CouponsPage: React.FC = () => {
         toast.error(`فشل حذف الكوبون: ${res.error.message}`);
         return;
       }
-      toast.success(`تم حذف الكوبون "${deleteTarget.code}"`);
+      if (res.archived) {
+        toast.info(`"${deleteTarget.code}" له استخدامات سابقة، فحُفظ في المؤرشفة`);
+      } else {
+        toast.success(`تم حذف الكوبون "${deleteTarget.code}"`);
+      }
       setIsDeleteDialogOpen(false);
       loadData();
     } catch (err: any) {
@@ -338,17 +344,14 @@ export const CouponsPage: React.FC = () => {
     });
   }, [coupons]);
 
+  const archivedCount = couponsWithStatus.filter((x) => isArchivedStatus(x.statusInfo.status)).length;
+
   // Filtered coupons
   const filteredCoupons = useMemo(() => {
     return couponsWithStatus.filter((cp) => {
       // Search
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const codeMatch = cp.code.toLowerCase().includes(q);
-        const titleMatch = (cp.title || "").toLowerCase().includes(q);
-        const restMatch = cp.restaurantName.toLowerCase().includes(q);
-        if (!codeMatch && !titleMatch && !restMatch) return false;
-      }
+      if (!matchesSearch(searchQuery, cp.code, cp.title, cp.restaurantName)) return false;
+      if (isArchivedStatus(cp.statusInfo.status) !== (view === "archived")) return false;
       // Status
       if (statusFilter !== "all" && cp.statusInfo.status !== statusFilter) {
         return false;
@@ -367,7 +370,7 @@ export const CouponsPage: React.FC = () => {
       }
       return true;
     });
-  }, [couponsWithStatus, searchQuery, statusFilter, restaurantFilter, typeFilter, visibilityFilter]);
+  }, [couponsWithStatus, view, searchQuery, statusFilter, restaurantFilter, typeFilter, visibilityFilter]);
 
   // Overall KPIs
   const kpis = useMemo(() => {
@@ -495,7 +498,7 @@ export const CouponsPage: React.FC = () => {
       header: "الإجراءات",
       cell: ({ row }) => {
         const cp = row.original;
-        const toggleTitle = cp.isActive ? "إيقاف الكوبون مؤقتاً" : "تفعيل الكوبون";
+        const toggleTitle = cp.isActive ? "إيقاف ونقل إلى المؤرشفة" : "تفعيل الكوبون";
         return (
           <div className="flex items-center gap-1">
             <Button
@@ -572,6 +575,16 @@ export const CouponsPage: React.FC = () => {
         {promoSettings && ` · سقف الخصم ${promoSettings.promoMaxDiscountPercent}%`}
       </p>
 
+      <PromoViewTabs
+        value={view}
+        onChange={(v) => {
+          setView(v);
+          setStatusFilter("all");
+        }}
+        currentCount={couponsWithStatus.length - archivedCount}
+        archivedCount={archivedCount}
+      />
+
       <div className="flex flex-wrap items-center gap-3">
         {/* Search Input */}
         <div className="flex-1 min-w-[200px]">
@@ -601,21 +614,7 @@ export const CouponsPage: React.FC = () => {
         </div>
 
         {/* Status Filter */}
-        <div className="w-[150px]">
-          <Select value={statusFilter} onValueChange={(val: any) => setStatusFilter(val)}>
-            <SelectTrigger className="text-xs h-9">
-              <SelectValue placeholder="الحالة المشتقة" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">كافة الحالات</SelectItem>
-              <SelectItem value="ACTIVE">نشط وسارٍ</SelectItem>
-              <SelectItem value="SCHEDULED">مجدول</SelectItem>
-              <SelectItem value="PAUSED">موقوف مؤقتاً</SelectItem>
-              <SelectItem value="EXPIRED">منتهي الصلاحية</SelectItem>
-              <SelectItem value="EXHAUSTED">نفدت الميزانية/الحد</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <PromoStatusSelect view={view} value={statusFilter} onChange={setStatusFilter} />
 
         {/* Type Filter */}
         <div className="w-[140px]">
@@ -650,10 +649,13 @@ export const CouponsPage: React.FC = () => {
       <DataTable
         columns={columns}
         data={filteredCoupons}
-        searchColumnKey="code"
-        searchPlaceholder="بحث سريع في الرموز المعروضة..."
-        emptyTitle="لا توجد كوبونات تطابق هذا الاستعلام"
-        emptyDescription="يمكنك إضافة كوبون خصم جديد وربطه بأحد المطاعم المسجلة."
+        enableGlobalFilter={false}
+        emptyTitle={view === "archived" ? "لا شيء في المؤرشفة" : "لا توجد كوبونات تطابق هذا الاستعلام"}
+        emptyDescription={
+          view === "archived"
+            ? "ما يتوقف أو تنتهي صلاحيته أو تنفد ميزانيته ينتقل إلى هنا تلقائياً."
+            : "يمكنك إضافة كوبون خصم جديد وربطه بأحد المطاعم المسجلة."
+        }
       />
 
       {/* Create / Edit Dialog */}
@@ -863,7 +865,7 @@ export const CouponsPage: React.FC = () => {
         onClose={() => setIsDeleteDialogOpen(false)}
         onConfirm={handleConfirmDelete}
         title="حذف كوبون الخصم"
-        description={`هل أنت متأكد من حذف الكوبون "${deleteTarget?.code}" نهائياً؟ إذا كان له سجلات سابقة فسيتم الاحتفاظ بالقيود التاريخية.`}
+        description={`إن استُعمل "${deleteTarget?.code}" في أي طلب فسيُنقل إلى المؤرشفة مع سجل استخداماته، وإلا يُحذف نهائياً.`}
         confirmLabel="تأكيد الحذف"
         cancelLabel="تراجع"
         variant="destructive"

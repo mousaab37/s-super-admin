@@ -177,7 +177,13 @@ export const ClientsPage: React.FC = () => {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedId = searchParams.get("customer");
+  const setSelectedId = (id: string | null) => {
+    const next = new URLSearchParams(searchParams);
+    if (id) next.set("customer", id);
+    else next.delete("customer");
+    setSearchParams(next, { replace: true });
+  };
   const [target, setTarget] = useState<BlockTarget | null>(null);
 
   useEffect(() => {

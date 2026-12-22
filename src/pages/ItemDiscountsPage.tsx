@@ -48,8 +48,9 @@ import {
 } from "../features/promotions/components/ScheduleFields";
 import { RLS_MESSAGE, isRlsError, promoLimitMessage } from "../features/promotions/utils/promoErrors";
 import { LimitsFields, limitsToPayload, type LimitsValue } from "../features/promotions/components/LimitsFields";
-import { computePromoStatus, formatWeekdays } from "../features/promotions/utils/promoStatus";
-import { formatCurrency, formatDamascusDate, toDamascusDateInput } from "../lib/utils";
+import { computePromoStatus, formatWeekdays, isArchivedStatus } from "../features/promotions/utils/promoStatus";
+import { PromoStatusSelect, PromoViewTabs, type PromoView } from "../features/promotions/components/PromoViewFilter";
+import { formatCurrency, formatDamascusDate, toDamascusDateInput, matchesSearch } from "../lib/utils";
 import type { ItemDiscount, Restaurant, PromoDerivedStatus, PromoSettings } from "../types";
 import { useCan } from "../lib/roles";
 
@@ -64,6 +65,7 @@ export const ItemDiscountsPage: React.FC = () => {
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
+  const [view, setView] = useState<PromoView>("current");
   const [statusFilter, setStatusFilter] = useState<"all" | PromoDerivedStatus>("all");
   const [restaurantFilter, setRestaurantFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<"all" | "percent" | "fixed_amount" | "free_delivery">("all");
@@ -301,7 +303,7 @@ export const ItemDiscountsPage: React.FC = () => {
         toast.error(`فشل تحديث الحالة: ${res.error.message}`);
         return;
       }
-      toast.info(next ? `تم تفعيل العرض "${offer.title}"` : `تم إيقاف العرض "${offer.title}" مؤقتاً`);
+      toast.info(next ? `تم تفعيل العرض "${offer.title}"` : `تم إيقاف العرض "${offer.title}" ونقله إلى المؤرشفة`);
       loadData();
     } catch (err: any) {
       toast.error(err.message || "فشل التحديث");
@@ -317,7 +319,11 @@ export const ItemDiscountsPage: React.FC = () => {
         toast.error(`فشل حذف العرض: ${res.error.message}`);
         return;
       }
-      toast.success(`تم حذف العرض "${deleteTarget.title}"`);
+      if (res.archived) {
+        toast.info(`"${deleteTarget.title}" له استخدامات سابقة، فحُفظ في المؤرشفة`);
+      } else {
+        toast.success(`تم حذف العرض "${deleteTarget.title}"`);
+      }
       setIsDeleteDialogOpen(false);
       loadData();
     } catch (err: any) {
@@ -344,16 +350,13 @@ export const ItemDiscountsPage: React.FC = () => {
     });
   }, [offers]);
 
+  const archivedCount = offersWithStatus.filter((x) => isArchivedStatus(x.statusInfo.status)).length;
+
   // Filtered offers
   const filteredOffers = useMemo(() => {
     return offersWithStatus.filter((offer) => {
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const titleMatch = offer.title.toLowerCase().includes(q);
-        const itemMatch = (offer.menuItemName || "").toLowerCase().includes(q);
-        const restMatch = (offer.restaurantName || "").toLowerCase().includes(q);
-        if (!titleMatch && !itemMatch && !restMatch) return false;
-      }
+      if (!matchesSearch(searchQuery, offer.title, offer.menuItemName, offer.restaurantName)) return false;
+      if (isArchivedStatus(offer.statusInfo.status) !== (view === "archived")) return false;
       if (statusFilter !== "all" && offer.statusInfo.status !== statusFilter) {
         return false;
       }
@@ -366,7 +369,7 @@ export const ItemDiscountsPage: React.FC = () => {
       }
       return true;
     });
-  }, [offersWithStatus, searchQuery, statusFilter, restaurantFilter, typeFilter]);
+  }, [offersWithStatus, view, searchQuery, statusFilter, restaurantFilter, typeFilter]);
 
   // KPIs
   const kpis = useMemo(() => {
@@ -476,7 +479,7 @@ export const ItemDiscountsPage: React.FC = () => {
       header: "الإجراءات",
       cell: ({ row }) => {
         const offer = row.original;
-        const toggleTitle = offer.isActive ? "إيقاف العرض مؤقتاً" : "تفعيل العرض";
+        const toggleTitle = offer.isActive ? "إيقاف ونقل إلى المؤرشفة" : "تفعيل العرض";
         return (
           <div className="flex items-center gap-1">
             <Button
@@ -553,6 +556,16 @@ export const ItemDiscountsPage: React.FC = () => {
         {promoSettings && ` · سقف الخصم ${promoSettings.promoMaxDiscountPercent}%`}
       </p>
 
+      <PromoViewTabs
+        value={view}
+        onChange={(v) => {
+          setView(v);
+          setStatusFilter("all");
+        }}
+        currentCount={offersWithStatus.length - archivedCount}
+        archivedCount={archivedCount}
+      />
+
       <div className="flex flex-wrap items-center gap-3">
         {/* Search Input */}
         <div className="flex-1 min-w-[200px]">
@@ -582,21 +595,7 @@ export const ItemDiscountsPage: React.FC = () => {
         </div>
 
         {/* Status Filter */}
-        <div className="w-[150px]">
-          <Select value={statusFilter} onValueChange={(val: any) => setStatusFilter(val)}>
-            <SelectTrigger className="text-xs h-9">
-              <SelectValue placeholder="الحالة المشتقة" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">كافة الحالات</SelectItem>
-              <SelectItem value="ACTIVE">نشط وسارٍ</SelectItem>
-              <SelectItem value="SCHEDULED">مجدول</SelectItem>
-              <SelectItem value="PAUSED">موقوف مؤقتاً</SelectItem>
-              <SelectItem value="EXPIRED">منتهي الصلاحية</SelectItem>
-              <SelectItem value="EXHAUSTED">نفدت الميزانية/الحد</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <PromoStatusSelect view={view} value={statusFilter} onChange={setStatusFilter} />
 
         {/* Type Filter */}
         <div className="w-[160px]">
@@ -617,10 +616,13 @@ export const ItemDiscountsPage: React.FC = () => {
       <DataTable
         columns={columns}
         data={filteredOffers}
-        searchColumnKey="title"
-        searchPlaceholder="بحث سريع في العروض المعروضة..."
-        emptyTitle="لا توجد عروض تلقائية مسجلة"
-        emptyDescription="يمكنك إنشاء أول عرض خصم على صنف معين وتحديد أيام وساعات سريانه."
+        enableGlobalFilter={false}
+        emptyTitle={view === "archived" ? "لا شيء في المؤرشفة" : "لا توجد عروض تلقائية مسجلة"}
+        emptyDescription={
+          view === "archived"
+            ? "ما يتوقف أو تنتهي صلاحيته أو تنفد ميزانيته ينتقل إلى هنا تلقائياً."
+            : "يمكنك إنشاء أول عرض خصم على صنف معين وتحديد أيام وساعات سريانه."
+        }
       />
 
       {/* Create / Edit Dialog */}
@@ -787,7 +789,7 @@ export const ItemDiscountsPage: React.FC = () => {
         onClose={() => setIsDeleteDialogOpen(false)}
         onConfirm={handleConfirmDelete}
         title="حذف العرض التلقائي"
-        description={`هل أنت متأكد من حذف العرض "${deleteTarget?.title}" نهائياً؟`}
+        description={`إن استُعمل "${deleteTarget?.title}" في أي طلب فسيُنقل إلى المؤرشفة مع سجل استخداماته، وإلا يُحذف نهائياً.`}
         confirmLabel="تأكيد الحذف"
         cancelLabel="تراجع"
         variant="destructive"

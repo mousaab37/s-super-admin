@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "../components/shared/PageHeader";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
+import { SearchInput } from "../components/shared/SearchInput";
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
@@ -13,7 +14,7 @@ import { Switch } from "../components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
 import { useAuthStore } from "../store/authStore";
 import { hasPermission } from "../lib/roles";
-import { cn } from "../lib/utils";
+import { cn, matchesSearch } from "../lib/utils";
 import { useCreateZone, useDeleteZone, useUpdateZone, useZones } from "../features/zones/hooks/useZones";
 import { ZonesOverviewMap } from "../features/zones/components/ZonesOverviewMap";
 import { PolygonEditor } from "../features/zones/components/PolygonEditor";
@@ -50,6 +51,7 @@ export function ZonesPage() {
   const [enforceDialog, setEnforceDialog] = useState<{ next: boolean; outside: string[] } | null>(null);
 
   const zones = useMemo(() => zonesQ.data ?? [], [zonesQ.data]);
+  const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -258,10 +260,16 @@ export function ZonesPage() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4">
           <div className="space-y-2 order-2 lg:order-1">
-            {zones.length === 0 && (
+            {zones.length === 0 ? (
               <Card className="p-6 text-center text-sm text-muted-foreground">لا توجد مناطق بعد.</Card>
+            ) : (
+              <SearchInput value={search} onChange={setSearch} placeholder="بحث باسم المنطقة..." className="sm:w-full" />
             )}
-            {zones.map((z, i) => (
+            {zones.length > 0 && !zones.some((z) => matchesSearch(search, z.name)) && (
+              <Card className="p-6 text-center text-sm text-muted-foreground">لا نتائج</Card>
+            )}
+            {/* الفهرس من القائمة الكاملة كي يبقى لون المنطقة مطابقاً للخريطة */}
+            {zones.map((z, i) => matchesSearch(search, z.name) && (
               <Card
                 key={z.id}
                 onClick={() => setSelectedId(z.id)}

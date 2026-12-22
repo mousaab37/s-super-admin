@@ -316,8 +316,13 @@ export const ordersApi = {
     if (filters.restaurantId && filters.restaurantId !== "all") {
       query = query.eq("restaurant_id", filters.restaurantId);
     }
-    if (filters.search && filters.search.trim()) {
-      query = query.ilike("order_number", `%${filters.search.trim()}%`);
+    const search = filters.search?.trim().replace(/^#/, "").replace(/["\\]/g, "");
+    if (search) {
+      // shortcut: أول 200 زبون مطابق فقط، يُنقل إلى RPC إن كبر العدد. من لا يملك customers.view يبحث برقم الطلب فقط.
+      const { data: customers } = await supabase.rpc("admin_customers", { p_search: search, p_limit: 200 });
+      const ids = ((customers ?? []) as { id: string }[]).map((c) => c.id);
+      const byNumber = `order_number.ilike."%${search}%"`;
+      query = query.or(ids.length ? `${byNumber},user_id.in.(${ids.join(",")})` : byNumber);
     }
     if (filters.startDate) {
       query = query.gte("created_at", filters.startDate);

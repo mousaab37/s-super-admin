@@ -17,7 +17,7 @@ export const DriversReportPage: React.FC = () => {
   const { user } = useAuthStore();
   const canFinance = hasPermission(user, "finance.view");
   const p = useReportParams<DriversSort>(SORTS, "orders");
-  const q = useDriversReport(p.range, p.sort, p.page, p.complete);
+  const q = useDriversReport(p.range, p.sort, p.search, p.page, p.complete);
   const rows = q.data?.rows ?? [];
 
   return (
@@ -25,6 +25,7 @@ export const DriversReportPage: React.FC = () => {
       title="تقرير الكباتن"
       selection={p.selection}
       onSelectionChange={p.setSelection}
+      search={{ value: p.searchInput, onChange: p.setSearchInput, placeholder: "بحث بالاسم أو الهاتف..." }}
       complete={p.complete}
       isLoading={q.isLoading}
       isError={q.isError}

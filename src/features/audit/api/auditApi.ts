@@ -44,13 +44,14 @@ function mapEntry(r: Raw): AuditEntry {
 }
 
 export const auditApi = {
-  async listAuditLog({ from, to, actor, action, page, pageSize }: AuditFiltersQuery): Promise<AuditPage> {
+  async listAuditLog({ from, to, actor, action, search, page, pageSize }: AuditFiltersQuery): Promise<AuditPage> {
     const { data, error } = await supabase.rpc("admin_audit_log", {
       p_from: from || null,
       p_to: to || null,
       p_actor: actor || null,
       p_action: action || null,
       p_entity_type: null,
+      p_search: search || null,
       p_limit: pageSize,
       p_offset: page * pageSize,
     });

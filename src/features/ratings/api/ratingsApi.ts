@@ -24,6 +24,7 @@ export interface RatingsQuery {
   target: string;
   /** 1–5، أو "" للكل */
   rating: string;
+  search: string;
   /** ISO، شامل */
   from: string;
   /** ISO، غير شامل */
@@ -44,6 +45,7 @@ export const ratingsApi = {
     type,
     target,
     rating,
+    search,
     from,
     to,
     page,
@@ -53,6 +55,7 @@ export const ratingsApi = {
       p_type: type,
       p_target: target || null,
       p_rating: rating ? Number(rating) : null,
+      p_search: search || null,
       p_from: from || null,
       p_to: to || null,
       p_limit: pageSize,

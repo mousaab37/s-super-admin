@@ -29,7 +29,8 @@ import { Textarea } from "../../../components/ui/textarea";
 import { useNotificationsStore } from "../../../store/notificationsStore";
 import { useAuthStore } from "../../../store/authStore";
 import { hasPermission } from "../../../lib/roles";
-import { formatDate, formatTime } from "../../../lib/utils";
+import { formatDate, formatTime, matchesSearch } from "../../../lib/utils";
+import { SearchInput } from "../../../components/shared/SearchInput";
 import {
   getCampaigns,
   sendPushNotification,
@@ -74,6 +75,7 @@ export const NotificationsDashboardTab: React.FC = () => {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState(false);
   const [filterApp, setFilterApp] = useState<AudienceFilter>("all_filter");
+  const [search, setSearch] = useState("");
 
   // Form states
   const [title, setTitle] = useState("");
@@ -161,10 +163,9 @@ export const NotificationsDashboardTab: React.FC = () => {
     toast.info("تم ملء بيانات الإشعار لإعادة الإرسال أو التعديل.");
   };
 
-  const filteredHistory = campaigns.filter((h) => {
-    if (filterApp === "all_filter") return true;
-    return h.audience === filterApp;
-  });
+  const filteredHistory = campaigns.filter(
+    (h) => (filterApp === "all_filter" || h.audience === filterApp) && matchesSearch(search, h.title, h.body),
+  );
 
   const getStatusBadge = (c: NotificationCampaign) => {
     if (c.status === "done") {
@@ -534,6 +535,9 @@ export const NotificationsDashboardTab: React.FC = () => {
         </CardHeader>
 
         <CardContent>
+          {canSend && campaigns.length > 0 && (
+            <SearchInput value={search} onChange={setSearch} placeholder="بحث بعنوان الإشعار أو نصه..." className="mb-3" />
+          )}
           {!canSend ? (
             <div className="py-12 text-center text-xs text-muted-foreground">
               السجل متاح للمشرف العام فقط
@@ -553,7 +557,7 @@ export const NotificationsDashboardTab: React.FC = () => {
             </div>
           ) : filteredHistory.length === 0 ? (
             <div className="py-12 text-center text-xs text-muted-foreground">
-              لا توجد حملات بعد
+              {campaigns.length === 0 ? "لا توجد حملات بعد" : "لا نتائج"}
             </div>
           ) : (
             <div className="divide-y text-xs">

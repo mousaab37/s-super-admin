@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/shared/PageHeader";
 import { FilterBar, type FilterOption } from "../components/shared/FilterBar";
@@ -6,12 +6,10 @@ import { LiveOrdersBoard } from "../features/orders/components/LiveOrdersBoard";
 import { OrderArchiveTable } from "../features/orders/components/OrderArchiveTable";
 export const OrdersPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = searchParams.get("tab") === "archive" ? "archive" : "live";
-  const [activeTab, setActiveTab] = useState<string>(initialTab);
+  const activeTab = searchParams.get("tab") === "archive" ? "archive" : "live";
   const initialSearch = searchParams.get("search") ?? "";
 
   const handleTabChange = (val: string) => {
-    setActiveTab(val);
     setSearchParams(val === "archive" ? { tab: "archive" } : {});
   };
 
@@ -34,9 +32,9 @@ export const OrdersPage: React.FC = () => {
       />
 
       {activeTab === "live" ? (
-        <LiveOrdersBoard initialSearch={initialSearch} />
+        <LiveOrdersBoard key={initialSearch} initialSearch={initialSearch} />
       ) : (
-        <OrderArchiveTable initialSearch={initialSearch} />
+        <OrderArchiveTable key={initialSearch} initialSearch={initialSearch} />
       )}
     </div>
   );

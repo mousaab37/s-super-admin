@@ -11,7 +11,7 @@ const SORTS = ["orders", "total", "avg", "last"] as const;
 
 export const CustomersReportPage: React.FC = () => {
   const p = useReportParams<CustomersSort>(SORTS, "orders");
-  const q = useCustomersReport(p.range, p.sort, p.page, p.complete);
+  const q = useCustomersReport(p.range, p.sort, p.search, p.page, p.complete);
   const rows = q.data?.rows ?? [];
 
   return (
@@ -19,6 +19,7 @@ export const CustomersReportPage: React.FC = () => {
       title="تقرير العملاء"
       selection={p.selection}
       onSelectionChange={p.setSelection}
+      search={{ value: p.searchInput, onChange: p.setSearchInput, placeholder: "بحث بالاسم أو الهاتف..." }}
       complete={p.complete}
       isLoading={q.isLoading}
       isError={q.isError}

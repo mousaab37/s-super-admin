@@ -1,6 +1,7 @@
 import React from "react";
 import { RefreshCw } from "lucide-react";
 import { PageHeader } from "../../../components/shared/PageHeader";
+import { SearchInput } from "../../../components/shared/SearchInput";
 import { Button } from "../../../components/ui/button";
 import { ProfitRangeFilter } from "../../finance/components/ProfitRangeFilter";
 import type { RangeSelection } from "../../finance/profitRange";
@@ -13,6 +14,8 @@ interface ReportShellProps {
   note?: string;
   selection: RangeSelection;
   onSelectionChange: (value: RangeSelection) => void;
+  /** يُخفى الحقل في التقارير بلا قائمة أسماء */
+  search?: { value: string; onChange: (value: string) => void; placeholder: string };
   complete: boolean;
   isLoading: boolean;
   isError: boolean;
@@ -28,6 +31,7 @@ export const ReportShell: React.FC<ReportShellProps> = ({
   note = REPORT_RULE_NOTE,
   selection,
   onSelectionChange,
+  search,
   complete,
   isLoading,
   isError,
@@ -49,6 +53,7 @@ export const ReportShell: React.FC<ReportShellProps> = ({
       }
     />
     <ProfitRangeFilter value={selection} onChange={onSelectionChange} />
+    {search && <SearchInput {...search} />}
     {!complete ? (
       <div className="py-12 text-center text-muted-foreground text-sm">اختر التاريخين.</div>
     ) : isLoading ? (
@@ -61,7 +66,9 @@ export const ReportShell: React.FC<ReportShellProps> = ({
         </Button>
       </div>
     ) : isEmpty ? (
-      <div className="py-12 text-center text-muted-foreground text-sm">لا بيانات في هذه الفترة.</div>
+      <div className="py-12 text-center text-muted-foreground text-sm">
+        {search?.value.trim() ? "لا نتائج" : "لا بيانات في هذه الفترة."}
+      </div>
     ) : (
       children
     )}

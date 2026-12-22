@@ -61,7 +61,7 @@ import { cn } from "../../lib/utils";
 import sombsLogo from "../../assets/logo.jpg";
 import type { NavChildItemConfig, NavItemConfig } from "../../types";
 
-const NAV_ITEMS: NavItemConfig[] = [
+export const NAV_ITEMS: NavItemConfig[] = [
   // 1. Dashboard (Unique Standalone)
   {
     id: "dashboard",

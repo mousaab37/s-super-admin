@@ -5,6 +5,8 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { Star, Store, Bike, RefreshCw, Award } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
+import { SearchInput } from "../components/shared/SearchInput";
+import { useDebouncedValue } from "../lib/useDebouncedValue";
 import { ErrorState } from "../components/shared/EmptyState";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -77,6 +79,8 @@ export const RatingsPage: React.FC = () => {
   const rating = ratingParam && /^[1-5]$/.test(ratingParam) ? ratingParam : "";
 
   const [page, setPage] = useState(0);
+  const [searchInput, setSearchInput] = useState("");
+  const search = useDebouncedValue(searchInput.trim());
   const [activeTab, setActiveTab] = useState<"records" | "summary">("records");
   const [reviewView, setReviewView] = useState<RatingRow | null>(null);
 
@@ -91,12 +95,13 @@ export const RatingsPage: React.FC = () => {
   };
 
   const ratingsQuery = useQuery({
-    queryKey: ["ratings", "list", type, target, rating, from, to, page],
+    queryKey: ["ratings", "list", type, target, rating, search, from, to, page],
     queryFn: () =>
       ratingsApi.listRatings({
         type,
         target,
         rating,
+        search,
         ...toIsoRange(from, to),
         page,
         pageSize: LOG_PAGE_SIZE,
@@ -301,6 +306,15 @@ export const RatingsPage: React.FC = () => {
         </TabsList>
 
         <TabsContent value="records" className="space-y-4 mt-4">
+          <SearchInput
+            value={searchInput}
+            onChange={(v) => {
+              setSearchInput(v);
+              setPage(0);
+            }}
+            placeholder="بحث بالزبون أو الجهة أو رقم الطلب أو التعليق..."
+            className="sm:w-96"
+          />
           <div className="flex flex-wrap items-end gap-3">
             <DateRangeFilter from={from} to={to} onChange={update} />
             <div className="space-y-1">
@@ -391,7 +405,7 @@ export const RatingsPage: React.FC = () => {
               columns={summaryColumns}
               data={summaryQuery.data ?? []}
               isLoading={summaryQuery.isLoading}
-              enableGlobalFilter={false}
+              searchPlaceholder="بحث باسم المطعم..."
               emptyTitle="لا توجد مطاعم"
             />
           )}

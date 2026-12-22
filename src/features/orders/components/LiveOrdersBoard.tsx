@@ -21,7 +21,7 @@ import { useCan } from "../../../lib/roles";
 import { OrderStatusTransitionModal } from "./OrderStatusTransitionModal";
 import { AssignDriverModal } from "./AssignDriverModal";
 import type { Order, OrderStatus } from "../types";
-import { formatCurrency } from "../../../lib/utils";
+import { formatCurrency, matchesSearch } from "../../../lib/utils";
 import { Search, RefreshCw } from "lucide-react";
 
 const ACTIVE_TABS: Array<{ id: OrderStatus | "all"; label: string; countColor: string }> = [
@@ -77,16 +77,9 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
       list = list.filter((o) => o.status === activeTab);
     }
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase();
-      list = list.filter(
-        (o) =>
-          o.order_number.toLowerCase().includes(q) ||
-          o.customer?.full_name?.toLowerCase().includes(q) ||
-          o.customer?.phone?.includes(q) ||
-          o.restaurant?.restaurant_name.toLowerCase().includes(q)
-      );
-    }
+    list = list.filter((o) =>
+      matchesSearch(searchQuery, o.order_number, o.customer?.full_name, o.customer?.phone, o.restaurant?.restaurant_name),
+    );
 
     // المتأخرة أولاً؛ sort مستقر فيبقى ترتيب الخادم داخل كل مجموعة
     return [...list].sort((a, b) => Number(isOrderLate(b)) - Number(isOrderLate(a)));

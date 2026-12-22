@@ -17,7 +17,7 @@ export const RestaurantsReportPage: React.FC = () => {
   const { user } = useAuthStore();
   const canFinance = hasPermission(user, "finance.view");
   const p = useReportParams<RestaurantsSort>(SORTS, "orders");
-  const q = useRestaurantsReport(p.range, p.sort, p.page, p.complete);
+  const q = useRestaurantsReport(p.range, p.sort, p.search, p.page, p.complete);
   const rows = q.data?.rows ?? [];
 
   return (
@@ -25,6 +25,7 @@ export const RestaurantsReportPage: React.FC = () => {
       title="تقرير المطاعم"
       selection={p.selection}
       onSelectionChange={p.setSelection}
+      search={{ value: p.searchInput, onChange: p.setSearchInput, placeholder: "بحث باسم المطعم..." }}
       complete={p.complete}
       isLoading={q.isLoading}
       isError={q.isError}
