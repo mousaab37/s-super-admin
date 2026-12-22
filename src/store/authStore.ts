@@ -175,7 +175,6 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
   checkSession: async () => {
     console.log("[Supabase Auth] checkSession: Verifying active Supabase session...");
-    set({ isLoadingSession: true });
 
     try {
       const { data, error } = await supabase.auth.getSession();
@@ -193,7 +192,13 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
       const user = data.session.user;
 
+      // supabase-js re-emits SIGNED_IN on tab focus: re-verify the same user without unmounting the page.
+      const isRecheck = get().user?.id === user.id;
+      if (!isRecheck) set({ isLoadingSession: true });
+
       const lookup = await lookupStaff(user, "");
+      // The page stays usable during a re-check, so the user may have logged out meanwhile.
+      if (isRecheck && get().user?.id !== user.id) return;
       if (!lookup.ok) {
         await supabase.auth.signOut();
         set({
