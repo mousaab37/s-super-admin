@@ -24,7 +24,7 @@ interface PromoUsageLogModalProps {
   onClose: () => void;
   title: string;
   codeOrLabel: string;
-  source: "COUPON" | "OFFER";
+  source: OrderDiscountRecord["source"];
   targetId: string;
   usedCount: number;
   spentAmount: number;
@@ -75,7 +75,7 @@ export const PromoUsageLogModal: React.FC<PromoUsageLogModalProps> = ({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-4 pe-8">
             <div className="flex items-center gap-2.5">
               <div className="text-primary flex items-center justify-center shrink-0">
                 <FileText className="w-5 h-5" />
@@ -138,7 +138,7 @@ export const PromoUsageLogModal: React.FC<PromoUsageLogModalProps> = ({
         </div>
 
         {/* Audit Log Table */}
-        <div className="space-y-2 pt-2">
+        <div className="space-y-2 pt-2 min-w-0">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-foreground">
               سجل الطلبات المستفيدة ({logs.length})
@@ -168,6 +168,7 @@ export const PromoUsageLogModal: React.FC<PromoUsageLogModalProps> = ({
                   <thead className="text-xs bg-muted/50 text-muted-foreground font-medium border-b sticky top-0">
                     <tr>
                       <th className="py-2.5 px-3">رقم الطلب</th>
+                      <th className="py-2.5 px-3">الزبون</th>
                       <th className="py-2.5 px-3">المطعم</th>
                       <th className="py-2.5 px-3">مبلغ الخصم</th>
                       <th className="py-2.5 px-3">تاريخ التطبيق</th>
@@ -186,6 +187,20 @@ export const PromoUsageLogModal: React.FC<PromoUsageLogModalProps> = ({
                         >
                           <td className="py-2.5 px-3 font-mono font-semibold text-foreground">
                             #{record.orderNumber}
+                          </td>
+                          <td className="py-2.5 px-3 text-foreground">
+                            {record.customerName || record.customerPhone ? (
+                              <>
+                                <div>{record.customerName || "—"}</div>
+                                {record.customerPhone && (
+                                  <div dir="ltr" className="text-xs text-muted-foreground font-mono text-right">
+                                    {record.customerPhone}
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              "—"
+                            )}
                           </td>
                           <td className="py-2.5 px-3 text-muted-foreground">
                             {record.restaurantName || "مطعم مسجل"}

@@ -6,6 +6,9 @@ export interface PromoStatusInfo {
   badgeVariant: BadgeVariantType;
 }
 
+/** المؤرشف = كل ما لم يعد سارياً */
+export const isArchivedStatus = (s: PromoDerivedStatus) => s !== "ACTIVE" && s !== "SCHEDULED";
+
 export function computePromoStatus(params: {
   isActive: boolean;
   startDate?: string | null;
@@ -29,7 +32,7 @@ export function computePromoStatus(params: {
   if (!isActive) {
     return {
       status: "PAUSED",
-      label: "موقوف مؤقتاً",
+      label: "موقوف",
       badgeVariant: "warning",
     };
   }

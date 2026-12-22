@@ -70,6 +70,7 @@ function str(value: unknown): string {
 interface Params {
   range: ProfitRange;
   sort: string;
+  search: string;
   page: number;
 }
 
@@ -78,6 +79,7 @@ async function fetchReport<T>(fn: string, params: Params, map: (r: Raw) => T): P
     p_from: params.range.from ?? null,
     p_to: params.range.to ?? null,
     p_sort: params.sort,
+    p_search: params.search || null,
     p_limit: LOG_PAGE_SIZE,
     p_offset: params.page * LOG_PAGE_SIZE,
   });
@@ -124,28 +126,28 @@ export const getRestaurantsReport = (p: Params) =>
     balance: numOrNull(r.balance),
   }));
 
-export function useCustomersReport(range: ProfitRange, sort: CustomersSort, page: number, enabled = true) {
+export function useCustomersReport(range: ProfitRange, sort: CustomersSort, search: string, page: number, enabled = true) {
   return useQuery({
-    queryKey: ["admin-report-customers", range.from ?? null, range.to ?? null, sort, page],
-    queryFn: () => getCustomersReport({ range, sort, page }),
+    queryKey: ["admin-report-customers", range.from ?? null, range.to ?? null, sort, search, page],
+    queryFn: () => getCustomersReport({ range, sort, search, page }),
     enabled,
     placeholderData: keepPreviousData,
   });
 }
 
-export function useDriversReport(range: ProfitRange, sort: DriversSort, page: number, enabled = true) {
+export function useDriversReport(range: ProfitRange, sort: DriversSort, search: string, page: number, enabled = true) {
   return useQuery({
-    queryKey: ["admin-report-drivers", range.from ?? null, range.to ?? null, sort, page],
-    queryFn: () => getDriversReport({ range, sort, page }),
+    queryKey: ["admin-report-drivers", range.from ?? null, range.to ?? null, sort, search, page],
+    queryFn: () => getDriversReport({ range, sort, search, page }),
     enabled,
     placeholderData: keepPreviousData,
   });
 }
 
-export function useRestaurantsReport(range: ProfitRange, sort: RestaurantsSort, page: number, enabled = true) {
+export function useRestaurantsReport(range: ProfitRange, sort: RestaurantsSort, search: string, page: number, enabled = true) {
   return useQuery({
-    queryKey: ["admin-report-restaurants", range.from ?? null, range.to ?? null, sort, page],
-    queryFn: () => getRestaurantsReport({ range, sort, page }),
+    queryKey: ["admin-report-restaurants", range.from ?? null, range.to ?? null, sort, search, page],
+    queryFn: () => getRestaurantsReport({ range, sort, search, page }),
     enabled,
     placeholderData: keepPreviousData,
   });

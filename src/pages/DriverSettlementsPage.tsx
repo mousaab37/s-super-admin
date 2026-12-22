@@ -6,7 +6,7 @@ export const DriverSettlementsPage: React.FC = () => (
   <div className="space-y-6">
     <PageHeader
       title="أرصدة الكباتن"
-      subtitle="الرصيد السالب حصة المنصة من رسوم التوصيل. والموجب مستحقات التوصيل المجاني."
+      subtitle="«إله علينا» مستحقات ندفعها للكابتن. و«إلنا عليه» حصة المنصة التي لم يسددها بعد، وسدادها يصل في طلبات التسوية."
     />
     <LedgerBalancesTable accountType="driver" />
   </div>

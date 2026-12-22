@@ -3,6 +3,7 @@ export interface AuditFiltersQuery {
   to: string;
   actor: string;
   action: string;
+  search: string;
   page: number;
   pageSize: number;
 }

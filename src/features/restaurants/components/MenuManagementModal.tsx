@@ -32,7 +32,8 @@ import { toast } from "sonner";
 import { supabase } from "../../../lib/supabase/client";
 import { ImageUploadField } from "../../../components/shared/ImageUploadField";
 import { uploadMenuItemImage } from "../../../lib/storage/imageUpload";
-import { formatCurrency } from "../../../lib/utils";
+import { formatCurrency, matchesSearch } from "../../../lib/utils";
+import { SearchInput } from "../../../components/shared/SearchInput";
 import { useCan } from "../../../lib/roles";
 import type { Restaurant, MenuItem, MenuCategory } from "../../../types";
 
@@ -59,6 +60,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
 
   const [activeTab, setActiveTab] = useState<"items" | "categories">("items");
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>("all");
+  const [itemSearch, setItemSearch] = useState("");
 
   // New category state
   const [newCategoryName, setNewCategoryName] = useState("");
@@ -131,6 +133,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
 
   useEffect(() => {
     if (isOpen && restaurant) {
+      setItemSearch("");
       loadMenuData();
     }
   }, [isOpen, restaurant, loadMenuData]);
@@ -138,8 +141,8 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
   if (!restaurant) return null;
 
   const filteredItems = menuItems.filter((item) => {
-    if (selectedCategoryFilter === "all") return true;
-    return item.menuCategoryId === selectedCategoryFilter;
+    if (selectedCategoryFilter !== "all" && item.menuCategoryId !== selectedCategoryFilter) return false;
+    return matchesSearch(itemSearch, item.name, item.description);
   });
 
   const handleAddCategory = async (e: React.FormEvent) => {
@@ -378,6 +381,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
           {/* TAB 1: MENU ITEMS */}
           <TabsContent value="items" className="space-y-4 pt-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <SearchInput value={itemSearch} onChange={setItemSearch} placeholder="بحث باسم الصنف..." className="sm:w-56" />
               {/* Category Filter */}
               <div className="flex items-center gap-2">
                 <Label htmlFor="cat-filter" className="text-xs shrink-0">
@@ -411,8 +415,8 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
             {filteredItems.length === 0 ? (
               <div className="py-12 text-center text-xs text-muted-foreground border border-dashed rounded-lg space-y-2">
                 <UtensilsCrossed className="w-8 h-8 text-muted-foreground/40 mx-auto" />
-                <p>لا توجد أصناف مسجلة في هذا القسم حتى الآن.</p>
-                {canCreate && (<Button size="sm" variant="outline" onClick={handleOpenAddItem} className="text-xs">
+                <p>{itemSearch.trim() ? "لا نتائج" : "لا توجد أصناف مسجلة في هذا القسم حتى الآن."}</p>
+                {canCreate && !itemSearch.trim() && (<Button size="sm" variant="outline" onClick={handleOpenAddItem} className="text-xs">
                   + إضافة أول صنف
                 </Button>)}
               </div>

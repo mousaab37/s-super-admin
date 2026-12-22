@@ -3,12 +3,26 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "../../../components/ui/button";
 import { DataTable } from "../../../components/shared/DataTable";
 import { ErrorState } from "../../../components/shared/EmptyState";
+import { FilterBar } from "../../../components/shared/FilterBar";
 import { formatCurrency, formatDate } from "../../../lib/utils";
 import { useLedgerBalances } from "../hooks/useLedger";
 import { BalanceBadge } from "./BalanceBadge";
 import { LedgerAccountActions } from "./LedgerAccountActions";
 import { LedgerStatementSheet } from "./LedgerStatementSheet";
 import type { LedgerAccountType, LedgerBalanceRow } from "../types";
+
+type BalanceSide = "owed_to_party" | "owed_by_party" | "balanced";
+
+const SIDE_LABELS: Record<BalanceSide, string> = {
+  owed_to_party: "إله علينا",
+  owed_by_party: "إلنا عليه",
+  balanced: "متوازن",
+};
+
+const SIDES = Object.keys(SIDE_LABELS) as BalanceSide[];
+
+const balanceSide = ({ balance_rounded }: LedgerBalanceRow): BalanceSide =>
+  balance_rounded > 0 ? "owed_to_party" : balance_rounded < 0 ? "owed_by_party" : "balanced";
 
 interface LedgerBalancesTableProps {
   accountType: LedgerAccountType;
@@ -30,7 +44,16 @@ const COPY: Record<LedgerAccountType, { account: string; search: string; empty: 
 export const LedgerBalancesTable: React.FC<LedgerBalancesTableProps> = ({ accountType }) => {
   const copy = COPY[accountType];
   const { data, isLoading, isError, error, refetch } = useLedgerBalances(accountType);
+  const [side, setSide] = useState<BalanceSide>("owed_to_party");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const visible = useMemo(
+    () =>
+      (data ?? [])
+        .filter((row) => balanceSide(row) === side)
+        .sort((a, b) => Math.abs(b.balance_rounded) - Math.abs(a.balance_rounded)),
+    [data, side]
+  );
+  const total = visible.reduce((sum, row) => sum + Math.abs(row.balance_rounded), 0);
   // نبحث عن الصف في البيانات الحالية ليتحدث رصيد الرأس بعد كل عملية.
   const selected = data?.find((row) => row.account_id === selectedId) ?? null;
 
@@ -87,7 +110,12 @@ export const LedgerBalancesTable: React.FC<LedgerBalancesTableProps> = ({ accoun
             >
               كشف الحساب
             </Button>
-            <LedgerAccountActions accountType={accountType} account={row.original} />
+            {/* الجدول يعيد استعمال الصف بترتيبه، والمفتاح يمنع انتقال نافذة مفتوحة إلى طرف آخر. */}
+            <LedgerAccountActions
+              key={row.original.account_id}
+              accountType={accountType}
+              account={row.original}
+            />
           </div>
         ),
       },
@@ -108,13 +136,31 @@ export const LedgerBalancesTable: React.FC<LedgerBalancesTableProps> = ({ accoun
 
   return (
     <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <FilterBar<BalanceSide>
+          ariaLabel="اتجاه الرصيد"
+          value={side}
+          onChange={setSide}
+          options={SIDES.map((id) => ({
+            id,
+            label: SIDE_LABELS[id],
+            count: data?.filter((row) => balanceSide(row) === id).length,
+          }))}
+        />
+        {data && side !== "balanced" && (
+          <p className="text-sm text-muted-foreground">
+            المجموع:{" "}
+            <span className="font-semibold tabular-nums text-foreground">{formatCurrency(total)}</span>
+          </p>
+        )}
+      </div>
       <DataTable
         columns={columns}
-        data={data ?? []}
+        data={visible}
         isLoading={isLoading}
         searchColumnKey="account_name"
         searchPlaceholder={copy.search}
-        emptyTitle={copy.empty}
+        emptyTitle={visible.length ? copy.empty : "لا أحد في هذا القسم حالياً"}
       />
       <LedgerStatementSheet
         accountType={accountType}

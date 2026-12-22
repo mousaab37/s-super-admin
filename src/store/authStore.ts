@@ -175,7 +175,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
   checkSession: async () => {
     console.log("[Supabase Auth] checkSession: Verifying active Supabase session...");
-    set({ isLoadingSession: true });
+    // العودة إلى التبويب تعيد التحقق: لا نُفرّغ الصفحة لمن هو مسجّل أصلاً
+    set((s) => ({ isLoadingSession: !s.isAuthenticated }));
 
     try {
       const { data, error } = await supabase.auth.getSession();

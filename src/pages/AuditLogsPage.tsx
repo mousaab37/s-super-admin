@@ -3,6 +3,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
+import { SearchInput } from "../components/shared/SearchInput";
 import { ErrorState } from "../components/shared/EmptyState";
 import { Label } from "../components/ui/label";
 import {
@@ -14,6 +15,7 @@ import {
 } from "../components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { formatDate } from "../lib/utils";
+import { useDebouncedValue } from "../lib/useDebouncedValue";
 import {
   ALL,
   DateRangeFilter,
@@ -117,6 +119,8 @@ export const AuditLogsPage: React.FC = () => {
   const action = searchParams.get("action") ?? "";
 
   const [page, setPage] = useState(0);
+  const [searchInput, setSearchInput] = useState("");
+  const search = useDebouncedValue(searchInput.trim());
   const [selected, setSelected] = useState<AuditEntry | null>(null);
 
   const filtersQuery = useAuditFilters();
@@ -124,6 +128,7 @@ export const AuditLogsPage: React.FC = () => {
     ...toIsoRange(from, to),
     actor,
     action,
+    search,
     page,
     pageSize: PAGE_SIZE,
   });
@@ -191,6 +196,14 @@ export const AuditLogsPage: React.FC = () => {
       <div className="space-y-6">
         <PageHeader title="سجل الإدارة" />
 
+        <SearchInput
+          value={searchInput}
+          onChange={(v) => {
+            setSearchInput(v);
+            setPage(0);
+          }}
+          placeholder="بحث بالهدف أو السبب أو المنفّذ..."
+        />
         <div className="flex flex-wrap items-end gap-3">
           <DateRangeFilter from={from} to={to} onChange={update} />
           <div className="space-y-1">

@@ -406,12 +406,13 @@ export const promotionsApi = {
     }
   },
 
-  async deleteCoupon(id: string): Promise<{ success: boolean; error: any }> {
+  async deleteCoupon(id: string): Promise<{ success: boolean; error: any; archived: boolean }> {
     try {
-      const { error } = await supabase.from("coupons").delete().eq("id", id);
-      return { success: !error, error };
+      const { data, error } = await supabase.from("coupons").delete().eq("id", id).select("id");
+      // الـ trigger يؤرشف الحملة المستعملة بدل حذفها: لا خطأ ولا صفوف
+      return { success: !error, error, archived: !error && !data?.length };
     } catch (err) {
-      return { success: false, error: err };
+      return { success: false, error: err, archived: false };
     }
   },
 
@@ -567,12 +568,13 @@ export const promotionsApi = {
     }
   },
 
-  async deleteItemDiscount(id: string): Promise<{ success: boolean; error: any }> {
+  async deleteItemDiscount(id: string): Promise<{ success: boolean; error: any; archived: boolean }> {
     try {
-      const { error } = await supabase.from("item_discounts").delete().eq("id", id);
-      return { success: !error, error };
+      const { data, error } = await supabase.from("item_discounts").delete().eq("id", id).select("id");
+      // الـ trigger يؤرشف الحملة المستعملة بدل حذفها: لا خطأ ولا صفوف
+      return { success: !error, error, archived: !error && !data?.length };
     } catch (err) {
-      return { success: false, error: err };
+      return { success: false, error: err, archived: false };
     }
   },
 
@@ -627,12 +629,12 @@ export const promotionsApi = {
     }
   },
 
-  async deletePlatformOffer(id: string): Promise<{ error: ApiError | null }> {
+  async deletePlatformOffer(id: string): Promise<{ error: ApiError | null; archived: boolean }> {
     try {
-      const { error } = await supabase.from("platform_offers").delete().eq("id", id);
-      return { error };
+      const { data, error } = await supabase.from("platform_offers").delete().eq("id", id).select("id");
+      return { error, archived: !error && !data?.length };
     } catch (err) {
-      return { error: err as ApiError };
+      return { error: err as ApiError, archived: false };
     }
   },
 
@@ -679,12 +681,12 @@ export const promotionsApi = {
     }
   },
 
-  async deleteDeliveryOffer(id: string): Promise<{ error: ApiError | null }> {
+  async deleteDeliveryOffer(id: string): Promise<{ error: ApiError | null; archived: boolean }> {
     try {
-      const { error } = await supabase.from("delivery_offers").delete().eq("id", id);
-      return { error };
+      const { data, error } = await supabase.from("delivery_offers").delete().eq("id", id).select("id");
+      return { error, archived: !error && !data?.length };
     } catch (err) {
-      return { error: err as ApiError };
+      return { error: err as ApiError, archived: false };
     }
   },
 
@@ -773,6 +775,7 @@ export const promotionsApi = {
             order_number,
             total_amount,
             created_at,
+            user_id,
             restaurant:restaurants (
               restaurant_name
             )
@@ -786,8 +789,21 @@ export const promotionsApi = {
         return { data: [], error };
       }
 
+      // user_id يشير إلى auth.users لا profiles، فنجلب الزبائن باستعلام ثانٍ. فشله لا يُسقط السجل.
+      const userIds = Array.from(new Set((data || []).map((d: any) => d.order?.user_id).filter(Boolean)));
+      const customers = new Map<string, { full_name: string | null; username: string | null; phone: string | null }>();
+      if (userIds.length > 0) {
+        const { data: profiles, error: profilesError } = await supabase
+          .from("profiles")
+          .select("id, full_name, phone, username")
+          .in("id", userIds);
+        if (profilesError) console.warn("Failed to load discount customers:", profilesError.message);
+        for (const p of profiles || []) customers.set(String(p.id), p);
+      }
+
       const mapped: OrderDiscountRecord[] = (data || []).map((d: any) => {
         const order = d.order;
+        const customer = customers.get(order?.user_id);
         return {
           id: String(d.id),
           orderId: String(d.order_id),
@@ -801,6 +817,8 @@ export const promotionsApi = {
           reversedAt: d.reversed_at || null,
           createdAt: d.created_at,
           restaurantName: order?.restaurant?.restaurant_name,
+          customerName: customer?.full_name || customer?.username || undefined,
+          customerPhone: customer?.phone || undefined,
         };
       });
 

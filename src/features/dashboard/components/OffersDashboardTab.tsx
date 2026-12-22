@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -13,6 +13,7 @@ import {
 import { Button } from "../../../components/ui/button";
 import { Badge } from "../../../components/ui/badge";
 import { FilterBar } from "../../../components/shared/FilterBar";
+import { SearchInput } from "../../../components/shared/SearchInput";
 import { Card, CardContent } from "../../../components/ui/card";
 import {
   Dialog,
@@ -44,6 +45,7 @@ import {
 } from "../../promotions/components/TargetPicker";
 import type { ClientOffer } from "../../../types";
 import { useCan } from "../../../lib/roles";
+import { matchesSearch } from "../../../lib/utils";
 
 type OfferTarget = ClientOffer["targetType"];
 
@@ -162,14 +164,13 @@ export const OffersDashboardTab: React.FC = () => {
 
   // Status Filter for Reusable FilterBar
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [search, setSearch] = useState("");
 
-  const filteredOffers = useMemo(() => {
-    return offers.filter((o) => {
-      if (statusFilter === "active") return o.isActive;
-      if (statusFilter === "inactive") return !o.isActive;
-      return true;
-    });
-  }, [offers, statusFilter]);
+  const filteredOffers = offers.filter((o) => {
+    if (statusFilter === "active" && !o.isActive) return false;
+    if (statusFilter === "inactive" && o.isActive) return false;
+    return matchesSearch(search, o.title, targetName(o)?.text);
+  });
 
   const idOf = (offer: ClientOffer): string => {
     switch (offer.targetType) {
@@ -374,6 +375,8 @@ export const OffersDashboardTab: React.FC = () => {
             قائمة العروض والبانرات الحالية ({filteredOffers.length} من {offers.length})
           </h3>
 
+          <div className="flex flex-wrap items-center gap-2">
+          <SearchInput value={search} onChange={setSearch} placeholder="بحث بعنوان البانر أو وجهته..." />
           {/* Reusable FilterBar */}
           <FilterBar<"all" | "active" | "inactive">
             options={[
@@ -385,6 +388,7 @@ export const OffersDashboardTab: React.FC = () => {
             onChange={setStatusFilter}
             size="sm"
           />
+          </div>
         </div>
 
         {isLoading ? (
@@ -414,9 +418,9 @@ export const OffersDashboardTab: React.FC = () => {
         ) : filteredOffers.length === 0 ? (
           <Card className="p-8 text-center border-dashed">
             <Tag className="w-10 h-10 mx-auto text-muted-foreground/50 mb-3" />
-            <h4 className="text-sm font-semibold">لا توجد عروض مطابقة لهذه التصفية</h4>
+            <h4 className="text-sm font-semibold">لا توجد عروض مطابقة</h4>
             <p className="text-xs text-muted-foreground mt-1">
-              جرّب تغيير حالة التصفية لعرض العروض الأخرى.
+              غيّر نص البحث أو حالة التصفية لعرض العروض الأخرى.
             </p>
           </Card>
         ) : (

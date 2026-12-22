@@ -78,9 +78,10 @@ function useInvalidateLedger() {
   return () => queryClient.invalidateQueries({ queryKey: ledgerKeys.all });
 }
 
+// الدفع والقيد لا ينتظران إعادة الجلب (void): الصف قد ينتقل إلى تاب آخر فتُزال النافذة قبل ظهور رسالة النجاح.
 export function useRecordSettlement() {
   const invalidate = useInvalidateLedger();
-  return useMutation({ mutationFn: ledgerApi.recordSettlement, onSuccess: invalidate });
+  return useMutation({ mutationFn: ledgerApi.recordSettlement, onSuccess: () => void invalidate() });
 }
 
 export function useReviewSettlement() {
@@ -90,5 +91,5 @@ export function useReviewSettlement() {
 
 export function useAddAdjustment() {
   const invalidate = useInvalidateLedger();
-  return useMutation({ mutationFn: ledgerApi.addAdjustment, onSuccess: invalidate });
+  return useMutation({ mutationFn: ledgerApi.addAdjustment, onSuccess: () => void invalidate() });
 }

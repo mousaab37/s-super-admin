@@ -442,6 +442,14 @@ const NAV_GROUPS: { title: string; ids: string[] }[] = [
   { title: "النظام", ids: ["system"] },
 ];
 
+/** فهرس البحث العام: كل إعداد مع تبويبه */
+export const SETTINGS_SEARCH_INDEX: { tab: string; label: string; section: string }[] = [
+  ...TABS.flatMap((tab) =>
+    tab.groups.flatMap((g) => g.fields.map((f) => ({ tab: tab.id, label: FIELD_LABELS[f.field], section: tab.label }))),
+  ),
+  ...CUSTOM_TABS.map((tab) => ({ tab: tab.id, label: tab.label, section: "الإعدادات" })),
+];
+
 const DEFAULT_TAB = TABS[0].id;
 
 const navItem = (id: string) => TABS.find((t) => t.id === id) ?? CUSTOM_TABS.find((t) => t.id === id);

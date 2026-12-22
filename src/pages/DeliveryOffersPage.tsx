@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
 import { toast } from "sonner";
-import { Truck, Plus, Calendar, Pencil, Trash2, Power, RefreshCw, Percent, Coins } from "lucide-react";
+import { Truck, Plus, Calendar, Pencil, Trash2, Power, RefreshCw, Percent, Coins, FileText } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
@@ -28,6 +28,7 @@ import { ScopeFields } from "../features/promotions/components/ScopeFields";
 import { describeScope, scopeError, scopeOf, scopeToColumns, EMPTY_SCOPE, type ScopeValue } from "../features/promotions/utils/platformOfferScope";
 import { listZones } from "../features/zones/api/zonesApi";
 import type { Zone } from "../features/zones/types";
+import { PromoUsageLogModal } from "../features/promotions/components/PromoUsageLogModal";
 import { restaurantsSupabaseApi } from "../features/restaurants/api/restaurantsSupabaseApi";
 import {
   promotionsApi,
@@ -41,9 +42,10 @@ import {
   type ScheduleValue,
 } from "../features/promotions/components/ScheduleFields";
 import { LimitsFields, limitsToPayload, type LimitsValue } from "../features/promotions/components/LimitsFields";
-import { RLS_MESSAGE, isRlsError } from "../features/promotions/utils/promoErrors";
-import { computePromoStatus } from "../features/promotions/utils/promoStatus";
-import { formatCurrency, formatDamascusDate, toDamascusDateInput } from "../lib/utils";
+import { RLS_MESSAGE, isRlsError, promoLimitMessage } from "../features/promotions/utils/promoErrors";
+import { computePromoStatus, isArchivedStatus } from "../features/promotions/utils/promoStatus";
+import { PromoStatusSelect, PromoViewTabs, type PromoView } from "../features/promotions/components/PromoViewFilter";
+import { formatCurrency, formatDamascusDate, toDamascusDateInput, matchesSearch } from "../lib/utils";
 import type {
   Coupon,
   DeliveryOffer,
@@ -194,12 +196,14 @@ export const DeliveryOffersPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [view, setView] = useState<PromoView>("current");
   const [statusFilter, setStatusFilter] = useState<"all" | PromoDerivedStatus>("all");
   const [kindFilter, setKindFilter] = useState<"all" | Row["kind"]>("all");
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingRow, setEditingRow] = useState<Row | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Row | null>(null);
+  const [logTarget, setLogTarget] = useState<Row | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -235,10 +239,11 @@ export const DeliveryOffersPage: React.FC = () => {
   }, [loadData]);
 
   const reportError = (err: ApiError | null, prefix: string) => {
+    const limitMsg = promoLimitMessage(err);
     if (isRlsError(err)) {
       toast.error(RLS_MESSAGE);
-    } else if (err?.code === "23514") {
-      toast.error("لا يمكن حذف عرض استُخدم في طلبات، أوقفه بدلاً من ذلك");
+    } else if (limitMsg) {
+      toast.error(limitMsg);
     } else {
       toast.error(`${prefix}: ${err?.message || "خطأ غير متوقع"}`);
     }
@@ -262,17 +267,17 @@ export const DeliveryOffersPage: React.FC = () => {
     [offers, coupons, categories, restaurants, areas]
   );
 
+  const archivedCount = rows.filter((x) => isArchivedStatus(x.statusInfo.status)).length;
+
   const filteredRows = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
     return rows.filter((r) => {
-      if (q && !(r.title.toLowerCase().includes(q) || r.scopeLabel.toLowerCase().includes(q) || (r.code ?? "").toLowerCase().includes(q))) {
-        return false;
-      }
+      if (!matchesSearch(searchQuery, r.title, r.scopeLabel, r.code)) return false;
+      if (isArchivedStatus(r.statusInfo.status) !== (view === "archived")) return false;
       if (statusFilter !== "all" && r.statusInfo.status !== statusFilter) return false;
       if (kindFilter !== "all" && r.kind !== kindFilter) return false;
       return true;
     });
-  }, [rows, searchQuery, statusFilter, kindFilter]);
+  }, [rows, view, searchQuery, statusFilter, kindFilter]);
 
   const handleOpenCreate = () => {
     setEditingRow(null);
@@ -350,7 +355,7 @@ export const DeliveryOffersPage: React.FC = () => {
       }
       if (res.error) {
         if (isCoupon && res.error.code === "23505") {
-          toast.error("هذا الرمز مستخدم مسبقاً");
+          toast.error("هذا الرمز مستخدم مسبقاً (قد يكون في المؤرشفة)");
           return;
         }
         reportError(res.error, editingRow ? "فشل تعديل العرض" : "فشل إنشاء العرض");
@@ -376,7 +381,7 @@ export const DeliveryOffersPage: React.FC = () => {
       reportError(res.error, "فشل تحديث الحالة");
       return;
     }
-    toast.info(next ? `تم تفعيل العرض "${row.title}"` : `تم إيقاف العرض "${row.title}" مؤقتاً`);
+    toast.info(next ? `تم تفعيل العرض "${row.title}"` : `تم إيقاف العرض "${row.title}" ونقله إلى المؤرشفة`);
     loadData();
   };
 
@@ -390,7 +395,11 @@ export const DeliveryOffersPage: React.FC = () => {
       reportError(res.error, "فشل حذف العرض");
       return;
     }
-    toast.success(`تم حذف العرض "${deleteTarget.title}"`);
+    if (res.archived) {
+      toast.info(`"${deleteTarget.title}" له استخدامات سابقة، فحُفظ في المؤرشفة`);
+    } else {
+      toast.success(`تم حذف العرض "${deleteTarget.title}"`);
+    }
     setDeleteTarget(null);
     loadData();
   };
@@ -508,6 +517,15 @@ export const DeliveryOffersPage: React.FC = () => {
         const canDeleteRow = r.kind === "coupon" ? canDeleteCoupon : canDelete;
         return (
           <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="iconSm"
+              onClick={() => setLogTarget(r)}
+              title="سجل الاستخدامات"
+              className="text-primary hover:text-primary hover:bg-primary/10"
+            >
+              <FileText className="w-3.5 h-3.5" />
+            </Button>
             {canEditRow && (
               <Button
                 variant="ghost"
@@ -524,7 +542,7 @@ export const DeliveryOffersPage: React.FC = () => {
                 variant="ghost"
                 size="iconSm"
                 onClick={() => handleToggleActive(r)}
-                title={r.isActive ? "إيقاف العرض مؤقتاً" : "تفعيل العرض"}
+                title={r.isActive ? "إيقاف ونقل إلى المؤرشفة" : "تفعيل العرض"}
                 className={
                   r.isActive
                     ? "text-warning-strong hover:text-warning-strong hover:bg-warning/10"
@@ -577,6 +595,16 @@ export const DeliveryOffersPage: React.FC = () => {
         خصم على رسوم التوصيل فقط، وتتحمل المنصة كلفته. يُطبَّق الأكبر بين العرض التلقائي وكوبون التوصيل، ولا يتراكمان.
       </p>
 
+      <PromoViewTabs
+        value={view}
+        onChange={(v) => {
+          setView(v);
+          setStatusFilter("all");
+        }}
+        currentCount={rows.length - archivedCount}
+        archivedCount={archivedCount}
+      />
+
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex-1 min-w-[200px]">
           <Input
@@ -598,31 +626,20 @@ export const DeliveryOffersPage: React.FC = () => {
             </SelectContent>
           </Select>
         </div>
-        <div className="w-[150px]">
-          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as "all" | PromoDerivedStatus)}>
-            <SelectTrigger className="text-xs h-9">
-              <SelectValue placeholder="الحالة" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">كافة الحالات</SelectItem>
-              <SelectItem value="ACTIVE">نشط وسارٍ</SelectItem>
-              <SelectItem value="SCHEDULED">مجدول</SelectItem>
-              <SelectItem value="PAUSED">موقوف مؤقتاً</SelectItem>
-              <SelectItem value="EXPIRED">منتهي الصلاحية</SelectItem>
-              <SelectItem value="EXHAUSTED">نفدت الميزانية/الحد</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <PromoStatusSelect view={view} value={statusFilter} onChange={setStatusFilter} />
       </div>
 
       <DataTable
         columns={columns}
         data={filteredRows}
         isLoading={isLoading}
-        searchColumnKey="title"
-        searchPlaceholder="بحث سريع في العروض المعروضة..."
-        emptyTitle="لا توجد عروض توصيل"
-        emptyDescription="أنشئ أول عرض توصيل تلقائي أو كوبون."
+        enableGlobalFilter={false}
+        emptyTitle={view === "archived" ? "لا شيء في المؤرشفة" : "لا توجد عروض توصيل"}
+        emptyDescription={
+          view === "archived"
+            ? "ما يتوقف أو تنتهي صلاحيته أو تنفد ميزانيته ينتقل إلى هنا تلقائياً."
+            : "أنشئ أول عرض توصيل تلقائي أو كوبون."
+        }
       />
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -796,12 +813,27 @@ export const DeliveryOffersPage: React.FC = () => {
         </DialogContent>
       </Dialog>
 
+      {logTarget && (
+        <PromoUsageLogModal
+          isOpen
+          onClose={() => setLogTarget(null)}
+          title={logTarget.title}
+          codeOrLabel={logTarget.code ?? "عرض التوصيل"}
+          source={logTarget.kind === "coupon" ? "COUPON" : "DELIVERY_OFFER"}
+          targetId={logTarget.id}
+          usedCount={logTarget.usedCount}
+          spentAmount={logTarget.spentAmount}
+          budgetAmount={logTarget.budgetAmount}
+          totalRedemptionLimit={logTarget.totalRedemptionLimit}
+        />
+      )}
+
       <ConfirmDialog
         isOpen={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
         title="حذف عرض التوصيل"
-        description={`هل أنت متأكد من حذف العرض "${deleteTarget?.title}" نهائياً؟`}
+        description={`إن استُعمل "${deleteTarget?.title}" في أي طلب فسيُنقل إلى المؤرشفة مع سجل استخداماته، وإلا يُحذف نهائياً.`}
         confirmLabel="تأكيد الحذف"
         cancelLabel="تراجع"
         variant="destructive"

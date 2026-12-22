@@ -1,5 +1,6 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useDebouncedValue } from "../../../lib/useDebouncedValue";
 import {
   DEFAULT_RANGE_SELECTION,
   isRangeComplete,
@@ -58,5 +59,15 @@ export function useReportParams<S extends string>(sorts: readonly S[], defaultSo
   const setSort = useCallback((s: S) => update({ sort: s === defaultSort ? null : s, page: null }), [update, defaultSort]);
   const setPage = useCallback((p: number) => update({ page: p > 0 ? String(p) : null }), [update]);
 
-  return { selection, setSelection, range, complete, sort, setSort, page, setPage };
+  const [searchInput, setSearchInputState] = useState("");
+  const search = useDebouncedValue(searchInput.trim());
+  const setSearchInput = useCallback(
+    (value: string) => {
+      setSearchInputState(value);
+      update({ page: null });
+    },
+    [update],
+  );
+
+  return { search, searchInput, setSearchInput, selection, setSelection, range, complete, sort, setSort, page, setPage };
 }

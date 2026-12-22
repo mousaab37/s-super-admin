@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2, Pencil, Plus, RefreshCw, Smartphone, Trash2, X } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
+import { SearchInput } from "../components/shared/SearchInput";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
 import { ImageUploadField } from "../components/shared/ImageUploadField";
 import { Button } from "../components/ui/button";
@@ -21,7 +22,7 @@ import {
 } from "../components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { uploadOfferImage } from "../lib/storage/imageUpload";
-import { formatDamascusDate, formatTime } from "../lib/utils";
+import { formatDamascusDate, formatTime, matchesSearch } from "../lib/utils";
 import { useCan } from "../lib/roles";
 import {
   TargetPicker,
@@ -112,6 +113,7 @@ export const WelcomeScreensPage: React.FC = () => {
   const canDelete = useCan("banners.delete");
   const { data, isLoading, isError, refetch, isFetching } = useWelcomeScreens();
   const screens = data ?? [];
+  const [search, setSearch] = useState("");
 
   const restaurantsQ = useTargetOptions("restaurant");
   const categoriesQ = useTargetOptions("category");
@@ -129,6 +131,8 @@ export const WelcomeScreensPage: React.FC = () => {
     const name = lists[s.actionType]?.find((o) => o.id === targetIdOf(s))?.label ?? "غير معروف";
     return `${TARGET_KIND_LABELS[s.actionType]}: ${name}`;
   };
+
+  const visibleScreens = screens.filter((s) => matchesSearch(search, s.title, s.buttonText, actionLabel(s)));
 
   /** undefined = مغلقة، null = إضافة، غير ذلك = تعديل */
   const [editing, setEditing] = useState<WelcomeScreen | null | undefined>(undefined);
@@ -306,6 +310,10 @@ export const WelcomeScreensPage: React.FC = () => {
         (مرة واحدة، أو يومياً، أو عند كل فتح) يتتبعه التطبيق على جهاز الزبون.
       </p>
 
+      {screens.length > 0 && (
+        <SearchInput value={search} onChange={setSearch} placeholder="بحث بالاسم أو الزر أو الوجهة..." />
+      )}
+
       {isLoading ? (
         <div className="py-16 text-center text-xs text-muted-foreground animate-pulse motion-reduce:animate-none border rounded-lg bg-card">
           جارٍ تحميل شاشات الترحيب...
@@ -329,9 +337,11 @@ export const WelcomeScreensPage: React.FC = () => {
             </Button>
           )}
         </Card>
+      ) : visibleScreens.length === 0 ? (
+        <Card className="p-8 text-center border-dashed text-sm text-muted-foreground">لا نتائج</Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {screens.map((s) => {
+          {visibleScreens.map((s) => {
             const st = screenStatus(s);
             const badge = STATUS_BADGE[st];
             return (

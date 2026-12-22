@@ -6,7 +6,7 @@ export const RestaurantSettlementsPage: React.FC = () => (
   <div className="space-y-6">
     <PageHeader
       title="أرصدة المطاعم"
-      subtitle="الرصيد السالب دين على المطعم للمنصة (العمولات). والرصيد الموجب للمطعم (تعويض خصومات المنصة)."
+      subtitle="«إله علينا» تعويضات ندفعها للمطعم. و«إلنا عليه» عمولات لم يسددها بعد، وسدادها يصل في طلبات التسوية."
     />
     <LedgerBalancesTable accountType="restaurant" />
   </div>
