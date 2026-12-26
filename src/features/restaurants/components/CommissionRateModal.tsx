@@ -30,7 +30,7 @@ export const CommissionRateModal: React.FC<CommissionRateModalProps> = ({
 }) => {
   const { user } = useAuthStore();
 
-  const [rate, setRate] = useState<number>(restaurant?.commissionRate || 15);
+  const [rate, setRate] = useState<number>(restaurant?.commissionRate ?? 15);
   const [reason, setReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 

@@ -68,7 +68,7 @@ export const CategoriesPage: React.FC = () => {
         const mapped: Category[] = catRes.data.map((c: any) => ({
           id: String(c.id),
           categoryName: c.category_name,
-          imageUrl: c.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&auto=format&fit=crop&q=80",
+          imageUrl: c.image_url || "",
           restaurantCount: (restRes.data || []).filter((r) => r.categoryId === String(c.id)).length,
           createdAt: c.created_at || new Date().toISOString(),
         }));
@@ -132,11 +132,14 @@ export const CategoriesPage: React.FC = () => {
       }
 
       if (editingCategory) {
-        const updatePayload: any = {
-          category_name: nameInput.trim(),
-          image_url: finalImageUrl || null,
-          updated_at: new Date().toISOString(),
-        };
+        const updatePayload: any = {};
+        if (nameInput.trim() !== editingCategory.categoryName) updatePayload.category_name = nameInput.trim();
+        if (finalImageUrl !== editingCategory.imageUrl) updatePayload.image_url = finalImageUrl || null;
+        if (Object.keys(updatePayload).length === 0) {
+          toast.info("لا توجد تغييرات");
+          return;
+        }
+        updatePayload.updated_at = new Date().toISOString();
 
         const { error } = await supabase
           .from("categories")

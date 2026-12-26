@@ -138,7 +138,7 @@ export const CouponsPage: React.FC = () => {
     setFormMaxDiscountAmount("");
     setFormMinOrderValue(0);
     setFormVisibility("PUBLIC");
-    setFormSchedule({ ...EMPTY_SCHEDULE, startDate: toDamascusDateInput() });
+    setFormSchedule({ ...EMPTY_SCHEDULE, startDate: toDamascusDateInput(new Date()) });
     setFormLimits({ totalLimit: "", perCustomerLimit: "", budgetAmount: "" });
     setIsDialogOpen(true);
   };

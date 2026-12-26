@@ -450,7 +450,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
             </Button>
           )}
 
-          {canChangeStatus && (
+          {canChangeStatus && order.status !== "delivered" && (
             <Button
               size="sm"
               onClick={() => onOpenTransition(order)}

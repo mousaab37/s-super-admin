@@ -40,9 +40,11 @@ import {
 import { toast } from "sonner";
 import {
   restaurantFormSchema,
+  restaurantEditSchema,
   type RestaurantFormData,
 } from "../schemas/restaurantSchemas";
 import { uploadRestaurantImage, validateImageSize } from "../../../lib/storage/imageUpload";
+import { buildRestaurantUpdates } from "../restaurantUpdates";
 import { restaurantsSupabaseApi, restaurantSaveErrorMessage } from "../api/restaurantsSupabaseApi";
 import { createVendorAccount } from "../api/accountsApi";
 import { getPlatformSettings } from "../../settings/api/platformSettingsApi";
@@ -122,9 +124,10 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
     setValue,
     watch,
     reset,
-    formState: { errors, isSubmitting },
+    getFieldState,
+    formState: { errors, isSubmitting, dirtyFields },
   } = useForm<RestaurantFormData>({
-    resolver: zodResolver(restaurantFormSchema),
+    resolver: zodResolver(restaurantToEdit ? restaurantEditSchema : restaurantFormSchema),
     defaultValues: {
       restaurantName: "",
       restaurantDescription: "",
@@ -203,11 +206,10 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
       const restPhone = restaurantToEdit.phone || "+963";
       setRestaurantPhone(restPhone);
 
-      const currentCatId = restaurantToEdit.categoryId || defaultCatId;
       reset({
         restaurantName: restaurantToEdit.restaurantName,
         restaurantDescription: restaurantToEdit.restaurantDescription || "",
-        categoryId: currentCatId,
+        categoryId: restaurantToEdit.categoryId || "",
         address: restaurantToEdit.address || DEIR_ALZOR_DEFAULT.address,
         latitude: restaurantToEdit.latitude || DEIR_ALZOR_DEFAULT.latitude,
         longitude: restaurantToEdit.longitude || DEIR_ALZOR_DEFAULT.longitude,
@@ -258,7 +260,22 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
       setImagePreview("");
     }
     setImageFile(null);
-  }, [restaurantToEdit, pendingVendor, isOpen, reset, availableCategories, defaultCommission]);
+    // Categories and the default commission are left out: their arrival must not wipe what was typed.
+  }, [restaurantToEdit, pendingVendor, isOpen, reset]);
+
+  // Create mode only: apply the late-arriving defaults to fields the user has not touched.
+  useEffect(() => {
+    const firstCatId = availableCategories[0]?.id;
+    if (!restaurantToEdit && firstCatId && !getFieldState("categoryId").isDirty) {
+      setValue("categoryId", firstCatId);
+    }
+  }, [restaurantToEdit, pendingVendor, isOpen, availableCategories, getFieldState, setValue]);
+
+  useEffect(() => {
+    if (!restaurantToEdit && !getFieldState("commissionRate").isDirty) {
+      setValue("commissionRate", defaultCommission);
+    }
+  }, [restaurantToEdit, pendingVendor, isOpen, defaultCommission, getFieldState, setValue]);
 
   const handleUsernameChange = (val: string) => {
     setVendorUsername(val.replace(/\s+/g, "").toLowerCase());
@@ -326,7 +343,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
       // Pre-fill restaurant phone if not set yet
       if (!restaurantPhone) {
         setRestaurantPhone(vendorPhone);
-        setValue("phone", vendorPhone, { shouldValidate: true });
+        setValue("phone", vendorPhone, { shouldValidate: true, shouldDirty: true });
       }
 
       toast.success(
@@ -352,6 +369,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
       }
 
       let finalImageUrl = data.logoUrl || imagePreview;
+      let uploadedLogoUrl: string | undefined;
 
       // Upload image to Supabase storage bucket `restaurant-images` if provided
       if (imageFile) {
@@ -360,6 +378,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
         try {
           const uploadRes = await uploadRestaurantImage(imageFile, tempId);
           finalImageUrl = uploadRes.url;
+          uploadedLogoUrl = uploadRes.url;
         } catch (uploadErr) {
           console.warn("Storage upload error:", uploadErr);
           toast.error("تعذّر رفع الصورة");
@@ -374,26 +393,16 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
 
       if (restaurantToEdit) {
         // Updating existing restaurant (commission changes only via CommissionRateModal)
-        const payloadUpdates: Partial<Restaurant> = {
-          restaurantName: data.restaurantName,
-          restaurantDescription: data.restaurantDescription,
-          categoryId: data.categoryId,
-          categoryName: selectedCat?.categoryName,
-          address: data.address,
-          latitude: data.latitude,
-          longitude: data.longitude,
-          phone: data.phone,
-          preparationTimeMinutes: data.preparationTimeMinutes,
-          minimumOrder: data.minimumOrder,
-          logoUrl: finalImageUrl,
-          thumbnailUrl: finalImageUrl,
-          isOpen: data.isOpen,
-          isActive: data.isActive,
-        };
-        if (canEditRestaurant) {
-          payloadUpdates.isFeatured = data.isFeatured;
-          payloadUpdates.isFamiliarBrand = data.isFamiliarBrand;
-          payloadUpdates.priceMatches = data.priceMatches;
+        const payloadUpdates = buildRestaurantUpdates({
+          original: restaurantToEdit,
+          data,
+          dirty: dirtyFields,
+          uploadedLogoUrl,
+          canEditRestaurant,
+        });
+        if (Object.keys(payloadUpdates).length === 0) {
+          toast.info("لا توجد تغييرات");
+          return;
         }
 
         const { data: updatedSupabase, error: updateError } =
@@ -749,7 +758,8 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                     <Select
                       value={watchCategoryId}
                       onValueChange={(val) => {
-                        setValue("categoryId", val, { shouldValidate: true });
+                        // Radix can emit "" while the options are still loading.
+                        if (val) setValue("categoryId", val, { shouldValidate: true, shouldDirty: true });
                       }}
                     >
                       <SelectTrigger className="text-xs h-9 w-full">
@@ -790,7 +800,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                       value={restaurantPhone}
                       onChange={(fullPhone) => {
                         setRestaurantPhone(fullPhone);
-                        setValue("phone", fullPhone, { shouldValidate: true });
+                        setValue("phone", fullPhone, { shouldValidate: true, shouldDirty: true });
                       }}
                       placeholder="9X XXX XXXX"
                       required
@@ -823,11 +833,11 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                     latitude={watchLatitude}
                     longitude={watchLongitude}
                     onChange={({ latitude, longitude }) => {
-                      setValue("latitude", latitude, { shouldValidate: true });
-                      setValue("longitude", longitude, { shouldValidate: true });
+                      setValue("latitude", latitude, { shouldValidate: true, shouldDirty: true });
+                      setValue("longitude", longitude, { shouldValidate: true, shouldDirty: true });
                     }}
                     onAddressDetected={(arabicAddress) => {
-                      setValue("address", arabicAddress, { shouldValidate: true });
+                      setValue("address", arabicAddress, { shouldValidate: true, shouldDirty: true });
                     }}
                     currentAddress={watchAddress}
                     currentAreaName={restaurantToEdit?.areaKnown ? restaurantToEdit.areaName : undefined}
@@ -944,7 +954,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                     </div>
                     <Switch
                       checked={watchIsOpen}
-                      onCheckedChange={(val) => setValue("isOpen", val)}
+                      onCheckedChange={(val) => setValue("isOpen", val, { shouldDirty: true })}
                     />
                   </div>
 
@@ -955,7 +965,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                     </div>
                     <Switch
                       checked={watchIsActive}
-                      onCheckedChange={(val) => setValue("isActive", val)}
+                      onCheckedChange={(val) => setValue("isActive", val, { shouldDirty: true })}
                     />
                   </div>
 
@@ -966,7 +976,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                     </div>
                     <Switch
                       checked={watchIsFeatured}
-                      onCheckedChange={(val) => setValue("isFeatured", val)}
+                      onCheckedChange={(val) => setValue("isFeatured", val, { shouldDirty: true })}
                     />
                   </div>
 
@@ -977,7 +987,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                     </div>
                     <Switch
                       checked={watchIsFamiliarBrand}
-                      onCheckedChange={(val) => setValue("isFamiliarBrand", val)}
+                      onCheckedChange={(val) => setValue("isFamiliarBrand", val, { shouldDirty: true })}
                     />
                   </div>
 
@@ -988,7 +998,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                     </div>
                     <Switch
                       checked={watchPriceMatches}
-                      onCheckedChange={(val) => setValue("priceMatches", val)}
+                      onCheckedChange={(val) => setValue("priceMatches", val, { shouldDirty: true })}
                     />
                   </div>
                 </div>
