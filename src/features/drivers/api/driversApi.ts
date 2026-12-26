@@ -15,7 +15,8 @@ export type DriverRow = {
   vehicleType: string | null;
   vehicleTypeId: string | null;
   plateNumber: string | null;
-  completedDeliveries: number;
+  /** null إذا تعذّر العدّ */
+  completedDeliveries: number | null;
   activeOrderNumber: string | null;
   acceptance: DriverAcceptance | null;
   rating: DriverRating | null;
@@ -133,16 +134,12 @@ export const driversApi = {
 
     const ids = list.map((p) => String(p.id));
 
-    const [dpRes, ordersRes, posRes, accRes, ratingRes] = await Promise.all([
+    const [dpRes, countsRes, posRes, accRes, ratingRes] = await Promise.all([
       supabase
         .from("driver_profiles")
         .select("driver_id, is_online, online_since, vehicle_type, vehicle_type_id, plate_number")
         .in("driver_id", ids),
-      supabase
-        .from("orders")
-        .select("driver_id")
-        .eq("status", "delivered")
-        .in("driver_id", ids),
+      supabase.rpc("admin_driver_delivery_counts"),
       supabase.rpc("admin_driver_positions"),
       driversApi.getDriversAcceptance().catch((err) => {
         console.warn("Failed to load driver acceptance:", err?.message);
@@ -155,16 +152,15 @@ export const driversApi = {
     ]);
 
     if (dpRes.error) console.warn("Failed to load driver profiles:", dpRes.error.message);
-    if (ordersRes.error) console.warn("Failed to load delivered orders:", ordersRes.error.message);
+    if (countsRes.error) console.warn("Failed to load delivery counts:", countsRes.error.message);
     if (posRes.error) console.warn("Failed to load driver positions:", posRes.error.message);
 
     const dpById = new Map<string, any>();
     for (const d of dpRes.data || []) dpById.set(String(d.driver_id), d);
 
     const deliveredById = new Map<string, number>();
-    for (const o of ordersRes.data || []) {
-      const key = String(o.driver_id);
-      deliveredById.set(key, (deliveredById.get(key) || 0) + 1);
+    for (const r of (countsRes.data as any[] | null) || []) {
+      deliveredById.set(String(r.driver_id), Number(r.delivered_count));
     }
 
     const activeById = new Map<string, string>();
@@ -191,7 +187,7 @@ export const driversApi = {
           vehicleType: dp?.vehicle_type || null,
           vehicleTypeId: dp?.vehicle_type_id ? String(dp.vehicle_type_id) : null,
           plateNumber: dp?.plate_number || null,
-          completedDeliveries: deliveredById.get(id) || 0,
+          completedDeliveries: countsRes.error ? null : (deliveredById.get(id) ?? 0),
           activeOrderNumber: activeById.get(id) ?? null,
           acceptance: accRes.get(id) ?? null,
           rating: ratingRes.get(id) ?? null,
