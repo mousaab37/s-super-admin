@@ -14,7 +14,7 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
 import { resetAccountPassword } from "../../features/restaurants/api/accountsApi";
-import { generatePassword } from "../../lib/password";
+import { generatePassword, isValidPassword } from "../../lib/password";
 
 interface ResetPasswordModalProps {
   isOpen: boolean;
@@ -47,7 +47,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
     onClose();
   };
 
-  const canSubmit = password.length >= 8 && reason.trim().length >= 5 && !isSubmitting;
+  const canSubmit = isValidPassword(password) && reason.trim().length >= 5 && !isSubmitting;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
