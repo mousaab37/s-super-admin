@@ -126,7 +126,7 @@ const emptyForm = (): FormState => ({
   discountValue: "100",
   maxDiscountAmount: "",
   minOrderValue: "",
-  schedule: { ...EMPTY_SCHEDULE, startDate: toDamascusDateInput() },
+  schedule: { ...EMPTY_SCHEDULE, startDate: toDamascusDateInput(new Date()) },
   limits: { totalLimit: "", budgetAmount: "" },
 });
 
