@@ -9,7 +9,6 @@ import {
 } from "../../../components/ui/dialog";
 import { Button } from "../../../components/ui/button";
 import { Label } from "../../../components/ui/label";
-import { Input } from "../../../components/ui/input";
 import { DebtBlockedBadge } from "../../finance/components/DebtBlockedBadge";
 import { useBlockedDriverIds } from "../../finance/hooks/useBlockedDrivers";
 import { useAvailableDrivers } from "../hooks/useOrders";
@@ -21,7 +20,7 @@ interface AssignDriverModalProps {
   order: Order | null;
   isOpen: boolean;
   onClose: () => void;
-  onAssign: (params: { order_id: string; driver_id: string; reason?: string }) => Promise<void>;
+  onAssign: (params: { order_id: string; driver_id: string }) => Promise<void>;
   isLoading?: boolean;
 }
 
@@ -40,13 +39,11 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
   } = useAvailableDrivers(isOpen && !!order);
   const blockedDriverIds = useBlockedDriverIds();
   const [selectedDriverId, setSelectedDriverId] = useState<string>("");
-  const [reason, setReason] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   React.useEffect(() => {
     if (order) {
       setSelectedDriverId("");
-      setReason("");
       setErrorMsg(null);
     }
   }, [order, isOpen]);
@@ -77,11 +74,7 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
     }
 
     try {
-      await onAssign({
-        order_id: order.id,
-        driver_id: selectedDriverId,
-        reason: reason.trim() || undefined,
-      });
+      await onAssign({ order_id: order.id, driver_id: selectedDriverId });
       onClose();
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "فشل تعيين الكابتن.");
@@ -240,19 +233,6 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
                 })
               )}
             </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="assign_reason" className="text-xs">
-              ملاحظة (اختياري):
-            </Label>
-            <Input
-              id="assign_reason"
-              placeholder="مثال: تم الاتصال بالكابتن وهو بجانب المطعم..."
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              className="h-8 text-xs border-border"
-            />
           </div>
 
           {errorMsg && (

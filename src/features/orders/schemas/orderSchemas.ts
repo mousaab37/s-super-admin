@@ -205,5 +205,4 @@ export const updateOrderStatusSchema = z
 export const assignDriverSchema = z.object({
   order_id: z.string().min(1, "معرّف الطلب مطلوب"),
   driver_id: z.string().min(1, "يجب تحديد السائق"),
-  reason: z.string().optional(),
 });
