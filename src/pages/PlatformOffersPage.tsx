@@ -158,7 +158,7 @@ const emptyForm = (): OfferFormState => ({
   discountType: "percent",
   discountValue: "",
   maxDiscountAmount: "",
-  schedule: { ...EMPTY_SCHEDULE, startDate: toDamascusDateInput() },
+  schedule: { ...EMPTY_SCHEDULE, startDate: toDamascusDateInput(new Date()) },
   limits: { totalLimit: "", budgetAmount: "" },
 });
 

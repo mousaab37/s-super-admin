@@ -148,7 +148,7 @@ export const ItemDiscountsPage: React.FC = () => {
     setFormTitle("");
     setFormDiscountType("percent");
     setFormDiscountValue(20);
-    setFormSchedule({ ...EMPTY_SCHEDULE, startDate: toDamascusDateInput() });
+    setFormSchedule({ ...EMPTY_SCHEDULE, startDate: toDamascusDateInput(new Date()) });
     setFormLimits({ totalLimit: "", budgetAmount: "" });
     setIsDialogOpen(true);
 

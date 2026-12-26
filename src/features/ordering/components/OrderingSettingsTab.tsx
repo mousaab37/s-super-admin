@@ -280,7 +280,7 @@ export const OrderingSettingsTab: React.FC<Props> = ({ canEdit, userId, onDirtyC
     }
   };
 
-  const today = toDamascusDateInput();
+  const today = toDamascusDateInput(new Date());
   const exceptionBadge = (ex: OrderingException) => {
     if (ex.end_date < today) return <Badge variant="secondary">منتهٍ</Badge>;
     if (ex.start_date <= today && today <= ex.end_date) return <Badge variant="warning">جارٍ الآن</Badge>;

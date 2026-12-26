@@ -119,9 +119,9 @@ export function damascusDayEndIso(dateOnly: string): string {
   return new Date(`${dateOnly}T23:59:59+03:00`).toISOString();
 }
 
-// ISO أو Date → "YYYY-MM-DD" حسب تقويم دمشق. بلا معامل: تاريخ اليوم في دمشق.
-export function toDamascusDateInput(value?: string | Date | null): string {
-  const date = value === undefined ? new Date() : value ? new Date(value) : null;
+// ISO أو Date → "YYYY-MM-DD" حسب تقويم دمشق. القيمة الفارغة تبقى فارغة؛ من يريد اليوم يمرّر new Date().
+export function toDamascusDateInput(value: string | Date | null | undefined): string {
+  const date = value ? new Date(value) : null;
   if (!date || Number.isNaN(date.getTime())) return "";
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Damascus" }).format(date);
 }
