@@ -72,6 +72,9 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
 
   if (!order) return null;
 
+  // الخادم يرفض أي خروج من «تم التوصيل» لأن قيوده المالية سُجّلت
+  const isLocked = order.status === "delivered";
+
   const allowedStatuses = isForceOverride
     ? (Object.keys(ORDER_STATUS_LABELS_AR) as OrderStatus[]).filter(
         (s) => s !== order.status && s !== "accepted"
@@ -130,7 +133,7 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
           </div>
 
           {/* Force Override Toggle (Super Admin only) */}
-          {isSuperAdmin && (
+          {isSuperAdmin && !isLocked && (
             <div className="flex items-center justify-between p-2.5 rounded-lg border border-warning/30 bg-warning/5 text-xs">
               <div className="flex items-center gap-2 text-warning-strong">
                 <ShieldAlert className="w-4 h-4 shrink-0" />
@@ -150,49 +153,55 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
           )}
 
           {/* Target Status Selection */}
-          <div className="space-y-2">
-            <Label htmlFor="next_status">اختر الحالة التالية المتاحة:</Label>
-            {allowedStatuses.length === 0 ? (
-              <div className="p-3 text-sm text-muted-foreground border rounded-lg bg-muted/20">
-                {ARCHIVE_STATUSES.includes(order.status)
-                  ? `هذا الطلب وصل إلى حالة نهائية (${ORDER_STATUS_LABELS_AR[order.status]}). لا يمكن تغييره إلا بالتجاوز القسري للإدارة العليا.`
-                  : isSuperAdmin
-                    ? "لا انتقالات عادية من هذه الحالة. استعمل التجاوز القسري إن لزم."
-                    : "لا انتقالات متاحة من هذه الحالة."}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-2">
-                {allowedStatuses.map((st) => (
-                  <label
-                    key={st}
-                    className={`flex items-center justify-between p-2.5 border rounded-lg cursor-pointer transition-colors ${
-                      selectedStatus === st
-                        ? "border-primary bg-primary/5 font-medium"
-                        : "border-border hover:bg-muted/40"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <input
-                        type="radio"
-                        name="next_status"
-                        value={st}
-                        checked={selectedStatus === st}
-                        onChange={() => setSelectedStatus(st)}
-                        className="text-primary focus:ring-primary"
-                      />
-                      <span className="text-sm">{ORDER_STATUS_LABELS_AR[st]}</span>
-                    </div>
-                    <OrderStatusBadge status={st} />
-                  </label>
-                ))}
-              </div>
-            )}
-            {order.status === "pending" && !isForceOverride && (
-              <p className="text-xs text-muted-foreground">
-                الطلب يتأكّد تلقائياً حين يقبل المطعم وكابتن. يمكنك هنا إلغاؤه فقط.
-              </p>
-            )}
-          </div>
+          {isLocked ? (
+            <div className="p-3 text-sm text-muted-foreground border rounded-lg bg-muted/20">
+              تم توصيل هذا الطلب وسُجّلت مبالغه، فلا يمكن تغيير حالته. لتصحيح مبلغ استعمل قيد التسوية في صفحات المالية.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="next_status">اختر الحالة التالية المتاحة:</Label>
+              {allowedStatuses.length === 0 ? (
+                <div className="p-3 text-sm text-muted-foreground border rounded-lg bg-muted/20">
+                  {ARCHIVE_STATUSES.includes(order.status)
+                    ? `هذا الطلب وصل إلى حالة نهائية (${ORDER_STATUS_LABELS_AR[order.status]}). لا يمكن تغييره إلا بالتجاوز القسري للإدارة العليا.`
+                    : isSuperAdmin
+                      ? "لا انتقالات عادية من هذه الحالة. استعمل التجاوز القسري إن لزم."
+                      : "لا انتقالات متاحة من هذه الحالة."}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-2">
+                  {allowedStatuses.map((st) => (
+                    <label
+                      key={st}
+                      className={`flex items-center justify-between p-2.5 border rounded-lg cursor-pointer transition-colors ${
+                        selectedStatus === st
+                          ? "border-primary bg-primary/5 font-medium"
+                          : "border-border hover:bg-muted/40"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <input
+                          type="radio"
+                          name="next_status"
+                          value={st}
+                          checked={selectedStatus === st}
+                          onChange={() => setSelectedStatus(st)}
+                          className="text-primary focus:ring-primary"
+                        />
+                        <span className="text-sm">{ORDER_STATUS_LABELS_AR[st]}</span>
+                      </div>
+                      <OrderStatusBadge status={st} />
+                    </label>
+                  ))}
+                </div>
+              )}
+              {order.status === "pending" && !isForceOverride && (
+                <p className="text-xs text-muted-foreground">
+                  الطلب يتأكّد تلقائياً حين يقبل المطعم وكابتن. يمكنك هنا إلغاؤه فقط.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Mandatory Reason Input */}
           {requiresReason && (
@@ -232,18 +241,20 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
             >
               إلغاء
             </Button>
-            <Button
-              type="submit"
-              size="sm"
-              disabled={isLoading || !selectedStatus}
-              variant={
-                selectedStatus === "cancelled" || selectedStatus === "rejected"
-                  ? "destructive"
-                  : "default"
-              }
-            >
-              {isLoading ? "جارِ التحديث..." : "تأكيد تغيير الحالة"}
-            </Button>
+            {!isLocked && (
+              <Button
+                type="submit"
+                size="sm"
+                disabled={isLoading || !selectedStatus}
+                variant={
+                  selectedStatus === "cancelled" || selectedStatus === "rejected"
+                    ? "destructive"
+                    : "default"
+                }
+              >
+                {isLoading ? "جارِ التحديث..." : "تأكيد تغيير الحالة"}
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>
