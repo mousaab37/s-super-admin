@@ -1,6 +1,8 @@
 const RPC_ERROR_MESSAGES: Array<[string, string]> = [
   ["FORBIDDEN", "ليست لديك صلاحية لهذه العملية"],
   ["ORDER_NOT_FOUND", "الطلب غير موجود"],
+  ["ORDER_NOT_DELIVERED", "لا يمكن تأكيد التحصيل قبل توصيل الطلب"],
+  ["ORDER_DELIVERED_LOCKED", "تم توصيل هذا الطلب، فلا يمكن تغيير حالته"],
   ["INVALID_TRANSITION", "لا يمكن نقل الطلب إلى هذه الحالة من حالته الحالية"],
   ["REASON_REQUIRED", "يجب كتابة سبب (3 أحرف على الأقل)"],
   ["FORCE_ADMIN_ONLY", "التجاوز القسري للمشرف العام فقط"],

@@ -265,13 +265,6 @@ export const RestaurantsPage: React.FC = () => {
   const totalCount = restaurants.length;
   const activeCount = restaurants.filter((r) => r.isActive).length;
   const openCount = restaurants.filter((r) => r.isOpen).length;
-  const avgCommission =
-    totalCount > 0
-      ? (
-          restaurants.reduce((acc, r) => acc + (r.commissionRate || 15), 0) /
-          totalCount
-        ).toFixed(1)
-      : "15.0";
 
   return (
     <div className="space-y-6">

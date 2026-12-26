@@ -115,31 +115,10 @@ export const CommissionsPage: React.FC = () => {
     loadData();
   }, [loadData]);
 
-  // Financial statistics
-  const stats = useMemo(() => {
-    if (restaurants.length === 0) {
-      return {
-        avgRate: 15,
-        maxRate: 15,
-        minRate: 15,
-        customCount: 0,
-      };
-    }
-
-    const rates = restaurants.map((r) => r.commissionRate || 15);
-    const sum = rates.reduce((a, b) => a + b, 0);
-    const avgRate = Number((sum / rates.length).toFixed(1));
-    const maxRate = Math.max(...rates);
-    const minRate = Math.min(...rates);
-    const customCount = rates.filter((r) => r !== 15).length;
-
-    return { avgRate, maxRate, minRate, customCount };
-  }, [restaurants]);
-
   // Filtered restaurants
   const filteredRestaurants = useMemo(() => {
     return restaurants.filter((r) => {
-      const rate = r.commissionRate || 15;
+      const rate = r.commissionRate;
       if (tierFilter === "high") return rate >= 18;
       if (tierFilter === "standard") return rate === 15;
       if (tierFilter === "low") return rate < 15;
@@ -165,16 +144,16 @@ export const CommissionsPage: React.FC = () => {
       header: "الحد الأدنى",
       enableGlobalFilter: false,
       meta: { align: "end" },
-      accessorFn: (r) => r.minimumOrder || 15,
-      cell: ({ row }) => formatCurrency(row.original.minimumOrder || 15),
+      accessorFn: (r) => r.minimumOrder,
+      cell: ({ row }) => formatCurrency(row.original.minimumOrder),
     },
     {
       id: "rate",
       header: "العمولة",
       enableGlobalFilter: false,
       meta: { align: "end" },
-      accessorFn: (r) => r.commissionRate || 15,
-      cell: ({ row }) => `${row.original.commissionRate || 15}%`,
+      accessorFn: (r) => r.commissionRate,
+      cell: ({ row }) => `${row.original.commissionRate}%`,
     },
     {
       id: "status",
@@ -251,17 +230,17 @@ export const CommissionsPage: React.FC = () => {
                 {
                   id: "high",
                   label: "مرتفعة (≥ 18%)",
-                  count: restaurants.filter((r) => (r.commissionRate || 15) >= 18).length,
+                  count: restaurants.filter((r) => r.commissionRate >= 18).length,
                 },
                 {
                   id: "standard",
                   label: "القياسية (15%)",
-                  count: restaurants.filter((r) => (r.commissionRate || 15) === 15).length,
+                  count: restaurants.filter((r) => r.commissionRate === 15).length,
                 },
                 {
                   id: "low",
                   label: "تفضيلية (< 15%)",
-                  count: restaurants.filter((r) => (r.commissionRate || 15) < 15).length,
+                  count: restaurants.filter((r) => r.commissionRate < 15).length,
                 },
               ]}
             />
