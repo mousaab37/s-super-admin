@@ -1,7 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
 import { env } from "../env";
+import { clearRecovery, isRecoveryPending, isRecoveryUrl, markRecovery } from "../recovery";
 
-console.log("[Supabase Client] Initializing Supabase client with URL:", env.SUPABASE_URL);
+// Read before the client consumes the URL; PASSWORD_RECOVERY fires too late to stop the first session check.
+const opensRecoveryLink =
+  typeof window !== "undefined" && isRecoveryUrl(window.location.href) && !isRecoveryPending();
 
 /**
  * Supabase client initialized for:
@@ -23,4 +26,10 @@ export const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
   },
 });
 
-console.log("[Supabase Client] Supabase client initialized successfully.");
+if (opensRecoveryLink) {
+  markRecovery();
+  // A rejected link must not lock out a session that was already there.
+  void supabase.auth.initialize().then(({ error }) => {
+    if (error) clearRecovery();
+  });
+}

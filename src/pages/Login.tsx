@@ -75,10 +75,6 @@ export const Login: React.FC = () => {
     setIsSubmitting(true);
     setErrorMessage(null);
 
-    console.log("[Login UI] Submitting real credentials to Supabase Auth:", {
-      email: data.email,
-    });
-
     try {
       const result = await login(data.email, data.password);
       if (result.success) {

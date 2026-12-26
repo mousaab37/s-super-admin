@@ -4,3 +4,5 @@ export function generatePassword(length = 10): string {
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => chars[b % chars.length]).join("");
 }
+
+export const isValidPassword = (password: string) => password.length >= 8;
