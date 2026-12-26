@@ -52,6 +52,9 @@ export const restaurantFormSchema = z.object({
   priceMatches: z.boolean(),
 });
 
+// An existing restaurant may have no category; editing it must not force one.
+export const restaurantEditSchema = restaurantFormSchema.extend({ categoryId: z.string() });
+
 export type RestaurantFormData = z.infer<typeof restaurantFormSchema>;
 
 export const operatingHourSchema = z.object({
