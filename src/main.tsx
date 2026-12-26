@@ -7,6 +7,7 @@ import "@fontsource/cairo/700.css";
 import "./lib/i18n";
 import "./index.css";
 import App from "./App";
+import { ErrorBoundary } from "./components/shared/ErrorBoundary";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,7 +21,9 @@ export const queryClient = new QueryClient({
 
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={queryClient}>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </QueryClientProvider>
 );
 
