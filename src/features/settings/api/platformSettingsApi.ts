@@ -1,3 +1,4 @@
+import { COMMON_RPC_ERROR_MESSAGES, mapRpcError, type RpcErrorMessages } from "../../../lib/http/rpcErrorMap";
 import { supabase } from "../../../lib/supabase/client";
 
 export const PLATFORM_SETTING_KEYS = {
@@ -192,43 +193,30 @@ export async function getUserFullName(userId: string | null): Promise<string | n
   return data?.full_name ?? null;
 }
 
-export interface FailedSetting {
-  field: PlatformSettingField;
-  error: any;
-}
+// INVALID_DISPATCH_SETTING is a prefix of the combination code, so it must come after it
+const SAVE_ERRORS: RpcErrorMessages = [
+  ["INVALID_DISPATCH_SETTING_COMBINATION", "القيم لا تتوافق: تحقق من عرض الحلقة ومدة الاستبعاد والإنزال التلقائي وأقصى مسافة الطلب"],
+  ["INVALID_DISPATCH_SETTING", "قيمة خارج الحدود المسموحة لإعدادات التوزيع"],
+  ["INVALID_HOME_SECTION_SETTING", "قيمة غير صالحة لإعداد أقسام الشاشة الرئيسية. راجع الحدود المسموحة."],
+  ["SETTING_NOT_FOUND", "أحد الإعدادات غير موجود في القاعدة"],
+  ["INVALID_SETTING_VALUE", "إحدى القيم غير صالحة"],
+  ["FORBIDDEN", "ليست لديك صلاحية لهذه العملية."],
+  ...COMMON_RPC_ERROR_MESSAGES,
+];
 
 /**
- * يحدّث المفاتيح التي تغيّرت فقط عبر update ولا ينشئ مفاتيح جديدة.
+ * يحفظ المفاتيح التي تغيّرت في استدعاء واحد: تنجح كلها أو تُرفض كلها، ولا تُنشأ مفاتيح جديدة.
  * القيم تُرسل أرقاماً كما هي لأن create_order_from_cart يقرأها بـ value::numeric.
  */
 export async function updatePlatformSettings(
-  changes: Partial<Record<PlatformSettingField, number | null>>,
-  userId: string | null
-): Promise<FailedSetting[]> {
-  const fields = Object.keys(changes) as PlatformSettingField[];
-
-  const results = await Promise.all(
-    fields.map(async (field) => {
-      const { data, error } = await supabase
-        .from("app_settings")
-        .update({
-          value: changes[field] ?? null,
-          updated_at: new Date().toISOString(),
-          updated_by: userId,
-        })
-        .eq("key", PLATFORM_SETTING_KEYS[field])
-        .select("key");
-
-      if (error) return { field, error } as FailedSetting;
-      if (!data || data.length === 0) {
-        // لا صف مُحدَّث: غالباً رفض RLS بصمت أو مفتاح غير موجود
-        return { field, error: { code: "42501", message: "no row updated" } } as FailedSetting;
-      }
-      return null;
-    })
-  );
-
-  return results.filter((r): r is FailedSetting => r !== null);
+  changes: Partial<Record<PlatformSettingField, number | null>>
+): Promise<void> {
+  const { error } = await supabase.rpc("admin_update_settings", {
+    p_changes: Object.fromEntries(
+      Object.entries(changes).map(([field, value]) => [PLATFORM_SETTING_KEYS[field as PlatformSettingField], value])
+    ),
+  });
+  if (error) throw mapRpcError(error, SAVE_ERRORS, "تعذّر حفظ الإعدادات");
 }
 
 const SERVICE_AREAS_ENFORCED_KEY = "service_areas_enforced";
