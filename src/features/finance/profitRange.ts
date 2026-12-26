@@ -29,7 +29,7 @@ function shiftDamascusDay(day: string, days: number): string {
 
 /** يحوّل اختيار الفترة إلى حدود ISO لاستدعاء السيرفر (أيام دمشق كاملة). */
 export function resolveProfitRange(selection: RangeSelection): ProfitRange {
-  const today = toDamascusDateInput();
+  const today = toDamascusDateInput(new Date());
   switch (selection.preset) {
     case "today":
       return { from: dateInputToIso(today, "start"), to: dateInputToIso(today, "end") };
