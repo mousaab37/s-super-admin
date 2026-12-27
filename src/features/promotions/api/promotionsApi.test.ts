@@ -77,7 +77,7 @@ describe.each([
 ] as const)("%s start date", (fn, field, column, cleared) => {
   async function sent(patch: Record<string, unknown>) {
     const update = vi.fn((_row: Record<string, unknown>) => ({
-      eq: () => ({ select: () => ({ single: async () => rows({}) }) }),
+      eq: () => ({ select: () => Object.assign(Promise.resolve(rows([{ id: "1" }])), { single: async () => rows({}) }) }),
     }));
     from.mockReturnValue({ update });
     await (promotionsApi[fn] as (id: string, p: object) => Promise<unknown>)("1", { title: "t", ...patch });
@@ -99,4 +99,11 @@ describe.each([
     expect((await sent({ [field]: "2026-12-10T11:30:00.000Z" }))[column]).toBe("2026-12-10T11:30:00.000Z");
     expect((await sent({ [field]: "2026-12-10" }))[column]).toBe("2026-12-09T21:00:00.000Z");
   });
+});
+
+it.each(["updatePlatformOffer", "updateDeliveryOffer"] as const)("%s is a refusal when no row changed", async (fn) => {
+  mockDb(rows([]));
+  const payload = { title: "t" } as Parameters<typeof promotionsApi.updatePlatformOffer>[1] &
+    Parameters<typeof promotionsApi.updateDeliveryOffer>[1];
+  expect(await promotionsApi[fn]("1", payload)).toMatchObject({ error: { code: "42501" } });
 });

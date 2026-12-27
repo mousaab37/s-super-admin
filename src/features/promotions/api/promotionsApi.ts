@@ -625,8 +625,8 @@ export const promotionsApi = {
 
   async updatePlatformOffer(id: string, payload: PlatformOfferPayload): Promise<{ error: ApiError | null }> {
     try {
-      const { error } = await supabase.from("platform_offers").update(platformOfferToRow(payload)).eq("id", id);
-      return { error };
+      const { data, error } = await supabase.from("platform_offers").update(platformOfferToRow(payload)).eq("id", id).select("id");
+      return { error: error || (data?.length ? null : DENIED) };
     } catch (err) {
       return { error: err as ApiError };
     }
@@ -667,8 +667,8 @@ export const promotionsApi = {
 
   async updateDeliveryOffer(id: string, payload: DeliveryOfferPayload): Promise<{ error: ApiError | null }> {
     try {
-      const { error } = await supabase.from("delivery_offers").update(deliveryOfferToRow(payload)).eq("id", id);
-      return { error };
+      const { data, error } = await supabase.from("delivery_offers").update(deliveryOfferToRow(payload)).eq("id", id).select("id");
+      return { error: error || (data?.length ? null : DENIED) };
     } catch (err) {
       return { error: err as ApiError };
     }
