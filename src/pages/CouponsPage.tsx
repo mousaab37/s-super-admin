@@ -219,7 +219,7 @@ export const CouponsPage: React.FC = () => {
           minOrderValue: Number(formMinOrderValue || 0),
           visibility: formVisibility,
           startDate: keepStoredDate(formSchedule.startDate, editingCoupon.startDate),
-          endDate: formSchedule.endDate || null,
+          endDate: keepStoredDate(formSchedule.endDate, editingCoupon.endDate),
           weekdays: formSchedule.weekdays.length > 0 ? formSchedule.weekdays : null,
           dailyStart: formSchedule.dailyStart || null,
           dailyEnd: formSchedule.dailyEnd || null,

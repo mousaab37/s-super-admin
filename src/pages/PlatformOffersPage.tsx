@@ -378,6 +378,7 @@ export const PlatformOffersPage: React.FC = () => {
           ? await promotionsApi.updateCoupon(editingOffer.id, {
               ...p,
               startDate: keepStoredDate(form.schedule.startDate, editingOffer.coupon?.startDate),
+              endDate: keepStoredDate(form.schedule.endDate, editingOffer.coupon?.endDate),
             })
           : await promotionsApi.createCoupon({ ...p, funder: "platform" });
       } else {
@@ -386,6 +387,7 @@ export const PlatformOffersPage: React.FC = () => {
           ? await promotionsApi.updatePlatformOffer(editingOffer.id, {
               ...p,
               validFrom: keepStoredDate(form.schedule.startDate, editingOffer.offer?.validFrom),
+              validUntil: keepStoredDate(form.schedule.endDate, editingOffer.offer?.validUntil),
             })
           : await promotionsApi.createPlatformOffer(p);
       }

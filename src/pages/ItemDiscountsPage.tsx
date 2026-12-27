@@ -226,7 +226,7 @@ export const ItemDiscountsPage: React.FC = () => {
           discountType: formDiscountType,
           discountValue: Number(formDiscountValue),
           validFrom: keepStoredDate(formSchedule.startDate, editingOffer.validFrom),
-          validUntil: formSchedule.endDate || null,
+          validUntil: keepStoredDate(formSchedule.endDate, editingOffer.validUntil),
           weekdays: formSchedule.weekdays.length > 0 ? formSchedule.weekdays : null,
           dailyStart: formSchedule.dailyStart || null,
           dailyEnd: formSchedule.dailyEnd || null,
