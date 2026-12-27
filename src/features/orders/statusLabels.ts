@@ -1,4 +1,4 @@
-import type { OrderOfferResponse, OrderStatus } from "./types";
+import type { OrderOfferResponse, OrderStatus, PaymentStatus } from "./types";
 
 export const ORDER_STATUS_LABELS_AR: Record<OrderStatus, string> = {
   pending: "بانتظار التأكيد",
@@ -35,4 +35,9 @@ export const OFFER_RESPONSE_LABELS_AR: Record<OrderOfferResponse, string> = {
   declined: "رفض",
   expired: "انتهت المهلة",
   withdrawn: "سُحب",
+};
+
+export const PAYMENT_STATUS_LABELS_AR: Record<PaymentStatus, string> = {
+  pending: "لم يُحصّل",
+  collected: "تم التحصيل",
 };
