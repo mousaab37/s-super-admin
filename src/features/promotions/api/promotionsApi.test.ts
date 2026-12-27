@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { promotionsApi } from "./promotionsApi";
 
 const from = vi.hoisted(() => vi.fn());
@@ -66,5 +66,37 @@ describe.each([
   it("succeeds when the row changed", async () => {
     mockDb(rows([{ id: "1" }]));
     expect(await promotionsApi[fn]("1", true)).toMatchObject({ error: null });
+  });
+});
+
+describe.each([
+  ["updateCoupon", "startDate", "start_date", "2026-12-20T10:00:00.000Z"],
+  ["updatePlatformOffer", "validFrom", "valid_from", "2026-12-20T10:00:00.000Z"],
+  ["updateDeliveryOffer", "validFrom", "valid_from", "2026-12-20T10:00:00.000Z"],
+  ["updateItemDiscount", "validFrom", "valid_from", null],
+] as const)("%s start date", (fn, field, column, cleared) => {
+  async function sent(patch: Record<string, unknown>) {
+    const update = vi.fn((_row: Record<string, unknown>) => ({
+      eq: () => ({ select: () => ({ single: async () => rows({}) }) }),
+    }));
+    from.mockReturnValue({ update });
+    await (promotionsApi[fn] as (id: string, p: object) => Promise<unknown>)("1", { title: "t", ...patch });
+    return update.mock.calls[0][0];
+  }
+
+  beforeEach(() => vi.useFakeTimers({ now: new Date("2026-12-20T10:00:00Z") }));
+  afterEach(() => vi.useRealTimers());
+
+  it("handles a cleared date", async () => {
+    for (const empty of [null, ""]) expect((await sent({ [field]: empty }))[column]).toBe(cleared);
+  });
+
+  it("leaves an unmentioned date alone", async () => {
+    expect(await sent({})).not.toHaveProperty(column);
+  });
+
+  it("sends a given date", async () => {
+    expect((await sent({ [field]: "2026-12-10T11:30:00.000Z" }))[column]).toBe("2026-12-10T11:30:00.000Z");
+    expect((await sent({ [field]: "2026-12-10" }))[column]).toBe("2026-12-09T21:00:00.000Z");
   });
 });

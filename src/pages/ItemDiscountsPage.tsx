@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
 import { toast } from "sonner";
 import {
@@ -51,7 +51,7 @@ import { RLS_MESSAGE, isRlsError, promoLimitMessage } from "../features/promotio
 import { LimitsFields, limitsToPayload, type LimitsValue } from "../features/promotions/components/LimitsFields";
 import { computePromoStatus, formatWeekdays, isArchivedStatus } from "../features/promotions/utils/promoStatus";
 import { PromoStatusSelect, PromoViewTabs, type PromoView } from "../features/promotions/components/PromoViewFilter";
-import { formatCurrency, formatDamascusDate, toDamascusDateInput, matchesSearch } from "../lib/utils";
+import { formatCurrency, formatDamascusDate, toDamascusDateInput, keepStoredDate, matchesSearch } from "../lib/utils";
 import type { ItemDiscount, Restaurant, PromoDerivedStatus, PromoSettings } from "../types";
 import { useCan } from "../lib/roles";
 
@@ -124,30 +124,40 @@ export const ItemDiscountsPage: React.FC = () => {
     loadData();
   }, [loadData]);
 
-  // When restaurant selection changes in the form, load its menu items
-  const handleRestaurantChange = async (newRestId: string) => {
-    setFormRestaurantId(newRestId);
+  // آخر طلب فقط يكتب النتيجة؛ رد مطعم سابق يُتجاهل
+  const menuRequest = useRef(0);
+  const loadMenuItems = async (restaurantId: string): Promise<MenuItemOption[] | undefined> => {
+    const request = ++menuRequest.current;
+    setFormMenuItems([]);
+    setLoadingMenuItems(Boolean(restaurantId));
+    if (!restaurantId) return;
+    const res = await promotionsApi.getMenuItemsByRestaurant(restaurantId);
+    if (request !== menuRequest.current) return;
+    setFormMenuItems(res.data);
+    setLoadingMenuItems(false);
+    return res.data;
+  };
+
+  useEffect(() => {
+    if (isDialogOpen) return;
+    menuRequest.current++;
+    setLoadingMenuItems(false);
+  }, [isDialogOpen]);
+
+  // للإنشاء: يُفرَّغ الصنف ثم يُختار أول صنف من المطعم المختار
+  const selectFirstMenuItem = async (restaurantId: string) => {
     setFormMenuItemId("");
-    if (!newRestId) {
-      setFormMenuItems([]);
-      return;
-    }
-    setLoadingMenuItems(true);
-    try {
-      const res = await promotionsApi.getMenuItemsByRestaurant(newRestId);
-      setFormMenuItems(res.data || []);
-      if (res.data && res.data.length > 0) {
-        setFormMenuItemId(res.data[0].id);
-      }
-    } catch (err) {
-      console.warn("Failed to load menu items for restaurant:", err);
-    } finally {
-      setLoadingMenuItems(false);
-    }
+    const items = await loadMenuItems(restaurantId);
+    if (items?.length) setFormMenuItemId(items[0].id);
+  };
+
+  const handleRestaurantChange = (newRestId: string) => {
+    setFormRestaurantId(newRestId);
+    selectFirstMenuItem(newRestId);
   };
 
   // Open Create Dialog
-  const handleOpenCreate = async () => {
+  const handleOpenCreate = () => {
     setEditingOffer(null);
     const initialRestId = restaurants[0]?.id || "";
     setFormRestaurantId(initialRestId);
@@ -157,23 +167,11 @@ export const ItemDiscountsPage: React.FC = () => {
     setFormSchedule({ ...EMPTY_SCHEDULE, startDate: toDamascusDateInput(new Date()) });
     setFormLimits({ totalLimit: "", budgetAmount: "" });
     setIsDialogOpen(true);
-
-    if (initialRestId) {
-      setLoadingMenuItems(true);
-      try {
-        const res = await promotionsApi.getMenuItemsByRestaurant(initialRestId);
-        setFormMenuItems(res.data || []);
-        if (res.data && res.data.length > 0) {
-          setFormMenuItemId(res.data[0].id);
-        }
-      } finally {
-        setLoadingMenuItems(false);
-      }
-    }
+    selectFirstMenuItem(initialRestId);
   };
 
   // Open Edit Dialog
-  const handleOpenEdit = async (offer: ItemDiscount) => {
+  const handleOpenEdit = (offer: ItemDiscount) => {
     setEditingOffer(offer);
     setFormRestaurantId(offer.restaurantId);
     setFormMenuItemId(offer.menuItemId);
@@ -192,16 +190,7 @@ export const ItemDiscountsPage: React.FC = () => {
       budgetAmount: offer.budgetAmount ? String(offer.budgetAmount) : "",
     });
     setIsDialogOpen(true);
-
-    if (offer.restaurantId) {
-      setLoadingMenuItems(true);
-      try {
-        const res = await promotionsApi.getMenuItemsByRestaurant(offer.restaurantId);
-        setFormMenuItems(res.data || []);
-      } finally {
-        setLoadingMenuItems(false);
-      }
-    }
+    loadMenuItems(offer.restaurantId);
   };
 
   // Submit Create or Update
@@ -236,7 +225,7 @@ export const ItemDiscountsPage: React.FC = () => {
           title: formTitle.trim(),
           discountType: formDiscountType,
           discountValue: Number(formDiscountValue),
-          validFrom: formSchedule.startDate || null,
+          validFrom: keepStoredDate(formSchedule.startDate, editingOffer.validFrom),
           validUntil: formSchedule.endDate || null,
           weekdays: formSchedule.weekdays.length > 0 ? formSchedule.weekdays : null,
           dailyStart: formSchedule.dailyStart || null,
@@ -787,7 +776,7 @@ export const ItemDiscountsPage: React.FC = () => {
               >
                 إلغاء
               </Button>
-              <Button type="submit" size="sm" disabled={isSubmitting || !formMenuItemId}>
+              <Button type="submit" size="sm" disabled={isSubmitting || loadingMenuItems || !formMenuItemId}>
                 {isSubmitting
                   ? "جارٍ الحفظ..."
                   : editingOffer

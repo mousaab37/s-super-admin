@@ -63,7 +63,7 @@ import {
 } from "../features/promotions/utils/platformOfferScope";
 import { listZones } from "../features/zones/api/zonesApi";
 import type { Zone } from "../features/zones/types";
-import { formatCurrency, formatDamascusDate, toDamascusDateInput, matchesSearch } from "../lib/utils";
+import { formatCurrency, formatDamascusDate, toDamascusDateInput, keepStoredDate, matchesSearch } from "../lib/utils";
 import type {
   Coupon,
   ItemDiscountType,
@@ -375,12 +375,18 @@ export const PlatformOffersPage: React.FC = () => {
       if (isCoupon) {
         const p = result.payload as Omit<CouponArgs, "funder">;
         res = editingOffer
-          ? await promotionsApi.updateCoupon(editingOffer.id, p)
+          ? await promotionsApi.updateCoupon(editingOffer.id, {
+              ...p,
+              startDate: keepStoredDate(form.schedule.startDate, editingOffer.coupon?.startDate),
+            })
           : await promotionsApi.createCoupon({ ...p, funder: "platform" });
       } else {
         const p = result.payload as PlatformOfferPayload;
         res = editingOffer
-          ? await promotionsApi.updatePlatformOffer(editingOffer.id, p)
+          ? await promotionsApi.updatePlatformOffer(editingOffer.id, {
+              ...p,
+              validFrom: keepStoredDate(form.schedule.startDate, editingOffer.offer?.validFrom),
+            })
           : await promotionsApi.createPlatformOffer(p);
       }
       if (res.error) {

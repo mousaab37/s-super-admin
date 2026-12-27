@@ -140,6 +140,10 @@ function mapPlatformOffer(row: PlatformOfferRow): PlatformOffer {
   };
 }
 
+/** غير المذكور يبقى كما هو، والممسوح (null أو "") يعني «يبدأ الآن» */
+const startColumn = (value: string | null | undefined) =>
+  value === undefined ? {} : { valid_from: value ? dateInputToIso(value, "start") : new Date().toISOString() };
+
 /** أعمدة القابلة للكتابة من الحمولة، والنطاق يحدد أي معرّف يُرسل والآخر null */
 function platformOfferToRow(payload: PlatformOfferPayload): Record<string, unknown> {
   return {
@@ -152,8 +156,7 @@ function platformOfferToRow(payload: PlatformOfferPayload): Record<string, unkno
     discount_value: Number(payload.discountValue) || 0,
     max_discount_amount: payload.maxDiscountAmount ? Number(payload.maxDiscountAmount) : null,
     is_free_delivery: false, // ممنوع على الخادم: التوصيل صار في delivery_offers
-    // بلا تاريخ بداية: الإنشاء يأخذ now() من الخادم، والتعديل يبقي القيمة المحفوظة
-    ...(payload.validFrom ? { valid_from: dateInputToIso(payload.validFrom, "start") } : {}),
+    ...startColumn(payload.validFrom),
     valid_until: payload.validUntil ? dateInputToIso(payload.validUntil, "end") : null,
     weekdays: payload.weekdays && payload.weekdays.length > 0 ? payload.weekdays : null,
     daily_start: payload.dailyStart || null,
@@ -220,7 +223,7 @@ function deliveryOfferToRow(p: DeliveryOfferPayload): Record<string, unknown> {
     discount_value: Number(p.discountValue),
     max_discount_amount: p.discountType === "percent" && p.maxDiscountAmount ? Number(p.maxDiscountAmount) : null,
     min_order_value: Number(p.minOrderValue) || 0,
-    ...(p.validFrom ? { valid_from: dateInputToIso(p.validFrom, "start") } : {}),
+    ...startColumn(p.validFrom),
     valid_until: p.validUntil ? dateInputToIso(p.validUntil, "end") : null,
     weekdays: p.weekdays && p.weekdays.length > 0 ? p.weekdays : null,
     daily_start: p.dailyStart || null,
@@ -394,7 +397,7 @@ export const promotionsApi = {
     if (payload.minOrderValue !== undefined) updateData.min_order_value = Number(payload.minOrderValue);
     if (payload.visibility !== undefined) updateData.visibility = payload.visibility;
     if (payload.startDate !== undefined) {
-      updateData.start_date = payload.startDate ? dateInputToIso(payload.startDate, "start") : null;
+      updateData.start_date = payload.startDate ? dateInputToIso(payload.startDate, "start") : new Date().toISOString();
     }
     if (payload.endDate !== undefined) {
       updateData.end_date = payload.endDate ? dateInputToIso(payload.endDate, "end") : null;
