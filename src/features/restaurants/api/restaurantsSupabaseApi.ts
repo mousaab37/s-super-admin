@@ -44,8 +44,8 @@ export function mapRowToRestaurant(row: SupabaseRestaurantRow): Restaurant {
     thumbnailUrl: row.thumbnail_url || undefined,
     rating: row.rating != null ? Number(row.rating) : null,
     totalReviews: Number(row.total_reviews) || 0,
-    commissionRate: Number(row.commission_rate) || 15.0,
-    minimumOrder: Number(row.minimum_order) || 15.0,
+    commissionRate: Number(row.commission_rate),
+    minimumOrder: Number(row.minimum_order) || 0,
     preparationTimeMinutes: Number(row.preparation_time_minutes) || 25,
     isOpen: row.is_open ?? true,
     isFeatured: row.is_featured ?? false,
@@ -271,7 +271,7 @@ export const restaurantsSupabaseApi = {
       }
       // RLS hides rows the caller may not delete: 0 rows means it was refused, not deleted.
       if (!data || data.length === 0) {
-        return { success: false, error: new Error("لا تملك صلاحية حذف هذا المطعم") };
+        return { success: false, error: { code: "42501" } };
       }
 
       return { success: true, error: null };
@@ -285,12 +285,16 @@ export const restaurantsSupabaseApi = {
    */
   async toggleOpen(id: string, currentIsOpen: boolean): Promise<{ success: boolean; error: any }> {
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("restaurants")
         .update({ is_open: !currentIsOpen })
-        .eq("id", id);
+        .eq("id", id)
+        .select("id");
 
-      return { success: !error, error };
+      if (error) return { success: false, error };
+      // RLS hides rows the caller may not update: 0 rows means it was refused.
+      if (!data?.length) return { success: false, error: { code: "42501" } };
+      return { success: true, error: null };
     } catch (err) {
       return { success: false, error: err };
     }
@@ -301,34 +305,19 @@ export const restaurantsSupabaseApi = {
    */
   async toggleActive(id: string, currentIsActive: boolean): Promise<{ success: boolean; error: any }> {
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("restaurants")
         .update({ is_active: !currentIsActive })
-        .eq("id", id);
+        .eq("id", id)
+        .select("id");
 
-      return { success: !error, error };
+      if (error) return { success: false, error };
+      // RLS hides rows the caller may not update: 0 rows means it was refused.
+      if (!data?.length) return { success: false, error: { code: "42501" } };
+      return { success: true, error: null };
     } catch (err) {
       return { success: false, error: err };
     }
   },
 
-  /**
-   * Subscribe to real-time changes
-   */
-  subscribeToChanges(onUpdate: () => void) {
-    const channel = supabase
-      .channel("public:restaurants")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "restaurants" },
-        () => {
-          onUpdate();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  },
 };

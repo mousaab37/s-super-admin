@@ -1,9 +1,10 @@
-import React, { lazy, useEffect } from "react";
+import { lazy, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AppLayout } from "./components/layout/AppLayout";
 import { RequireAuth, PublicOnly } from "./routes/RequireAuth";
 import { RoleGuard } from "./routes/RoleGuard";
 import { Login } from "./pages/Login";
+import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { NotFound } from "./pages/NotFound";
 import { Toaster } from "./components/ui/sonner";
 import { useAuthStore } from "./store/authStore";
@@ -44,7 +45,6 @@ const CustomersReportPage = lazy(() => import("./pages/reports/CustomersReportPa
 const DriversReportPage = lazy(() => import("./pages/reports/DriversReportPage").then((m) => ({ default: m.DriversReportPage })));
 const RestaurantsReportPage = lazy(() => import("./pages/reports/RestaurantsReportPage").then((m) => ({ default: m.RestaurantsReportPage })));
 const FinanceReportPage = lazy(() => import("./pages/reports/FinanceReportPage").then((m) => ({ default: m.FinanceReportPage })));
-const PlaceholderPage = lazy(() => import("./pages/PlaceholderPage").then((m) => ({ default: m.PlaceholderPage })));
 
 export default function App() {
   const { checkSession } = useAuthStore();
@@ -66,6 +66,9 @@ export default function App() {
             </PublicOnly>
           }
         />
+
+        {/* Outside both guards: a recovery session is neither signed in nor public */}
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* Protected Super Admin Dashboard Routes */}
         <Route

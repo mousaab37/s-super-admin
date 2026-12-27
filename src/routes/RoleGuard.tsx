@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ShieldAlert, ArrowRight, LayoutDashboard } from "lucide-react";
+import { ShieldAlert, LayoutDashboard } from "lucide-react";
 import { useAuthStore } from "../store/authStore";
 import { Button } from "../components/ui/button";
 import { hasPermission, type Permission } from "../lib/roles";

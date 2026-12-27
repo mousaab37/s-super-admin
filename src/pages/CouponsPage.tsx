@@ -18,6 +18,7 @@ import {
   Pencil,
   Info,
 } from "lucide-react";
+import { LoadError } from "../components/shared/LoadError";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
@@ -52,7 +53,7 @@ import { RLS_MESSAGE, isRlsError, promoLimitMessage } from "../features/promotio
 import { LimitsFields, limitsToPayload, type LimitsValue } from "../features/promotions/components/LimitsFields";
 import { computePromoStatus, formatWeekdays, isArchivedStatus } from "../features/promotions/utils/promoStatus";
 import { PromoStatusSelect, PromoViewTabs, type PromoView } from "../features/promotions/components/PromoViewFilter";
-import { formatCurrency, formatDamascusDate, toDamascusDateInput, matchesSearch } from "../lib/utils";
+import { formatCurrency, formatDamascusDate, toDamascusDateInput, keepStoredDate, matchesSearch } from "../lib/utils";
 import type { Coupon, Restaurant, PromoDerivedStatus, PromoSettings } from "../types";
 import { useCan } from "../lib/roles";
 
@@ -64,6 +65,7 @@ export const CouponsPage: React.FC = () => {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [promoSettings, setPromoSettings] = useState<PromoSettings | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -96,6 +98,7 @@ export const CouponsPage: React.FC = () => {
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(false);
     try {
       const [couponsRes, restRes, settings] = await Promise.all([
         promotionsApi.getCoupons(),
@@ -103,6 +106,8 @@ export const CouponsPage: React.FC = () => {
         promotionsApi.getPromoSettings(),
       ]);
 
+      // الأخطاء تعود في النتيجة لا كاستثناء؛ الرمي يبقي البيانات السابقة كما هي
+      if (couponsRes.error || restRes.error) throw couponsRes.error || restRes.error;
       if (restRes.data) {
         setRestaurants(restRes.data);
       }
@@ -112,6 +117,7 @@ export const CouponsPage: React.FC = () => {
       setPromoSettings(settings.data);
     } catch (err) {
       console.warn("Failed to load coupons:", err);
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -138,7 +144,7 @@ export const CouponsPage: React.FC = () => {
     setFormMaxDiscountAmount("");
     setFormMinOrderValue(0);
     setFormVisibility("PUBLIC");
-    setFormSchedule({ ...EMPTY_SCHEDULE, startDate: toDamascusDateInput() });
+    setFormSchedule({ ...EMPTY_SCHEDULE, startDate: toDamascusDateInput(new Date()) });
     setFormLimits({ totalLimit: "", perCustomerLimit: "", budgetAmount: "" });
     setIsDialogOpen(true);
   };
@@ -212,8 +218,8 @@ export const CouponsPage: React.FC = () => {
           maxDiscountAmount: formDiscountType === "percentage" && formMaxDiscountAmount ? Number(formMaxDiscountAmount) : null,
           minOrderValue: Number(formMinOrderValue || 0),
           visibility: formVisibility,
-          startDate: formSchedule.startDate || null,
-          endDate: formSchedule.endDate || null,
+          startDate: keepStoredDate(formSchedule.startDate, editingCoupon.startDate),
+          endDate: keepStoredDate(formSchedule.endDate, editingCoupon.endDate),
           weekdays: formSchedule.weekdays.length > 0 ? formSchedule.weekdays : null,
           dailyStart: formSchedule.dailyStart || null,
           dailyEnd: formSchedule.dailyEnd || null,
@@ -234,7 +240,8 @@ export const CouponsPage: React.FC = () => {
             toast.error("هذا الكود مستعمل في كوبون آخر (قد يكون في المؤرشفة)");
             return;
           }
-          toast.error(`فشل تعديل الكوبون: ${res.error.message}`);
+          console.warn("Save failed:", res.error);
+          toast.error("فشل تعديل الكوبون. حاول مرة أخرى.");
           return;
         }
 
@@ -272,7 +279,8 @@ export const CouponsPage: React.FC = () => {
             toast.error("هذا الكود مستعمل في كوبون آخر (قد يكون في المؤرشفة)");
             return;
           }
-          toast.error(`فشل إنشاء الكوبون: ${res.error.message}`);
+          console.warn("Save failed:", res.error);
+          toast.error("فشل إنشاء الكوبون. حاول مرة أخرى.");
           return;
         }
 
@@ -282,7 +290,8 @@ export const CouponsPage: React.FC = () => {
       setIsDialogOpen(false);
       loadData();
     } catch (err: any) {
-      toast.error(err.message || "حدث خطأ غير متوقع");
+      console.warn(err);
+      toast.error("حدث خطأ غير متوقع");
     } finally {
       setIsSubmitting(false);
     }
@@ -294,13 +303,15 @@ export const CouponsPage: React.FC = () => {
       const next = !cp.isActive;
       const res = await promotionsApi.toggleCouponActive(cp.id, next);
       if (res.error) {
-        toast.error(`فشل تحديث الحالة: ${res.error.message}`);
+        console.warn("Toggle failed:", res.error);
+        toast.error(isRlsError(res.error) ? RLS_MESSAGE : "فشل تحديث الحالة. حاول مرة أخرى.");
         return;
       }
       toast.info(next ? `تم تفعيل الكوبون "${cp.code}"` : `تم إيقاف الكوبون "${cp.code}" ونقله إلى المؤرشفة`);
       loadData();
     } catch (err: any) {
-      toast.error(err.message || "فشل التحديث");
+      console.warn(err);
+      toast.error("فشل التحديث");
     }
   };
 
@@ -310,7 +321,8 @@ export const CouponsPage: React.FC = () => {
     try {
       const res = await promotionsApi.deleteCoupon(deleteTarget.id);
       if (res.error) {
-        toast.error(`فشل حذف الكوبون: ${res.error.message}`);
+        console.warn("Delete failed:", res.error);
+        toast.error(isRlsError(res.error) ? RLS_MESSAGE : "فشل حذف الكوبون. حاول مرة أخرى.");
         return;
       }
       if (res.archived) {
@@ -321,7 +333,8 @@ export const CouponsPage: React.FC = () => {
       setIsDeleteDialogOpen(false);
       loadData();
     } catch (err: any) {
-      toast.error(err.message || "فشل الحذف");
+      console.warn(err);
+      toast.error("فشل الحذف");
     }
   };
 
@@ -645,8 +658,11 @@ export const CouponsPage: React.FC = () => {
         </div>
       </div>
 
+      {loadError && <LoadError onRetry={loadData} />}
+
       {/* Main Coupons Table */}
-      <DataTable
+      {!(loadError && coupons.length === 0) && (<DataTable
+        isLoading={isLoading && coupons.length === 0}
         columns={columns}
         data={filteredCoupons}
         enableGlobalFilter={false}
@@ -656,7 +672,7 @@ export const CouponsPage: React.FC = () => {
             ? "ما يتوقف أو تنتهي صلاحيته أو تنفد ميزانيته ينتقل إلى هنا تلقائياً."
             : "يمكنك إضافة كوبون خصم جديد وربطه بأحد المطاعم المسجلة."
         }
-      />
+      />)}
 
       {/* Create / Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

@@ -3,11 +3,10 @@ import { Loader2 } from "lucide-react";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DriversLiveMap } from "../features/drivers/components/DriversLiveMap";
 import { useDriverPositions } from "../features/drivers/api/driversApi";
-import { damascusTime, trackingKind, useNow } from "../features/drivers/utils/tracking";
+import { damascusTime, trackingKind } from "../features/drivers/utils/tracking";
 
 export const LiveMapPage: React.FC = () => {
   const q = useDriverPositions();
-  const now = useNow();
   const drivers = q.data ?? [];
 
   const kinds = drivers.map((d) => ({ d, kind: trackingKind(d) }));

@@ -31,6 +31,33 @@ export interface ApiError {
   code?: string;
 }
 
+type PromoTable = "coupons" | "item_discounts" | "platform_offers" | "delivery_offers";
+
+// RLS لا ترجع خطأ عند منع UPDATE أو DELETE بل صفر صفوف؛ الرمز 42501 ليعمل isRlsError.
+const DENIED: ApiError = { code: "42501", message: "permission denied" };
+
+async function setPromoActive(table: PromoTable, id: string, nextActive: boolean): Promise<ApiError | null> {
+  try {
+    const { data, error } = await supabase.from(table).update({ is_active: nextActive }).eq("id", id).select("id");
+    return error || (data?.length ? null : DENIED);
+  } catch (err) {
+    return err as ApiError;
+  }
+}
+
+async function deletePromoRow(table: PromoTable, id: string): Promise<{ error: ApiError | null; archived: boolean }> {
+  try {
+    const { data, error } = await supabase.from(table).delete().eq("id", id).select("id");
+    if (error || data?.length) return { error, archived: false };
+    // صفر صفوف: الـ trigger أرشف الصف المستعمل، أو RLS منعت، أو سبق حذفه
+    const read = await supabase.from(table).select("is_active").eq("id", id).maybeSingle();
+    if (read.error || !read.data) return { error: read.error, archived: false };
+    return read.data.is_active === false ? { error: null, archived: true } : { error: DENIED, archived: false };
+  } catch (err) {
+    return { error: err as ApiError, archived: false };
+  }
+}
+
 export type PlatformOfferPayload = {
   title: string;
   scope: PlatformOfferScope;
@@ -113,6 +140,10 @@ function mapPlatformOffer(row: PlatformOfferRow): PlatformOffer {
   };
 }
 
+/** غير المذكور يبقى كما هو، والممسوح (null أو "") يعني «يبدأ الآن» */
+const startColumn = (value: string | null | undefined) =>
+  value === undefined ? {} : { valid_from: value ? dateInputToIso(value, "start") : new Date().toISOString() };
+
 /** أعمدة القابلة للكتابة من الحمولة، والنطاق يحدد أي معرّف يُرسل والآخر null */
 function platformOfferToRow(payload: PlatformOfferPayload): Record<string, unknown> {
   return {
@@ -125,8 +156,7 @@ function platformOfferToRow(payload: PlatformOfferPayload): Record<string, unkno
     discount_value: Number(payload.discountValue) || 0,
     max_discount_amount: payload.maxDiscountAmount ? Number(payload.maxDiscountAmount) : null,
     is_free_delivery: false, // ممنوع على الخادم: التوصيل صار في delivery_offers
-    // بلا تاريخ بداية: الإنشاء يأخذ now() من الخادم، والتعديل يبقي القيمة المحفوظة
-    ...(payload.validFrom ? { valid_from: dateInputToIso(payload.validFrom, "start") } : {}),
+    ...startColumn(payload.validFrom),
     valid_until: payload.validUntil ? dateInputToIso(payload.validUntil, "end") : null,
     weekdays: payload.weekdays && payload.weekdays.length > 0 ? payload.weekdays : null,
     daily_start: payload.dailyStart || null,
@@ -193,7 +223,7 @@ function deliveryOfferToRow(p: DeliveryOfferPayload): Record<string, unknown> {
     discount_value: Number(p.discountValue),
     max_discount_amount: p.discountType === "percent" && p.maxDiscountAmount ? Number(p.maxDiscountAmount) : null,
     min_order_value: Number(p.minOrderValue) || 0,
-    ...(p.validFrom ? { valid_from: dateInputToIso(p.validFrom, "start") } : {}),
+    ...startColumn(p.validFrom),
     valid_until: p.validUntil ? dateInputToIso(p.validUntil, "end") : null,
     weekdays: p.weekdays && p.weekdays.length > 0 ? p.weekdays : null,
     daily_start: p.dailyStart || null,
@@ -367,7 +397,7 @@ export const promotionsApi = {
     if (payload.minOrderValue !== undefined) updateData.min_order_value = Number(payload.minOrderValue);
     if (payload.visibility !== undefined) updateData.visibility = payload.visibility;
     if (payload.startDate !== undefined) {
-      updateData.start_date = payload.startDate ? dateInputToIso(payload.startDate, "start") : null;
+      updateData.start_date = payload.startDate ? dateInputToIso(payload.startDate, "start") : new Date().toISOString();
     }
     if (payload.endDate !== undefined) {
       updateData.end_date = payload.endDate ? dateInputToIso(payload.endDate, "end") : null;
@@ -391,29 +421,21 @@ export const promotionsApi = {
         .select()
         .single();
 
-      return { data, error };
+      // مع single() صفر صفوف (منع RLS) يرجع PGRST116 لا 42501
+      return { data, error: error?.code === "PGRST116" ? DENIED : error };
     } catch (err) {
       return { data: null, error: err };
     }
   },
 
   async toggleCouponActive(id: string, nextActive: boolean): Promise<{ success: boolean; error: any }> {
-    try {
-      const { error } = await supabase.from("coupons").update({ is_active: nextActive }).eq("id", id);
-      return { success: !error, error };
-    } catch (err) {
-      return { success: false, error: err };
-    }
+    const error = await setPromoActive("coupons", id, nextActive);
+    return { success: !error, error };
   },
 
   async deleteCoupon(id: string): Promise<{ success: boolean; error: any; archived: boolean }> {
-    try {
-      const { data, error } = await supabase.from("coupons").delete().eq("id", id).select("id");
-      // الـ trigger يؤرشف الحملة المستعملة بدل حذفها: لا خطأ ولا صفوف
-      return { success: !error, error, archived: !error && !data?.length };
-    } catch (err) {
-      return { success: false, error: err, archived: false };
-    }
+    const { error, archived } = await deletePromoRow("coupons", id);
+    return { success: !error, error, archived };
   },
 
   // ==========================================
@@ -553,29 +575,20 @@ export const promotionsApi = {
 
     try {
       const { data, error } = await supabase.from("item_discounts").update(updateData).eq("id", id).select().single();
-      return { data, error };
+      return { data, error: error?.code === "PGRST116" ? DENIED : error };
     } catch (err) {
       return { data: null, error: err };
     }
   },
 
   async toggleItemDiscountActive(id: string, nextActive: boolean): Promise<{ success: boolean; error: any }> {
-    try {
-      const { error } = await supabase.from("item_discounts").update({ is_active: nextActive }).eq("id", id);
-      return { success: !error, error };
-    } catch (err) {
-      return { success: false, error: err };
-    }
+    const error = await setPromoActive("item_discounts", id, nextActive);
+    return { success: !error, error };
   },
 
   async deleteItemDiscount(id: string): Promise<{ success: boolean; error: any; archived: boolean }> {
-    try {
-      const { data, error } = await supabase.from("item_discounts").delete().eq("id", id).select("id");
-      // الـ trigger يؤرشف الحملة المستعملة بدل حذفها: لا خطأ ولا صفوف
-      return { success: !error, error, archived: !error && !data?.length };
-    } catch (err) {
-      return { success: false, error: err, archived: false };
-    }
+    const { error, archived } = await deletePromoRow("item_discounts", id);
+    return { success: !error, error, archived };
   },
 
   // ==========================================
@@ -613,29 +626,19 @@ export const promotionsApi = {
 
   async updatePlatformOffer(id: string, payload: PlatformOfferPayload): Promise<{ error: ApiError | null }> {
     try {
-      const { error } = await supabase.from("platform_offers").update(platformOfferToRow(payload)).eq("id", id);
-      return { error };
+      const { data, error } = await supabase.from("platform_offers").update(platformOfferToRow(payload)).eq("id", id).select("id");
+      return { error: error || (data?.length ? null : DENIED) };
     } catch (err) {
       return { error: err as ApiError };
     }
   },
 
   async togglePlatformOfferActive(id: string, nextActive: boolean): Promise<{ error: ApiError | null }> {
-    try {
-      const { error } = await supabase.from("platform_offers").update({ is_active: nextActive }).eq("id", id);
-      return { error };
-    } catch (err) {
-      return { error: err as ApiError };
-    }
+    return { error: await setPromoActive("platform_offers", id, nextActive) };
   },
 
   async deletePlatformOffer(id: string): Promise<{ error: ApiError | null; archived: boolean }> {
-    try {
-      const { data, error } = await supabase.from("platform_offers").delete().eq("id", id).select("id");
-      return { error, archived: !error && !data?.length };
-    } catch (err) {
-      return { error: err as ApiError, archived: false };
-    }
+    return deletePromoRow("platform_offers", id);
   },
 
   // ==========================================
@@ -665,29 +668,19 @@ export const promotionsApi = {
 
   async updateDeliveryOffer(id: string, payload: DeliveryOfferPayload): Promise<{ error: ApiError | null }> {
     try {
-      const { error } = await supabase.from("delivery_offers").update(deliveryOfferToRow(payload)).eq("id", id);
-      return { error };
+      const { data, error } = await supabase.from("delivery_offers").update(deliveryOfferToRow(payload)).eq("id", id).select("id");
+      return { error: error || (data?.length ? null : DENIED) };
     } catch (err) {
       return { error: err as ApiError };
     }
   },
 
   async toggleDeliveryOfferActive(id: string, nextActive: boolean): Promise<{ error: ApiError | null }> {
-    try {
-      const { error } = await supabase.from("delivery_offers").update({ is_active: nextActive }).eq("id", id);
-      return { error };
-    } catch (err) {
-      return { error: err as ApiError };
-    }
+    return { error: await setPromoActive("delivery_offers", id, nextActive) };
   },
 
   async deleteDeliveryOffer(id: string): Promise<{ error: ApiError | null; archived: boolean }> {
-    try {
-      const { data, error } = await supabase.from("delivery_offers").delete().eq("id", id).select("id");
-      return { error, archived: !error && !data?.length };
-    } catch (err) {
-      return { error: err as ApiError, archived: false };
-    }
+    return deletePromoRow("delivery_offers", id);
   },
 
   // ==========================================

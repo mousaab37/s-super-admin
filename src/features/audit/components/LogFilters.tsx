@@ -33,7 +33,7 @@ export const DateRangeFilter: React.FC<{
   to: string;
   onChange: (patch: { from?: string; to?: string }) => void;
 }> = ({ from, to, onChange }) => {
-  const today = toDamascusDateInput();
+  const today = toDamascusDateInput(new Date());
   const activePreset = PRESETS.find((p) => {
     if (p.days === null) return !from && !to;
     return to === today && from === shiftDate(today, -p.days);

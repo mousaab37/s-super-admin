@@ -45,7 +45,7 @@ import { LimitsFields, limitsToPayload, type LimitsValue } from "../features/pro
 import { RLS_MESSAGE, isRlsError, promoLimitMessage } from "../features/promotions/utils/promoErrors";
 import { computePromoStatus, isArchivedStatus } from "../features/promotions/utils/promoStatus";
 import { PromoStatusSelect, PromoViewTabs, type PromoView } from "../features/promotions/components/PromoViewFilter";
-import { formatCurrency, formatDamascusDate, toDamascusDateInput, matchesSearch } from "../lib/utils";
+import { formatCurrency, formatDamascusDate, toDamascusDateInput, keepStoredDate, matchesSearch } from "../lib/utils";
 import type {
   Coupon,
   DeliveryOffer,
@@ -126,7 +126,7 @@ const emptyForm = (): FormState => ({
   discountValue: "100",
   maxDiscountAmount: "",
   minOrderValue: "",
-  schedule: { ...EMPTY_SCHEDULE, startDate: toDamascusDateInput() },
+  schedule: { ...EMPTY_SCHEDULE, startDate: toDamascusDateInput(new Date()) },
   limits: { totalLimit: "", budgetAmount: "" },
 });
 
@@ -328,7 +328,11 @@ export const DeliveryOffersPage: React.FC = () => {
           budgetAmount: c.budgetAmount,
         };
         res = editingRow
-          ? await promotionsApi.updateCoupon(editingRow.id, payload)
+          ? await promotionsApi.updateCoupon(editingRow.id, {
+              ...payload,
+              startDate: keepStoredDate(form.schedule.startDate, editingRow.validFrom),
+              endDate: keepStoredDate(form.schedule.endDate, editingRow.validUntil),
+            })
           : await promotionsApi.createCoupon({ ...payload, funder: "platform" });
       } else {
         const payload: DeliveryOfferPayload = {
@@ -350,7 +354,11 @@ export const DeliveryOffersPage: React.FC = () => {
           budgetAmount: c.budgetAmount,
         };
         res = editingRow
-          ? await promotionsApi.updateDeliveryOffer(editingRow.id, payload)
+          ? await promotionsApi.updateDeliveryOffer(editingRow.id, {
+              ...payload,
+              validFrom: keepStoredDate(form.schedule.startDate, editingRow.validFrom),
+              validUntil: keepStoredDate(form.schedule.endDate, editingRow.validUntil),
+            })
           : await promotionsApi.createDeliveryOffer(payload);
       }
       if (res.error) {

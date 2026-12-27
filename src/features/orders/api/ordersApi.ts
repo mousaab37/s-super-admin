@@ -112,6 +112,34 @@ function mapOrderDiscount(row: OrderDiscountRow): OrderDiscount {
   };
 }
 
+interface OrderOfferRow {
+  id: string;
+  driver_id: string;
+  offered_at: string;
+  expires_at: string;
+  response: OrderOfferResponse;
+  responded_at: string | null;
+  assigned_by: string | null;
+  distance_km: number | string | null;
+  ring: number | null;
+  driver: { full_name: string | null } | null;
+}
+
+function mapOrderOffer(o: OrderOfferRow): NonNullable<Order["offers"]>[number] {
+  return {
+    id: String(o.id),
+    driver_id: String(o.driver_id),
+    offered_at: o.offered_at,
+    expires_at: o.expires_at,
+    response: o.response,
+    responded_at: o.responded_at ?? null,
+    assigned_by: o.assigned_by ? String(o.assigned_by) : null,
+    distance_km: toNumberOrNull(o.distance_km),
+    ring: toNumberOrNull(o.ring),
+    driver: o.driver ? { full_name: o.driver.full_name || "كابتن" } : null,
+  };
+}
+
 /**
  * Maps Supabase order record and relations to application Order type
  */
@@ -225,21 +253,9 @@ export function mapRowToOrder(row: any): Order {
       : [],
 
     offers: Array.isArray(row.offers)
-      ? row.offers
-          .map((o: any) => ({
-            id: String(o.id),
-            driver_id: String(o.driver_id),
-            offered_at: o.offered_at,
-            expires_at: o.expires_at,
-            response: o.response as OrderOfferResponse,
-            responded_at: o.responded_at ?? null,
-            assigned_by: o.assigned_by ? String(o.assigned_by) : null,
-            driver: o.driver ? { full_name: o.driver.full_name || "كابتن" } : null,
-          }))
-          .sort(
-            (x: { offered_at: string }, y: { offered_at: string }) =>
-              new Date(x.offered_at).getTime() - new Date(y.offered_at).getTime()
-          )
+      ? (row.offers as OrderOfferRow[])
+          .map(mapOrderOffer)
+          .sort((x, y) => new Date(x.offered_at).getTime() - new Date(y.offered_at).getTime())
       : [],
 
     discounts: Array.isArray(row.discounts)
@@ -319,7 +335,12 @@ export const ordersApi = {
     const search = filters.search?.trim().replace(/^#/, "").replace(/["\\]/g, "");
     if (search) {
       // shortcut: أول 200 زبون مطابق فقط، يُنقل إلى RPC إن كبر العدد. من لا يملك customers.view يبحث برقم الطلب فقط.
-      const { data: customers } = await supabase.rpc("admin_customers", { p_search: search, p_limit: 200 });
+      const { data: customers, error: customersError } = await supabase.rpc("admin_customers", {
+        p_search: search,
+        p_limit: 200,
+      });
+      const denied = customersError?.code === "42501" || customersError?.message?.includes("FORBIDDEN");
+      if (customersError && !denied) throw customersError;
       const ids = ((customers ?? []) as { id: string }[]).map((c) => c.id);
       const byNumber = `order_number.ilike."%${search}%"`;
       query = query.or(ids.length ? `${byNumber},user_id.in.(${ids.join(",")})` : byNumber);

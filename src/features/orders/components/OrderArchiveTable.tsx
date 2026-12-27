@@ -1,5 +1,9 @@
-import { failureReasonLabel } from "../statusLabels";
-import React, { useState, useMemo, useEffect } from "react";
+import { failureReasonLabel, ORDER_STATUS_LABELS_AR, PAYMENT_STATUS_LABELS_AR } from "../statusLabels";
+import React, { useState, useMemo, useEffect, useRef } from "react";
+import { toast } from "sonner";
+import { ordersApi } from "../api/ordersApi";
+import { fetchAllArchive } from "../fetchAllArchive";
+import { toCsv } from "../../../lib/csv";
 import { type ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../../../components/shared/DataTable";
 import { OrderStatusBadge } from "./OrderStatusBadge";
@@ -27,8 +31,8 @@ import { restaurantsSupabaseApi } from "../../restaurants/api/restaurantsSupabas
 import type { Restaurant } from "../../../types";
 import type { Order, OrderStatus, PaymentStatus, OrderArchiveFilters } from "../types";
 import {
-  Filter,
   FileSpreadsheet,
+  Loader2,
 } from "lucide-react";
 
 interface OrderArchiveTableProps {
@@ -66,47 +70,70 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
   const [selectedOrderForTransition, setSelectedOrderForTransition] = useState<Order | null>(null);
   const [selectedOrderForDriver, setSelectedOrderForDriver] = useState<Order | null>(null);
 
-  // Export to CSV helper
-  const handleExportCSV = () => {
-    if (!data?.data || data.data.length === 0) return;
+  const [isExporting, setIsExporting] = useState(false);
+  const isUnmounted = useRef(false);
+  useEffect(() => {
+    isUnmounted.current = false;
+    return () => {
+      isUnmounted.current = true;
+    };
+  }, []);
 
-    const headers = [
-      "رقم الطلب",
-      "المطعم",
-      "الزبون",
-      "هاتف الزبون",
-      "الحالة",
-      "حالة الدفع",
-      "قيمة الوجبات",
-      "رسوم التوصيل",
-      "الإجمالي",
-      "التاريخ",
-    ];
+  // Export every order matching the filters as they are at click time
+  const handleExportCSV = async () => {
+    setIsExporting(true);
+    try {
+      const orders = await fetchAllArchive(
+        (page, pageSize) => ordersApi.getOrderArchive({ ...filters, page, pageSize }),
+        () => isUnmounted.current
+      );
+      if (!orders) return;
+      if (orders.length === 0) {
+        toast.info("لا توجد طلبات لتصديرها.");
+        return;
+      }
 
-    const rows = data.data.map((o) => [
-      o.order_number,
-      o.restaurant?.restaurant_name || "",
-      o.customer?.full_name || "",
-      o.customer?.phone || "",
-      o.status,
-      o.payment_status,
-      o.subtotal_amount,
-      o.delivery_fee_amount,
-      o.total_amount,
-      formatDate(o.created_at),
-    ]);
+      const csv = toCsv(
+        [
+          "رقم الطلب",
+          "المطعم",
+          "الزبون",
+          "هاتف الزبون",
+          "الحالة",
+          "حالة الدفع",
+          "قيمة الوجبات",
+          "رسوم التوصيل",
+          "الإجمالي",
+          "التاريخ",
+        ],
+        orders.map((o) => [
+          o.order_number,
+          o.restaurant?.restaurant_name || "",
+          o.customer?.full_name || "",
+          o.customer?.phone || "",
+          ORDER_STATUS_LABELS_AR[o.status] ?? o.status,
+          PAYMENT_STATUS_LABELS_AR[o.payment_status] ?? o.payment_status,
+          o.subtotal_amount,
+          o.delivery_fee_amount,
+          o.total_amount,
+          formatDate(o.created_at),
+        ])
+      );
 
-    const csvContent =
-      "data:text/csv;charset=utf-8,\uFEFF" +
-      [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `sombs_orders_archive_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `sombs_orders_archive_${Date.now()}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Archive export failed:", error);
+      if (!isUnmounted.current) toast.error("تعذّر تصدير الأرشيف. أعد المحاولة.");
+    } finally {
+      if (!isUnmounted.current) setIsExporting(false);
+    }
   };
 
   // Define Table Columns
@@ -256,14 +283,25 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">الكل</SelectItem>
-                  <SelectItem value="collected">تم التحصيل</SelectItem>
-                  <SelectItem value="pending">لم يُحصّل</SelectItem>
+                  <SelectItem value="collected">{PAYMENT_STATUS_LABELS_AR.collected}</SelectItem>
+                  <SelectItem value="pending">{PAYMENT_STATUS_LABELS_AR.pending}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
-          <Button variant="outline" size="sm" className="h-9" onClick={handleExportCSV}>
-            <FileSpreadsheet className="w-4 h-4" />
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-9"
+            onClick={handleExportCSV}
+            disabled={isExporting}
+            aria-busy={isExporting}
+          >
+            {isExporting ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <FileSpreadsheet className="w-4 h-4" />
+            )}
             <span>تصدير CSV</span>
           </Button>
       </div>

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { supabase } from "../lib/supabase/client";
-import { env } from "../lib/env";
+import { queryClient } from "../lib/queryClient";
+import { clearRecovery, isRecoveryPending } from "../lib/recovery";
 import type { AdminUser } from "../types";
 
 export interface LoginResult {
@@ -83,21 +84,21 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
   login: async (email: string, password: string) => {
     const cleanEmail = email.trim();
-    const cleanPassword = password.trim();
 
-    console.log("[Supabase Auth] Attempting login for:", cleanEmail);
-
-    if (!cleanEmail || !cleanPassword) {
+    if (!cleanEmail || !password) {
       const err = "يرجى إدخال البريد الإلكتروني وكلمة المرور";
       set({ lastAuthError: err });
       return { success: false, error: err };
     }
 
     try {
+      // An abandoned recovery session is dropped first; SIGNED_OUT clears its mark.
+      if (isRecoveryPending()) await supabase.auth.signOut({ scope: "local" });
+
       // 1. Authenticate with Supabase Auth (pure direct authentication)
       const { data, error } = await supabase.auth.signInWithPassword({
         email: cleanEmail,
-        password: cleanPassword,
+        password,
       });
 
       if (error) {
@@ -161,12 +162,12 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   },
 
   logout: async () => {
-    console.log("[Supabase Auth] Logging out...");
     try {
       await supabase.auth.signOut();
     } catch (err) {
       console.warn("[Supabase Auth] Error during signOut:", err);
     }
+    queryClient.clear();
     set({
       user: null,
       token: null,
@@ -181,19 +182,21 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   },
 
   checkSession: async () => {
-    console.log("[Supabase Auth] checkSession: Verifying active Supabase session...");
-
     try {
       const { data, error } = await supabase.auth.getSession();
 
       if (error || !data?.session?.user) {
-        console.log("[Supabase Auth] checkSession: No active session found.");
         set({
           user: null,
           token: null,
           isAuthenticated: false,
           isLoadingSession: false,
         });
+        return;
+      }
+
+      if (isRecoveryPending()) {
+        set({ user: null, token: null, isAuthenticated: false, isLoadingSession: false });
         return;
       }
 
@@ -262,7 +265,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   resetPassword: async (email: string) => {
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/login`,
+        redirectTo: `${window.location.origin}/reset-password`,
       });
       if (error) {
         return { success: false, message: error.message };
@@ -277,9 +280,9 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 // Set up Supabase auth listener to handle auth changes across browser tabs and token refreshes
 if (typeof window !== "undefined") {
   supabase.auth.onAuthStateChange((event, session) => {
-    console.log("[Supabase Auth Event]", event, session?.user?.email);
-
     if (event === "SIGNED_OUT") {
+      clearRecovery();
+      queryClient.clear();
       useAuthStore.setState({
         user: null,
         token: null,
@@ -290,7 +293,7 @@ if (typeof window !== "undefined") {
       useAuthStore.setState({
         token: session.access_token,
       });
-    } else if (event === "SIGNED_IN" && session?.user) {
+    } else if ((event === "SIGNED_IN" || event === "PASSWORD_RECOVERY") && session?.user) {
       useAuthStore.getState().checkSession();
     }
   });

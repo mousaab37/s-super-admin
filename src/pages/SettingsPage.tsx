@@ -33,7 +33,7 @@ import {
   DialogFooter,
 } from "../components/ui/dialog";
 import { useAuthStore } from "../store/authStore";
-import { cn, formatDate } from "../lib/utils";
+import { formatDate } from "../lib/utils";
 import { toast } from "sonner";
 import { hasPermission } from "../lib/roles";
 import {
@@ -715,33 +715,14 @@ export const SettingsPage: React.FC = () => {
     const changes = getTabChanges(confirmTab);
     setIsSaving(true);
     try {
-      const failed = await updatePlatformSettings(changes, currentAdmin?.id ?? null);
-      if (failed.length === 0) {
-        toast.success("تم حفظ الإعدادات");
-      } else {
-        const isRls = failed.some(
-          (f) => f.error?.code === "42501" || f.error?.message?.includes("row-level security")
-        );
-        const isInvalidHome = failed.some(
-          (f) =>
-            f.error?.code === "23514" ||
-            f.error?.message?.includes("INVALID_HOME_SECTION_SETTING")
-        );
-        const isCombination = failed.some((f) =>
-          f.error?.message?.includes("INVALID_DISPATCH_SETTING_COMBINATION")
-        );
-        toast.error(
-          isCombination
-            ? "القيم لا تتوافق: تحقق من عرض الحلقة ومدة الاستبعاد والإنزال التلقائي وأقصى مسافة الطلب"
-            : isInvalidHome
-            ? "قيمة غير صالحة لإعداد أقسام الشاشة الرئيسية. راجع الحدود المسموحة."
-            : isRls
-            ? "ليست لديك صلاحية لهذه العملية."
-            : `فشل حفظ: ${failed.map((f) => FIELD_LABELS[f.field]).join("، ")}`
-        );
-      }
+      await updatePlatformSettings(changes);
+      toast.success("تم حفظ الإعدادات");
       setConfirmTabId(null);
       await loadPlatformSettings(tabFields(confirmTab));
+    } catch (err) {
+      // No reload: the typed values stay in the fields to be corrected
+      toast.error((err as Error).message);
+      setConfirmTabId(null);
     } finally {
       setIsSaving(false);
     }

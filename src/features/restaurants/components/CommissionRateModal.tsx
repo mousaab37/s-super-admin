@@ -10,7 +10,7 @@ import {
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
-import { Percent, ShieldAlert, History } from "lucide-react";
+import { Percent, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useAuthStore } from "../../../store/authStore";
 import { supabase } from "../../../lib/supabase/client";
@@ -30,7 +30,7 @@ export const CommissionRateModal: React.FC<CommissionRateModalProps> = ({
 }) => {
   const { user } = useAuthStore();
 
-  const [rate, setRate] = useState<number>(restaurant?.commissionRate || 15);
+  const [rate, setRate] = useState<number>(restaurant?.commissionRate ?? 15);
   const [reason, setReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 

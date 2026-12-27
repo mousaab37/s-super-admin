@@ -60,7 +60,7 @@ export const LimitsFields: React.FC<LimitsFieldsProps> = ({ value, onChange }) =
           <Input
             id="limits-budget"
             type="number"
-            min="1000"
+            min="1"
             placeholder="سقف الصرف بالليرة"
             value={value.budgetAmount}
             onChange={(e) => patch({ budgetAmount: e.target.value })}

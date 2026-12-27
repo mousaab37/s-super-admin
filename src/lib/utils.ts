@@ -46,7 +46,7 @@ export function formatNumber(n: number): string {
   return new Intl.NumberFormat(APP_LOCALE, { notation: "compact", maximumFractionDigits: 1 }).format(n);
 }
 
-type Currency = "SYP" | "USD" | "LYD";
+type Currency = "SYP" | "USD";
 
 function formatMoney(amount: number, maxFractionDigits: number, currency: Currency, locale: string): string {
   try {
@@ -119,11 +119,16 @@ export function damascusDayEndIso(dateOnly: string): string {
   return new Date(`${dateOnly}T23:59:59+03:00`).toISOString();
 }
 
-// ISO أو Date → "YYYY-MM-DD" حسب تقويم دمشق. بلا معامل: تاريخ اليوم في دمشق.
-export function toDamascusDateInput(value?: string | Date | null): string {
-  const date = value === undefined ? new Date() : value ? new Date(value) : null;
+// ISO أو Date → "YYYY-MM-DD" حسب تقويم دمشق. القيمة الفارغة تبقى فارغة؛ من يريد اليوم يمرّر new Date().
+export function toDamascusDateInput(value: string | Date | null | undefined): string {
+  const date = value ? new Date(value) : null;
   if (!date || Number.isNaN(date.getTime())) return "";
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Damascus" }).format(date);
+}
+
+/** للتعديل: يوم لم يتغير يعيد القيمة المحفوظة بوقتها، والممسوح null، وما لم يوجد أصلاً undefined */
+export function keepStoredDate(input: string, stored: string | undefined): string | null | undefined {
+  return input === toDamascusDateInput(stored) ? stored : input || null;
 }
 
 /** @internal يحوّل مدخل نموذج (YYYY-MM-DD أو ISO) إلى ISO؛ التاريخ فقط يُفسَّر بتوقيت دمشق. */
