@@ -419,6 +419,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
           }
           const isDenied =
             updateError?.code === "42501" ||
+            updateError?.code === "PGRST116" ||
             String(updateError?.message || "").includes("row-level security");
           toast.error(
             isDenied

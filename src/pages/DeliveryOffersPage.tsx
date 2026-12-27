@@ -331,6 +331,7 @@ export const DeliveryOffersPage: React.FC = () => {
           ? await promotionsApi.updateCoupon(editingRow.id, {
               ...payload,
               startDate: keepStoredDate(form.schedule.startDate, editingRow.validFrom),
+              endDate: keepStoredDate(form.schedule.endDate, editingRow.validUntil),
             })
           : await promotionsApi.createCoupon({ ...payload, funder: "platform" });
       } else {
@@ -356,6 +357,7 @@ export const DeliveryOffersPage: React.FC = () => {
           ? await promotionsApi.updateDeliveryOffer(editingRow.id, {
               ...payload,
               validFrom: keepStoredDate(form.schedule.startDate, editingRow.validFrom),
+              validUntil: keepStoredDate(form.schedule.endDate, editingRow.validUntil),
             })
           : await promotionsApi.createDeliveryOffer(payload);
       }

@@ -421,7 +421,8 @@ export const promotionsApi = {
         .select()
         .single();
 
-      return { data, error };
+      // مع single() صفر صفوف (منع RLS) يرجع PGRST116 لا 42501
+      return { data, error: error?.code === "PGRST116" ? DENIED : error };
     } catch (err) {
       return { data: null, error: err };
     }
@@ -574,7 +575,7 @@ export const promotionsApi = {
 
     try {
       const { data, error } = await supabase.from("item_discounts").update(updateData).eq("id", id).select().single();
-      return { data, error };
+      return { data, error: error?.code === "PGRST116" ? DENIED : error };
     } catch (err) {
       return { data: null, error: err };
     }
