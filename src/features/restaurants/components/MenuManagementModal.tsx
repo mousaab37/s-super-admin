@@ -30,6 +30,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "../../../lib/supabase/client";
+import { LoadError } from "../../../components/shared/LoadError";
+import { RLS_MESSAGE, isRlsError } from "../../promotions/utils/promoErrors";
 import { ImageUploadField } from "../../../components/shared/ImageUploadField";
 import { uploadMenuItemImage } from "../../../lib/storage/imageUpload";
 import { formatCurrency, matchesSearch } from "../../../lib/utils";
@@ -58,6 +60,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
   const [menuCategories, setMenuCategories] = useState<MenuCategory[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const [activeTab, setActiveTab] = useState<"items" | "categories">("items");
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>("all");
@@ -88,6 +91,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
   const loadMenuData = useCallback(async () => {
     if (!restaurant) return;
     setIsLoading(true);
+    setLoadError(false);
     try {
       const [catsRes, itemsRes] = await Promise.all([
         supabase
@@ -101,6 +105,11 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
           .eq("restaurant_id", restaurant.id)
           .order("created_at", { ascending: false }),
       ]);
+
+      if (catsRes.error || itemsRes.error) {
+        console.warn("Failed to load menu data:", catsRes.error || itemsRes.error);
+        setLoadError(true);
+      }
 
       if (catsRes.data) {
         setMenuCategories(
@@ -133,6 +142,7 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
       }
     } catch (err) {
       console.warn("Failed to load menu data:", err);
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -165,11 +175,8 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
       });
 
       if (error) {
-        if (error.message.includes("row-level security")) {
-          toast.error("ليست لديك صلاحية لهذه العملية.");
-          return;
-        }
-        toast.error(`فشل إضافة القسم: ${error.message}`);
+        console.warn("فشل إضافة القسم:", error);
+        toast.error(isRlsError(error) ? RLS_MESSAGE : "فشل إضافة القسم. حاول مرة أخرى.");
         return;
       }
 
@@ -177,7 +184,8 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
       setNewCategoryName("");
       loadMenuData();
     } catch (err: any) {
-      toast.error(err.message || "حدث خطأ غير متوقع");
+      console.warn(err);
+      toast.error("حدث خطأ غير متوقع");
     } finally {
       setIsAddingCat(false);
     }
@@ -185,19 +193,22 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
 
   const handleDeleteCategory = async (catId: string, catName: string) => {
     try {
-      const { error } = await supabase.from("menu_categories").delete().eq("id", catId);
+      const { data, error } = await supabase.from("menu_categories").delete().eq("id", catId).select("id");
       if (error) {
-        if (error.message.includes("row-level security")) {
-          toast.error("ليست لديك صلاحية لهذه العملية.");
-          return;
-        }
-        toast.error(`فشل الحذف: ${error.message}`);
+        console.warn("Delete menu category failed:", error);
+        toast.error(isRlsError(error) ? RLS_MESSAGE : "فشل الحذف. حاول مرة أخرى.");
+        return;
+      }
+      if (!data?.length) {
+        toast.error(RLS_MESSAGE);
+        loadMenuData();
         return;
       }
       toast.success(`تم حذف قسم "${catName}"`);
       loadMenuData();
     } catch (err: any) {
-      toast.error(err.message || "فشل الحذف");
+      console.warn(err);
+      toast.error("فشل الحذف");
     }
   };
 
@@ -259,17 +270,19 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
       };
 
       if (editingItem) {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from("menu_items")
           .update(payload)
-          .eq("id", editingItem.id);
+          .eq("id", editingItem.id)
+          .select("id");
 
         if (error) {
-          if (error.message.includes("row-level security")) {
-            toast.error("ليست لديك صلاحية لهذه العملية.");
-            return;
-          }
-          toast.error(`فشل تحديث الصنف: ${error.message}`);
+          console.warn("فشل تحديث الصنف:", error);
+          toast.error(isRlsError(error) ? RLS_MESSAGE : "فشل تحديث الصنف. حاول مرة أخرى.");
+          return;
+        }
+        if (!data?.length) {
+          toast.error(RLS_MESSAGE);
           return;
         }
         toast.success(`تم تحديث الصنف "${itemName}" بنجاح.`);
@@ -280,11 +293,8 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
         });
 
         if (error) {
-          if (error.message.includes("row-level security")) {
-            toast.error("ليست لديك صلاحية لهذه العملية.");
-            return;
-          }
-          toast.error(`فشل إضافة الصنف: ${error.message}`);
+          console.warn("فشل إضافة الصنف:", error);
+          toast.error(isRlsError(error) ? RLS_MESSAGE : "فشل إضافة الصنف. حاول مرة أخرى.");
           return;
         }
         toast.success(`تمت إضافة الصنف "${itemName}" لقائمة المطعم.`);
@@ -293,7 +303,8 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
       setIsItemFormOpen(false);
       loadMenuData();
     } catch (err: any) {
-      toast.error(err.message || "حدث خطأ");
+      console.warn(err);
+      toast.error("حدث خطأ");
     } finally {
       setIsSavingItem(false);
     }
@@ -301,17 +312,19 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
 
   const handleToggleAvailable = async (item: MenuItem) => {
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("menu_items")
         .update({ is_available: !item.isAvailable })
-        .eq("id", item.id);
+        .eq("id", item.id)
+        .select("id");
 
       if (error) {
-        if (error.message.includes("row-level security")) {
-          toast.error("ليست لديك صلاحية لهذه العملية.");
-          return;
-        }
-        toast.error(`فشل تغيير التوفر: ${error.message}`);
+        console.warn("فشل تغيير التوفر:", error);
+        toast.error(isRlsError(error) ? RLS_MESSAGE : "فشل تغيير التوفر. حاول مرة أخرى.");
+        return;
+      }
+      if (!data?.length) {
+        toast.error(RLS_MESSAGE);
         return;
       }
       toast.info(
@@ -321,25 +334,29 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
       );
       loadMenuData();
     } catch (err: any) {
-      toast.error(err.message || "فشل التحديث");
+      console.warn(err);
+      toast.error("فشل التحديث");
     }
   };
 
   const handleDeleteItem = async (item: MenuItem) => {
     try {
-      const { error } = await supabase.from("menu_items").delete().eq("id", item.id);
+      const { data, error } = await supabase.from("menu_items").delete().eq("id", item.id).select("id");
       if (error) {
-        if (error.message.includes("row-level security")) {
-          toast.error("ليست لديك صلاحية لهذه العملية.");
-          return;
-        }
-        toast.error(`فشل الحذف: ${error.message}`);
+        console.warn("Delete menu item failed:", error);
+        toast.error(isRlsError(error) ? RLS_MESSAGE : "فشل الحذف. حاول مرة أخرى.");
+        return;
+      }
+      if (!data?.length) {
+        toast.error(RLS_MESSAGE);
+        loadMenuData();
         return;
       }
       toast.success(`تم حذف الصنف "${item.name}"`);
       loadMenuData();
     } catch (err: any) {
-      toast.error(err.message || "فشل الحذف");
+      console.warn(err);
+      toast.error("فشل الحذف");
     }
   };
 
@@ -368,6 +385,8 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
             </Button>
           </div>
         </DialogHeader>
+
+        {loadError && <LoadError onRetry={loadMenuData} />}
 
         <Tabs
           value={activeTab}
@@ -419,7 +438,9 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
               </Button>)}
             </div>
 
-            {filteredItems.length === 0 ? (
+            {menuItems.length === 0 && (isLoading || loadError) ? (
+              isLoading && <p className="py-12 text-center text-xs text-muted-foreground">جارٍ التحميل...</p>
+            ) : filteredItems.length === 0 ? (
               <div className="py-12 text-center text-xs text-muted-foreground border border-dashed rounded-lg space-y-2">
                 <UtensilsCrossed className="w-8 h-8 text-muted-foreground/40 mx-auto" />
                 <p>{itemSearch.trim() ? "لا نتائج" : "لا توجد أصناف مسجلة في هذا القسم حتى الآن."}</p>
@@ -517,7 +538,9 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
             </form>)}
 
             <div className="divide-y border rounded-lg overflow-hidden">
-              {menuCategories.length === 0 ? (
+              {menuCategories.length === 0 && (isLoading || loadError) ? (
+                isLoading && <p className="py-8 text-center text-xs text-muted-foreground">جارٍ التحميل...</p>
+              ) : menuCategories.length === 0 ? (
                 <div className="py-8 text-center text-xs text-muted-foreground">
                   لا توجد أقسام مسجلة لهذا المطعم حتى الآن.
                 </div>

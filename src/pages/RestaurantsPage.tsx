@@ -115,7 +115,7 @@ export const RestaurantsPage: React.FC = () => {
 
     if (error) {
       console.warn("Supabase load error:", error);
-      setFetchError(error?.message || "تعذّر تحميل المطاعم");
+      setFetchError("تعذّر تحميل المطاعم");
       setRestaurants([]);
     } else {
       setRestaurants(data || []);
@@ -175,7 +175,8 @@ export const RestaurantsPage: React.FC = () => {
         toast.error("ليست لديك صلاحية لهذه العملية.");
         return;
       }
-      toast.error(`تعذر تحديث حالة استقبال الطلبات: ${error?.message || "خطأ غير متوقع"}`);
+      console.warn("Toggle restaurant open failed:", error);
+      toast.error("تعذر تحديث حالة استقبال الطلبات. حاول مرة أخرى.");
     } else {
       toast.success(
         `المطعم الآن ${newStatus ? "مفتوح ويستقبل الطلبات" : "مغلق حالياً"}.`
@@ -201,7 +202,8 @@ export const RestaurantsPage: React.FC = () => {
         toast.error("ليست لديك صلاحية لهذه العملية.");
         return;
       }
-      toast.error(`تعذر تحديث نشاط المطعم: ${error?.message || "خطأ غير متوقع"}`);
+      console.warn("Toggle restaurant active failed:", error);
+      toast.error("تعذر تحديث نشاط المطعم. حاول مرة أخرى.");
     } else {
       toast.success(
         `تم ${newStatus ? "تفعيل" : "تعطيل"} حساب المطعم بنجاح.`
@@ -219,7 +221,8 @@ export const RestaurantsPage: React.FC = () => {
       if (error?.code === "42501") {
         toast.error("ليست لديك صلاحية لهذه العملية.");
       } else {
-        toast.error(`تعذر حذف المطعم: ${error?.message || "خطأ غير متوقع"}`);
+        console.warn("Delete restaurant failed:", error);
+        toast.error("تعذر حذف المطعم. حاول مرة أخرى.");
       }
     } else {
       toast.success(`تم حذف مطعم "${rst.restaurantName}" بنجاح.`);
@@ -617,6 +620,7 @@ export const RestaurantsPage: React.FC = () => {
                   {/* Is Open Toggle */}
                   <div className="flex items-center gap-1.5">
                     <Switch
+                      disabled={!canEdit}
                       checked={rst.isOpen}
                       onCheckedChange={() => handleToggleOpen(rst)}
                     />
@@ -645,7 +649,7 @@ export const RestaurantsPage: React.FC = () => {
                       <UtensilsCrossed className="w-3 h-3" />
                       <span>القائمة</span>
                     </Button>
-                    <Button
+                    {canEdit && (<Button
                       variant="outline"
                       size="sm"
                       onClick={() => {
@@ -656,7 +660,7 @@ export const RestaurantsPage: React.FC = () => {
                     >
                       <Clock className="w-3 h-3" />
                       <span>المواعيد</span>
-                    </Button>
+                    </Button>)}
                   </div>
                 </div>
               </CardContent>
@@ -690,6 +694,7 @@ export const RestaurantsPage: React.FC = () => {
       />
 
       <MenuManagementModal
+        key={menuRestaurant?.id}
         isOpen={isMenuModalOpen}
         onClose={() => setIsMenuModalOpen(false)}
         restaurant={menuRestaurant}

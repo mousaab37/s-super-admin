@@ -271,7 +271,7 @@ export const restaurantsSupabaseApi = {
       }
       // RLS hides rows the caller may not delete: 0 rows means it was refused, not deleted.
       if (!data || data.length === 0) {
-        return { success: false, error: new Error("لا تملك صلاحية حذف هذا المطعم") };
+        return { success: false, error: { code: "42501" } };
       }
 
       return { success: true, error: null };
@@ -285,12 +285,16 @@ export const restaurantsSupabaseApi = {
    */
   async toggleOpen(id: string, currentIsOpen: boolean): Promise<{ success: boolean; error: any }> {
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("restaurants")
         .update({ is_open: !currentIsOpen })
-        .eq("id", id);
+        .eq("id", id)
+        .select("id");
 
-      return { success: !error, error };
+      if (error) return { success: false, error };
+      // RLS hides rows the caller may not update: 0 rows means it was refused.
+      if (!data?.length) return { success: false, error: { code: "42501" } };
+      return { success: true, error: null };
     } catch (err) {
       return { success: false, error: err };
     }
@@ -301,12 +305,16 @@ export const restaurantsSupabaseApi = {
    */
   async toggleActive(id: string, currentIsActive: boolean): Promise<{ success: boolean; error: any }> {
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("restaurants")
         .update({ is_active: !currentIsActive })
-        .eq("id", id);
+        .eq("id", id)
+        .select("id");
 
-      return { success: !error, error };
+      if (error) return { success: false, error };
+      // RLS hides rows the caller may not update: 0 rows means it was refused.
+      if (!data?.length) return { success: false, error: { code: "42501" } };
+      return { success: true, error: null };
     } catch (err) {
       return { success: false, error: err };
     }

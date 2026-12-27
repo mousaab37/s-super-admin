@@ -31,6 +31,33 @@ export interface ApiError {
   code?: string;
 }
 
+type PromoTable = "coupons" | "item_discounts" | "platform_offers" | "delivery_offers";
+
+// RLS لا ترجع خطأ عند منع UPDATE أو DELETE بل صفر صفوف؛ الرمز 42501 ليعمل isRlsError.
+const DENIED: ApiError = { code: "42501", message: "permission denied" };
+
+async function setPromoActive(table: PromoTable, id: string, nextActive: boolean): Promise<ApiError | null> {
+  try {
+    const { data, error } = await supabase.from(table).update({ is_active: nextActive }).eq("id", id).select("id");
+    return error || (data?.length ? null : DENIED);
+  } catch (err) {
+    return err as ApiError;
+  }
+}
+
+async function deletePromoRow(table: PromoTable, id: string): Promise<{ error: ApiError | null; archived: boolean }> {
+  try {
+    const { data, error } = await supabase.from(table).delete().eq("id", id).select("id");
+    if (error || data?.length) return { error, archived: false };
+    // صفر صفوف: الـ trigger أرشف الصف المستعمل، أو RLS منعت، أو سبق حذفه
+    const read = await supabase.from(table).select("is_active").eq("id", id).maybeSingle();
+    if (read.error || !read.data) return { error: read.error, archived: false };
+    return read.data.is_active === false ? { error: null, archived: true } : { error: DENIED, archived: false };
+  } catch (err) {
+    return { error: err as ApiError, archived: false };
+  }
+}
+
 export type PlatformOfferPayload = {
   title: string;
   scope: PlatformOfferScope;
@@ -398,22 +425,13 @@ export const promotionsApi = {
   },
 
   async toggleCouponActive(id: string, nextActive: boolean): Promise<{ success: boolean; error: any }> {
-    try {
-      const { error } = await supabase.from("coupons").update({ is_active: nextActive }).eq("id", id);
-      return { success: !error, error };
-    } catch (err) {
-      return { success: false, error: err };
-    }
+    const error = await setPromoActive("coupons", id, nextActive);
+    return { success: !error, error };
   },
 
   async deleteCoupon(id: string): Promise<{ success: boolean; error: any; archived: boolean }> {
-    try {
-      const { data, error } = await supabase.from("coupons").delete().eq("id", id).select("id");
-      // الـ trigger يؤرشف الحملة المستعملة بدل حذفها: لا خطأ ولا صفوف
-      return { success: !error, error, archived: !error && !data?.length };
-    } catch (err) {
-      return { success: false, error: err, archived: false };
-    }
+    const { error, archived } = await deletePromoRow("coupons", id);
+    return { success: !error, error, archived };
   },
 
   // ==========================================
@@ -560,22 +578,13 @@ export const promotionsApi = {
   },
 
   async toggleItemDiscountActive(id: string, nextActive: boolean): Promise<{ success: boolean; error: any }> {
-    try {
-      const { error } = await supabase.from("item_discounts").update({ is_active: nextActive }).eq("id", id);
-      return { success: !error, error };
-    } catch (err) {
-      return { success: false, error: err };
-    }
+    const error = await setPromoActive("item_discounts", id, nextActive);
+    return { success: !error, error };
   },
 
   async deleteItemDiscount(id: string): Promise<{ success: boolean; error: any; archived: boolean }> {
-    try {
-      const { data, error } = await supabase.from("item_discounts").delete().eq("id", id).select("id");
-      // الـ trigger يؤرشف الحملة المستعملة بدل حذفها: لا خطأ ولا صفوف
-      return { success: !error, error, archived: !error && !data?.length };
-    } catch (err) {
-      return { success: false, error: err, archived: false };
-    }
+    const { error, archived } = await deletePromoRow("item_discounts", id);
+    return { success: !error, error, archived };
   },
 
   // ==========================================
@@ -621,21 +630,11 @@ export const promotionsApi = {
   },
 
   async togglePlatformOfferActive(id: string, nextActive: boolean): Promise<{ error: ApiError | null }> {
-    try {
-      const { error } = await supabase.from("platform_offers").update({ is_active: nextActive }).eq("id", id);
-      return { error };
-    } catch (err) {
-      return { error: err as ApiError };
-    }
+    return { error: await setPromoActive("platform_offers", id, nextActive) };
   },
 
   async deletePlatformOffer(id: string): Promise<{ error: ApiError | null; archived: boolean }> {
-    try {
-      const { data, error } = await supabase.from("platform_offers").delete().eq("id", id).select("id");
-      return { error, archived: !error && !data?.length };
-    } catch (err) {
-      return { error: err as ApiError, archived: false };
-    }
+    return deletePromoRow("platform_offers", id);
   },
 
   // ==========================================
@@ -673,21 +672,11 @@ export const promotionsApi = {
   },
 
   async toggleDeliveryOfferActive(id: string, nextActive: boolean): Promise<{ error: ApiError | null }> {
-    try {
-      const { error } = await supabase.from("delivery_offers").update({ is_active: nextActive }).eq("id", id);
-      return { error };
-    } catch (err) {
-      return { error: err as ApiError };
-    }
+    return { error: await setPromoActive("delivery_offers", id, nextActive) };
   },
 
   async deleteDeliveryOffer(id: string): Promise<{ error: ApiError | null; archived: boolean }> {
-    try {
-      const { data, error } = await supabase.from("delivery_offers").delete().eq("id", id).select("id");
-      return { error, archived: !error && !data?.length };
-    } catch (err) {
-      return { error: err as ApiError, archived: false };
-    }
+    return deletePromoRow("delivery_offers", id);
   },
 
   // ==========================================
