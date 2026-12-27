@@ -4,6 +4,7 @@ import { AppLayout } from "./components/layout/AppLayout";
 import { RequireAuth, PublicOnly } from "./routes/RequireAuth";
 import { RoleGuard } from "./routes/RoleGuard";
 import { Login } from "./pages/Login";
+import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { NotFound } from "./pages/NotFound";
 import { Toaster } from "./components/ui/sonner";
 import { useAuthStore } from "./store/authStore";
@@ -66,6 +67,9 @@ export default function App() {
             </PublicOnly>
           }
         />
+
+        {/* Outside both guards: a recovery session is neither signed in nor public */}
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* Protected Super Admin Dashboard Routes */}
         <Route

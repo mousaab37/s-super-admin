@@ -46,6 +46,7 @@ export const CategoriesPage: React.FC = () => {
   const [nameInput, setNameInput] = useState("");
   const [imageInput, setImageInput] = useState("");
   const [categoryImageFile, setCategoryImageFile] = useState<File | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -119,6 +120,7 @@ export const CategoriesPage: React.FC = () => {
       return;
     }
 
+    setIsSaving(true);
     try {
       let finalImageUrl = imageInput.trim();
       if (categoryImageFile) {
@@ -172,6 +174,8 @@ export const CategoriesPage: React.FC = () => {
       loadData();
     } catch (err: any) {
       toast.error(err.message || "حدث خطأ غير متوقع");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -396,7 +400,7 @@ export const CategoriesPage: React.FC = () => {
               >
                 إلغاء
               </Button>
-              <Button type="submit" size="sm" className="text-xs bg-primary hover:bg-primary/90 text-white">
+              <Button type="submit" size="sm" disabled={isSaving} className="text-xs bg-primary hover:bg-primary/90 text-white">
                 {editingCategory ? "حفظ التعديلات" : "إضافة التصنيف"}
               </Button>
             </DialogFooter>

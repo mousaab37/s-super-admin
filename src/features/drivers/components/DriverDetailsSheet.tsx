@@ -111,7 +111,7 @@ export const DriverDetailsSheet: React.FC<DriverDetailsSheetProps> = (p) => {
             </SheetHeader>
 
             <div className="grid grid-cols-3 gap-2">
-              <Stat label="التوصيلات المكتملة">{d.completedDeliveries}</Stat>
+              <Stat label="التوصيلات المكتملة">{d.completedDeliveries ?? "—"}</Stat>
               <Stat label="نسبة القبول">
                 <span dir="ltr">{rateText(d.acceptance?.rate ?? null)}</span>
               </Stat>

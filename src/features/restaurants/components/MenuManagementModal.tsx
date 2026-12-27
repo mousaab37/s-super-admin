@@ -34,6 +34,7 @@ import { ImageUploadField } from "../../../components/shared/ImageUploadField";
 import { uploadMenuItemImage } from "../../../lib/storage/imageUpload";
 import { formatCurrency, matchesSearch } from "../../../lib/utils";
 import { SearchInput } from "../../../components/shared/SearchInput";
+import { ConfirmDialog } from "../../../components/shared/ConfirmDialog";
 import { useCan } from "../../../lib/roles";
 import type { Restaurant, MenuItem, MenuCategory } from "../../../types";
 
@@ -77,6 +78,12 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
   const [itemImagePreview, setItemImagePreview] = useState<string>("");
   const [itemIsAvailable, setItemIsAvailable] = useState(true);
   const [isSavingItem, setIsSavingItem] = useState(false);
+
+  const [pendingDelete, setPendingDelete] = useState<{
+    title: string;
+    description: string;
+    run: () => Promise<void>;
+  } | null>(null);
 
   const loadMenuData = useCallback(async () => {
     if (!restaurant) return;
@@ -474,7 +481,13 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                         {canDelete && (<Button
                           variant="ghost"
                           size="iconSm"
-                          onClick={() => handleDeleteItem(item)}
+                          onClick={() =>
+                            setPendingDelete({
+                              title: "حذف الصنف",
+                              description: `سيُحذف "${item.name}" نهائيًا مع خصوماته، ويُزال من سلال الزبائن. الطلبات السابقة لا تتأثر.`,
+                              run: () => handleDeleteItem(item),
+                            })
+                          }
                           title="حذف"
                           className="text-destructive hover:bg-destructive/10"
                         >
@@ -527,7 +540,13 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
                       {canDelete && (<Button
                         variant="ghost"
                         size="iconSm"
-                        onClick={() => handleDeleteCategory(c.id, c.name)}
+                        onClick={() =>
+                          setPendingDelete({
+                            title: "حذف القسم",
+                            description: `سيُحذف قسم "${c.name}". أصنافه لا تُحذف، لكنها تبقى بلا قسم.`,
+                            run: () => handleDeleteCategory(c.id, c.name),
+                          })
+                        }
                         className="text-destructive hover:bg-destructive/10"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -655,6 +674,18 @@ export const MenuManagementModal: React.FC<MenuManagementModalProps> = ({
             </form>
           </DialogContent>
         </Dialog>
+
+        <ConfirmDialog
+          open={pendingDelete !== null}
+          onClose={() => setPendingDelete(null)}
+          title={pendingDelete?.title ?? ""}
+          description={pendingDelete?.description ?? ""}
+          confirmLabel="حذف"
+          onConfirm={async () => {
+            await pendingDelete?.run();
+            setPendingDelete(null);
+          }}
+        />
       </DialogContent>
     </Dialog>
   );
