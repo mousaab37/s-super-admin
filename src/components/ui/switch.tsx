@@ -8,7 +8,7 @@ export interface SwitchProps
 }
 
 export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
-  ({ className, checked = false, onCheckedChange, disabled, onChange, ...props }, ref) => {
+  ({ className, checked = false, onCheckedChange, disabled }, _ref) => {
     const handleClick = (e: React.MouseEvent) => {
       e.preventDefault();
       if (disabled) return;

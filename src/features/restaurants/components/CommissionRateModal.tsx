@@ -10,7 +10,7 @@ import {
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
-import { Percent, ShieldAlert, History } from "lucide-react";
+import { Percent, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useAuthStore } from "../../../store/authStore";
 import { supabase } from "../../../lib/supabase/client";

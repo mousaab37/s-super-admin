@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Upload, Image as ImageIcon, X, Check, AlertCircle } from "lucide-react";
+import { Upload, X, Check, AlertCircle } from "lucide-react";
 import { Button } from "../ui/button";
 import { Label } from "../ui/label";
 import { validateImageSize, MAX_IMAGE_SIZE_MB } from "../../lib/storage/imageUpload";

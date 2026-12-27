@@ -31,7 +31,6 @@ import { restaurantsSupabaseApi } from "../../restaurants/api/restaurantsSupabas
 import type { Restaurant } from "../../../types";
 import type { Order, OrderStatus, PaymentStatus, OrderArchiveFilters } from "../types";
 import {
-  Filter,
   FileSpreadsheet,
   Loader2,
 } from "lucide-react";

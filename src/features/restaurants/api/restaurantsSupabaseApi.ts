@@ -320,23 +320,4 @@ export const restaurantsSupabaseApi = {
     }
   },
 
-  /**
-   * Subscribe to real-time changes
-   */
-  subscribeToChanges(onUpdate: () => void) {
-    const channel = supabase
-      .channel("public:restaurants")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "restaurants" },
-        () => {
-          onUpdate();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  },
 };

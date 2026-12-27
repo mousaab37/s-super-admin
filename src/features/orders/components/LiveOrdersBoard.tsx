@@ -1,5 +1,4 @@
 import React, { useState, useMemo } from "react";
-import { useTranslation } from "react-i18next";
 import {
   Card,
   CardHeader,
@@ -37,7 +36,6 @@ interface LiveOrdersBoardProps {
 }
 
 export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch = "" }) => {
-  const { t } = useTranslation();
 
   // Initialize Supabase Realtime channel subscription
   useRealtimeOrders();

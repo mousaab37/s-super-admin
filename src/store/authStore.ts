@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { supabase } from "../lib/supabase/client";
-import { env } from "../lib/env";
 import { queryClient } from "../lib/queryClient";
 import { clearRecovery, isRecoveryPending } from "../lib/recovery";
 import type { AdminUser } from "../types";

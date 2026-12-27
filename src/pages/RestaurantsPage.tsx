@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
   Store,
@@ -52,7 +51,6 @@ import { hasPermission } from "../lib/roles";
 import { useZones } from "../features/zones/hooks/useZones";
 
 export const RestaurantsPage: React.FC = () => {
-  const { t } = useTranslation();
   const { user } = useAuthStore();
   const [categories, setCategories] = useState<{ id: string; categoryName: string }[]>([]);
   const [deleteTarget, setDeleteTarget] = useState<Restaurant | null>(null);
@@ -144,17 +142,8 @@ export const RestaurantsPage: React.FC = () => {
     setIsRefreshing(false);
   }, []);
 
-  // Initialize and subscribe to Supabase Realtime
   useEffect(() => {
     loadRestaurants(true);
-
-    const unsubscribe = restaurantsSupabaseApi.subscribeToChanges(() => {
-      loadRestaurants(false);
-    });
-
-    return () => {
-      unsubscribe();
-    };
   }, [loadRestaurants]);
 
   // Handle toggling open/closed directly in Supabase
@@ -267,7 +256,6 @@ export const RestaurantsPage: React.FC = () => {
   // Calculate live stats
   const totalCount = restaurants.length;
   const activeCount = restaurants.filter((r) => r.isActive).length;
-  const openCount = restaurants.filter((r) => r.isOpen).length;
 
   return (
     <div className="space-y-6">

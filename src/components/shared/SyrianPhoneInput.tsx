@@ -20,7 +20,7 @@ interface SyrianPhoneInputProps {
 export function extractSyriaLocalDigits(phone?: string): string {
   if (!phone) return "";
   let p = toLatinDigits(phone).trim();
-  p = p.replace(/^(\+963|00963|963|\+218|00218|218)/, "");
+  p = p.replace(/^(\+963|00963|963)/, "");
   p = p.replace(/\D/g, "");
   if (p.startsWith("0")) {
     p = p.substring(1);

@@ -157,7 +157,6 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
   const watchLatitude = watch("latitude") || DEIR_ALZOR_DEFAULT.latitude;
   const watchLongitude = watch("longitude") || DEIR_ALZOR_DEFAULT.longitude;
   const watchAddress = watch("address");
-  const watchRestaurantName = watch("restaurantName");
 
   // Load platform categories (Supabase only) and the default commission rate
   useEffect(() => {

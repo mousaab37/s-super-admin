@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
-import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
   Plus,
@@ -36,7 +35,6 @@ import type { Category, Restaurant } from "../types";
 import { hasPermission } from "../lib/roles";
 
 export const CategoriesPage: React.FC = () => {
-  const { t } = useTranslation();
   const { user } = useAuthStore();
 
   const [categories, setCategories] = useState<Category[]>([]);
@@ -90,17 +88,6 @@ export const CategoriesPage: React.FC = () => {
 
   useEffect(() => {
     loadData();
-
-    const channel = supabase
-      .channel("public:categories")
-      .on("postgres_changes", { event: "*", schema: "public", table: "categories" }, () => {
-        loadData();
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
   }, [loadData]);
 
   const handleOpenCreate = () => {
