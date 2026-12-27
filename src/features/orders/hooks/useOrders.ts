@@ -66,6 +66,7 @@ export function useUpdateOrderStatus() {
       ordersApi.updateOrderStatus(payload),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ordersKeys.all });
+      queryClient.invalidateQueries({ queryKey: ledgerKeys.all });
       toast.success(
         `تم تحديث حالة الطلب #${data.order_number} بنجاح إلى "${ORDER_STATUS_LABELS_AR[data.status] ?? data.status}".`
       );
@@ -84,10 +85,12 @@ export function useAssignDriver() {
 
   return useMutation({
     mutationFn: (payload: AssignDriverPayload) => ordersApi.assignDriver(payload),
-    onSuccess: (data) => {
+    onSuccess: (data, { driver_id }) => {
       queryClient.invalidateQueries({ queryKey: ordersKeys.all });
       toast.success(
-        `تم تعيين الكابتن ${data.driver?.full_name || ""} للطلب #${data.order_number}.`
+        driver_id === "release" || driver_id === "broadcast"
+          ? `أُلغي تعيين الكابتن للطلب #${data.order_number}، وسيُعرض على التالي.`
+          : `تم تعيين الكابتن للطلب #${data.order_number}.`
       );
     },
     onError: (error: Error) => {
@@ -106,6 +109,7 @@ export function useConfirmPayment() {
     mutationFn: (orderId: string) => ordersApi.confirmPaymentCollection(orderId),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ordersKeys.all });
+      queryClient.invalidateQueries({ queryKey: ledgerKeys.all });
       toast.success(`تم تأكيد تحصيل القيمة النقدية للطلب #${data.order_number}.`);
     },
     onError: (error: Error) => {

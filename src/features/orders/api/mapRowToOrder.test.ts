@@ -1,0 +1,16 @@
+import { describe, expect, it, vi } from "vitest";
+import { mapRowToOrder } from "./ordersApi";
+
+vi.mock("../../../lib/supabase/client", () => ({ supabase: {} }));
+
+describe("mapRowToOrder", () => {
+  it("يُبقي مسافة العرض وحلقته", () => {
+    const offer = { id: 1, driver_id: 2, response: "pending", distance_km: "1.4", ring: 2 };
+    const empty = { id: 3, driver_id: 4, response: "expired", distance_km: null, ring: null };
+
+    expect(mapRowToOrder({ id: 9, offers: [offer, empty] }).offers).toMatchObject([
+      { distance_km: 1.4, ring: 2 },
+      { distance_km: null, ring: null },
+    ]);
+  });
+});
