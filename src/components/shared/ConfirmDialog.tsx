@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AlertDialog,
@@ -41,7 +41,12 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm,
 }) => {
   const isDialogOpen = open !== undefined ? open : Boolean(isOpen);
+  const [isPending, setIsPending] = useState(false);
+  // The ref blocks a second click that lands before the re-render.
+  const pendingRef = useRef(false);
+  const isBusy = isLoading || isPending;
   const handleOpenChange = (val: boolean) => {
+    if (!val && (isLoading || pendingRef.current)) return;
     if (onOpenChange) onOpenChange(val);
     if (!val && onClose) onClose();
   };
@@ -49,7 +54,15 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
   const handleConfirm = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
-    await onConfirm();
+    if (pendingRef.current) return;
+    pendingRef.current = true;
+    setIsPending(true);
+    try {
+      await onConfirm();
+    } finally {
+      pendingRef.current = false;
+      setIsPending(false);
+    }
   };
 
   return (
@@ -82,13 +95,13 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
         <AlertDialogFooter className="mt-4 gap-2">
           <AlertDialogCancel
-            disabled={isLoading}
+            disabled={isBusy}
             onClick={() => handleOpenChange(false)}
           >
             {cancelLabel || t("common.cancel")}
           </AlertDialogCancel>
           <AlertDialogAction
-            disabled={isLoading}
+            disabled={isBusy}
             onClick={handleConfirm}
             className={cn(
               "gap-2",
@@ -97,7 +110,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 : "bg-primary text-primary-foreground hover:bg-primary/90"
             )}
           >
-            {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}
             <span>{confirmLabel || t("common.confirm")}</span>
           </AlertDialogAction>
         </AlertDialogFooter>
