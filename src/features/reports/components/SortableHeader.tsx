@@ -1,4 +1,3 @@
-import React from "react";
 import { ArrowDown } from "lucide-react";
 import { TableHead } from "../../../components/ui/table";
 

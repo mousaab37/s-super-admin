@@ -46,7 +46,7 @@ export function formatNumber(n: number): string {
   return new Intl.NumberFormat(APP_LOCALE, { notation: "compact", maximumFractionDigits: 1 }).format(n);
 }
 
-type Currency = "SYP" | "USD" | "LYD";
+type Currency = "SYP" | "USD";
 
 function formatMoney(amount: number, maxFractionDigits: number, currency: Currency, locale: string): string {
   try {

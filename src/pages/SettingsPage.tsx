@@ -33,7 +33,7 @@ import {
   DialogFooter,
 } from "../components/ui/dialog";
 import { useAuthStore } from "../store/authStore";
-import { cn, formatDate } from "../lib/utils";
+import { formatDate } from "../lib/utils";
 import { toast } from "sonner";
 import { hasPermission } from "../lib/roles";
 import {
