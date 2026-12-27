@@ -126,6 +126,11 @@ export function toDamascusDateInput(value: string | Date | null | undefined): st
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Damascus" }).format(date);
 }
 
+/** للتعديل: يوم لم يتغير يعيد القيمة المحفوظة بوقتها، والممسوح null، وما لم يوجد أصلاً undefined */
+export function keepStoredDate(input: string, stored: string | undefined): string | null | undefined {
+  return input === toDamascusDateInput(stored) ? stored : input || null;
+}
+
 /** @internal يحوّل مدخل نموذج (YYYY-MM-DD أو ISO) إلى ISO؛ التاريخ فقط يُفسَّر بتوقيت دمشق. */
 export function dateInputToIso(value: string, edge: "start" | "end"): string {
   if (DATE_ONLY_RE.test(value)) {

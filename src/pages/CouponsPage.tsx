@@ -53,7 +53,7 @@ import { RLS_MESSAGE, isRlsError, promoLimitMessage } from "../features/promotio
 import { LimitsFields, limitsToPayload, type LimitsValue } from "../features/promotions/components/LimitsFields";
 import { computePromoStatus, formatWeekdays, isArchivedStatus } from "../features/promotions/utils/promoStatus";
 import { PromoStatusSelect, PromoViewTabs, type PromoView } from "../features/promotions/components/PromoViewFilter";
-import { formatCurrency, formatDamascusDate, toDamascusDateInput, matchesSearch } from "../lib/utils";
+import { formatCurrency, formatDamascusDate, toDamascusDateInput, keepStoredDate, matchesSearch } from "../lib/utils";
 import type { Coupon, Restaurant, PromoDerivedStatus, PromoSettings } from "../types";
 import { useCan } from "../lib/roles";
 
@@ -218,7 +218,7 @@ export const CouponsPage: React.FC = () => {
           maxDiscountAmount: formDiscountType === "percentage" && formMaxDiscountAmount ? Number(formMaxDiscountAmount) : null,
           minOrderValue: Number(formMinOrderValue || 0),
           visibility: formVisibility,
-          startDate: formSchedule.startDate || null,
+          startDate: keepStoredDate(formSchedule.startDate, editingCoupon.startDate),
           endDate: formSchedule.endDate || null,
           weekdays: formSchedule.weekdays.length > 0 ? formSchedule.weekdays : null,
           dailyStart: formSchedule.dailyStart || null,
