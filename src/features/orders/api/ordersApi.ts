@@ -335,7 +335,12 @@ export const ordersApi = {
     const search = filters.search?.trim().replace(/^#/, "").replace(/["\\]/g, "");
     if (search) {
       // shortcut: أول 200 زبون مطابق فقط، يُنقل إلى RPC إن كبر العدد. من لا يملك customers.view يبحث برقم الطلب فقط.
-      const { data: customers } = await supabase.rpc("admin_customers", { p_search: search, p_limit: 200 });
+      const { data: customers, error: customersError } = await supabase.rpc("admin_customers", {
+        p_search: search,
+        p_limit: 200,
+      });
+      const denied = customersError?.code === "42501" || customersError?.message?.includes("FORBIDDEN");
+      if (customersError && !denied) throw customersError;
       const ids = ((customers ?? []) as { id: string }[]).map((c) => c.id);
       const byNumber = `order_number.ilike."%${search}%"`;
       query = query.or(ids.length ? `${byNumber},user_id.in.(${ids.join(",")})` : byNumber);

@@ -13,6 +13,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "../../../components/ui/dialog";
+import { LoadError } from "../../../components/shared/LoadError";
 import { Badge } from "../../../components/ui/badge";
 import { Card } from "../../../components/ui/card";
 import { formatCurrency, formatDate } from "../../../lib/utils";
@@ -46,6 +47,7 @@ export const PromoUsageLogModal: React.FC<PromoUsageLogModalProps> = ({
 }) => {
   const [logs, setLogs] = useState<OrderDiscountRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     if (isOpen && targetId) {
@@ -55,14 +57,17 @@ export const PromoUsageLogModal: React.FC<PromoUsageLogModalProps> = ({
 
   const loadLogs = async () => {
     setIsLoading(true);
+    setLoadError(false);
     try {
       const res = await promotionsApi.getOrderDiscounts({
         source,
         id: targetId,
       });
+      if (res.error) throw res.error;
       setLogs(res.data || []);
     } catch (err) {
       console.warn("Failed to load discount usage logs:", err);
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -148,6 +153,8 @@ export const PromoUsageLogModal: React.FC<PromoUsageLogModalProps> = ({
             </span>
           </div>
 
+          {loadError && <LoadError onRetry={loadLogs} />}
+
           <div className="border rounded-lg overflow-hidden bg-background">
             <div className="max-h-[360px] overflow-y-auto">
               {isLoading ? (
@@ -155,7 +162,7 @@ export const PromoUsageLogModal: React.FC<PromoUsageLogModalProps> = ({
                   <RefreshCw className="w-5 h-5 animate-spin text-primary" />
                   <span className="text-xs">جارٍ قراءة سجل الخصومات...</span>
                 </div>
-              ) : logs.length === 0 ? (
+              ) : loadError && logs.length === 0 ? null : logs.length === 0 ? (
                 <div className="py-10 text-center text-muted-foreground space-y-1">
                   <ShoppingBag className="w-8 h-8 mx-auto text-muted-foreground/40 mb-1" />
                   <p className="text-xs font-medium">لم يتم تسجيل أي استخدام فعلي حتى الآن</p>

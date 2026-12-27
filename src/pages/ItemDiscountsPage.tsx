@@ -16,6 +16,7 @@ import {
   Pencil,
   Eye,
 } from "lucide-react";
+import { LoadError } from "../components/shared/LoadError";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
@@ -62,6 +63,7 @@ export const ItemDiscountsPage: React.FC = () => {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [promoSettings, setPromoSettings] = useState<PromoSettings | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -93,6 +95,7 @@ export const ItemDiscountsPage: React.FC = () => {
   // Load Data
   const loadData = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(false);
     try {
       const [offersRes, restRes, settings] = await Promise.all([
         promotionsApi.getItemDiscounts(),
@@ -100,6 +103,8 @@ export const ItemDiscountsPage: React.FC = () => {
         promotionsApi.getPromoSettings(),
       ]);
 
+      // الأخطاء تعود في النتيجة لا كاستثناء؛ الرمي يبقي البيانات السابقة كما هي
+      if (offersRes.error || restRes.error) throw offersRes.error || restRes.error;
       if (restRes.data) {
         setRestaurants(restRes.data);
       }
@@ -109,6 +114,7 @@ export const ItemDiscountsPage: React.FC = () => {
       setPromoSettings(settings.data);
     } catch (err) {
       console.warn("Failed to load item discounts:", err);
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -248,7 +254,8 @@ export const ItemDiscountsPage: React.FC = () => {
             toast.error(limitMsg);
             return;
           }
-          toast.error(`فشل تعديل العرض: ${res.error.message}`);
+          console.warn("Save failed:", res.error);
+          toast.error("فشل تعديل العرض. حاول مرة أخرى.");
           return;
         }
 
@@ -278,7 +285,8 @@ export const ItemDiscountsPage: React.FC = () => {
             toast.error(limitMsg);
             return;
           }
-          toast.error(`فشل إنشاء العرض: ${res.error.message}`);
+          console.warn("Save failed:", res.error);
+          toast.error("فشل إنشاء العرض. حاول مرة أخرى.");
           return;
         }
 
@@ -288,7 +296,8 @@ export const ItemDiscountsPage: React.FC = () => {
       setIsDialogOpen(false);
       loadData();
     } catch (err: any) {
-      toast.error(err.message || "حدث خطأ غير متوقع");
+      console.warn(err);
+      toast.error("حدث خطأ غير متوقع");
     } finally {
       setIsSubmitting(false);
     }
@@ -300,13 +309,15 @@ export const ItemDiscountsPage: React.FC = () => {
       const next = !offer.isActive;
       const res = await promotionsApi.toggleItemDiscountActive(offer.id, next);
       if (res.error) {
-        toast.error(`فشل تحديث الحالة: ${res.error.message}`);
+        console.warn("Toggle failed:", res.error);
+        toast.error(isRlsError(res.error) ? RLS_MESSAGE : "فشل تحديث الحالة. حاول مرة أخرى.");
         return;
       }
       toast.info(next ? `تم تفعيل العرض "${offer.title}"` : `تم إيقاف العرض "${offer.title}" ونقله إلى المؤرشفة`);
       loadData();
     } catch (err: any) {
-      toast.error(err.message || "فشل التحديث");
+      console.warn(err);
+      toast.error("فشل التحديث");
     }
   };
 
@@ -316,7 +327,8 @@ export const ItemDiscountsPage: React.FC = () => {
     try {
       const res = await promotionsApi.deleteItemDiscount(deleteTarget.id);
       if (res.error) {
-        toast.error(`فشل حذف العرض: ${res.error.message}`);
+        console.warn("Delete failed:", res.error);
+        toast.error(isRlsError(res.error) ? RLS_MESSAGE : "فشل حذف العرض. حاول مرة أخرى.");
         return;
       }
       if (res.archived) {
@@ -327,7 +339,8 @@ export const ItemDiscountsPage: React.FC = () => {
       setIsDeleteDialogOpen(false);
       loadData();
     } catch (err: any) {
-      toast.error(err.message || "فشل الحذف");
+      console.warn(err);
+      toast.error("فشل الحذف");
     }
   };
 
@@ -612,8 +625,11 @@ export const ItemDiscountsPage: React.FC = () => {
         </div>
       </div>
 
+      {loadError && <LoadError onRetry={loadData} />}
+
       {/* Main Table */}
-      <DataTable
+      {!(loadError && offers.length === 0) && (<DataTable
+        isLoading={isLoading && offers.length === 0}
         columns={columns}
         data={filteredOffers}
         enableGlobalFilter={false}
@@ -623,7 +639,7 @@ export const ItemDiscountsPage: React.FC = () => {
             ? "ما يتوقف أو تنتهي صلاحيته أو تنفد ميزانيته ينتقل إلى هنا تلقائياً."
             : "يمكنك إنشاء أول عرض خصم على صنف معين وتحديد أيام وساعات سريانه."
         }
-      />
+      />)}
 
       {/* Create / Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

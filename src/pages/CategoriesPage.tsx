@@ -9,6 +9,8 @@ import {
   Store,
   Image as ImageIcon,
 } from "lucide-react";
+import { LoadError } from "../components/shared/LoadError";
+import { RLS_MESSAGE, isRlsError } from "../features/promotions/utils/promoErrors";
 import { PageHeader } from "../components/shared/PageHeader";
 import { DataTable } from "../components/shared/DataTable";
 import { ConfirmDialog } from "../components/shared/ConfirmDialog";
@@ -40,6 +42,7 @@ export const CategoriesPage: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -57,15 +60,17 @@ export const CategoriesPage: React.FC = () => {
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(false);
     try {
       const [catRes, restRes] = await Promise.all([
         supabase.from("categories").select("*").order("created_at", { ascending: false }),
         restaurantsSupabaseApi.getRestaurants(),
       ]);
 
+      if (catRes.error || restRes.error) throw catRes.error || restRes.error;
       if (restRes.data) setRestaurants(restRes.data);
 
-      if (!catRes.error && catRes.data) {
+      if (catRes.data) {
         const mapped: Category[] = catRes.data.map((c: any) => ({
           id: String(c.id),
           categoryName: c.category_name,
@@ -77,6 +82,7 @@ export const CategoriesPage: React.FC = () => {
       }
     } catch (err) {
       console.warn("Failed to load categories:", err);
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -143,13 +149,19 @@ export const CategoriesPage: React.FC = () => {
         }
         updatePayload.updated_at = new Date().toISOString();
 
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from("categories")
           .update(updatePayload)
-          .eq("id", editingCategory.id);
+          .eq("id", editingCategory.id)
+          .select("id");
 
         if (error) {
-          toast.error(`خطأ في تحديث التصنيف: ${error.message}`);
+          console.warn("Update category failed:", error);
+          toast.error(isRlsError(error) ? RLS_MESSAGE : "تعذر تحديث التصنيف. حاول مرة أخرى.");
+          return;
+        }
+        if (!data?.length) {
+          toast.error(RLS_MESSAGE);
           return;
         }
         toast.success(`تم تحديث تصنيف "${nameInput.trim()}" بنجاح`);
@@ -164,7 +176,8 @@ export const CategoriesPage: React.FC = () => {
           .insert([insertPayload]);
 
         if (error) {
-          toast.error(`خطأ في إنشاء التصنيف: ${error.message}`);
+          console.warn("Create category failed:", error);
+          toast.error(isRlsError(error) ? RLS_MESSAGE : "تعذر إنشاء التصنيف. حاول مرة أخرى.");
           return;
         }
         toast.success(`تم إنشاء التصنيف الجديد "${nameInput.trim()}"`);
@@ -173,7 +186,8 @@ export const CategoriesPage: React.FC = () => {
       setIsDialogOpen(false);
       loadData();
     } catch (err: any) {
-      toast.error(err.message || "حدث خطأ غير متوقع");
+      console.warn("Save category failed:", err);
+      toast.error("حدث خطأ غير متوقع");
     } finally {
       setIsSaving(false);
     }
@@ -193,19 +207,25 @@ export const CategoriesPage: React.FC = () => {
     }
 
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("categories")
         .delete()
-        .eq("id", deleteTarget.id);
+        .eq("id", deleteTarget.id)
+        .select("id");
 
       if (error) {
-        toast.error(`تعذر حذف التصنيف: ${error.message}`);
+        console.warn("Delete category failed:", error);
+        toast.error(isRlsError(error) ? RLS_MESSAGE : "تعذر حذف التصنيف. حاول مرة أخرى.");
+      } else if (!data?.length) {
+        toast.error(RLS_MESSAGE);
+        loadData();
       } else {
         toast.success(`تم حذف التصنيف "${deleteTarget.categoryName}" بنجاح`);
         loadData();
       }
     } catch (err: any) {
-      toast.error(err.message || "حدث خطأ أثناء الحذف");
+      console.warn("Delete category failed:", err);
+      toast.error("حدث خطأ أثناء الحذف");
     } finally {
       setIsDeleteDialogOpen(false);
       setDeleteTarget(null);
@@ -329,11 +349,12 @@ export const CategoriesPage: React.FC = () => {
 
       {/* DataTable */}
       <Card className="p-4 sm:p-6">
-        {isLoading ? (
+        {loadError && <LoadError onRetry={loadData} />}
+        {isLoading && categories.length === 0 ? (
           <div className="py-12 text-center text-xs text-muted-foreground animate-pulse motion-reduce:animate-none">
             جارٍ تحميل التصنيفات...
           </div>
-        ) : (
+        ) : loadError && categories.length === 0 ? null : (
           <DataTable
             columns={columns}
             data={categories}
