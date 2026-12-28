@@ -10,7 +10,8 @@ const PLAIN_FIELDS = [
   "isOpen",
   "isActive",
 ] as const;
-const HOME_FLAGS = ["isFeatured", "isFamiliarBrand", "priceMatches"] as const;
+/** تحتاج restaurants.edit */
+const EDITOR_FLAGS = ["isFeatured", "isFamiliarBrand", "priceMatches", "pickupEnabled"] as const;
 
 /** The columns an edit may write: only what the user changed. Commission is never among them. */
 export function buildRestaurantUpdates({
@@ -26,7 +27,7 @@ export function buildRestaurantUpdates({
   uploadedLogoUrl?: string;
   canEditRestaurant: boolean;
 }): Partial<Restaurant> {
-  const fields = canEditRestaurant ? [...PLAIN_FIELDS, ...HOME_FLAGS] : PLAIN_FIELDS;
+  const fields = canEditRestaurant ? [...PLAIN_FIELDS, ...EDITOR_FLAGS] : PLAIN_FIELDS;
   const updates: Partial<Restaurant> = Object.fromEntries(
     fields.filter((f) => dirty[f]).map((f) => [f, data[f]])
   );

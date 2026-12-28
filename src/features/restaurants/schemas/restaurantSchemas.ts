@@ -50,6 +50,7 @@ export const restaurantFormSchema = z.object({
   isFeatured: z.boolean(),
   isFamiliarBrand: z.boolean(),
   priceMatches: z.boolean(),
+  pickupEnabled: z.boolean(),
 });
 
 // An existing restaurant may have no category; editing it must not force one.

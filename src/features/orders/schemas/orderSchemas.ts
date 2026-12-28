@@ -135,7 +135,10 @@ export const orderSchema = z.object({
   user_id: z.string(),
   restaurant_id: z.string(),
   driver_id: z.string().nullable().optional(),
-  address_id: z.string(),
+  address_id: z.string().nullable(),
+  order_type: z.enum(["delivery", "pickup"]).default("delivery"),
+  no_show_confirmed_at: z.string().nullable().optional(),
+  stage_deadline_at: z.string().nullable().optional(),
   coupon_id: z.string().nullable().optional(),
 
   subtotal_amount: z.number(),

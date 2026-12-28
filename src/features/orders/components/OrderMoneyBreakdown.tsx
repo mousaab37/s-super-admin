@@ -84,6 +84,7 @@ const DiscountLine: React.FC<{ discount: OrderDiscount }> = ({ discount }) => {
 export const OrderMoneyBreakdown: React.FC<OrderMoneyBreakdownProps> = ({ order }) => {
   const { money } = order;
   const discounts = order.discounts ?? [];
+  const isPickup = order.order_type === "pickup";
 
   return (
     <div className="p-4 rounded-lg border bg-card space-y-2.5 text-xs">
@@ -97,10 +98,12 @@ export const OrderMoneyBreakdown: React.FC<OrderMoneyBreakdownProps> = ({ order 
         <>
           <Row label="مجموع الوجبات" value={formatCurrency(order.subtotal_amount)} />
 
-          <Row
-            label={`رسوم التوصيل (${order.delivery_distance_km || 0} كم × ${formatCurrency(order.delivery_rate_per_km)} + الأساسي ${formatCurrency(order.delivery_base_fee)})`}
-            value={`+${formatCurrency(order.delivery_fee_amount)}`}
-          />
+          {!isPickup && (
+            <Row
+              label={`رسوم التوصيل (${order.delivery_distance_km || 0} كم × ${formatCurrency(order.delivery_rate_per_km)} + الأساسي ${formatCurrency(order.delivery_base_fee)})`}
+              value={`+${formatCurrency(order.delivery_fee_amount)}`}
+            />
+          )}
 
           {order.discount_amount > 0 && (
             <Row
@@ -147,25 +150,29 @@ export const OrderMoneyBreakdown: React.FC<OrderMoneyBreakdownProps> = ({ order 
                 value={`−${amount(money.platform_discount_amount, true)}`}
               />
             )}
-            <Row
-              label={`التوصيل (${order.delivery_distance_km ?? 0} كم)`}
-              value={
-                money.is_free_delivery
-                  ? "مجاني على حساب المنصة"
-                  : formatCurrency(order.delivery_fee_amount)
-              }
-              hint={
-                money.is_free_delivery
-                  ? undefined
-                  : `الأكبر بين الحد الأدنى ${amount(money.delivery_min_fee)} والكيلومترات مقرّبة للأعلى × ${formatCurrency(order.delivery_rate_per_km)}. المسافة = الخط المستقيم × ${money.delivery_distance_factor ?? "—"}`
-              }
-            />
-            {!money.is_free_delivery && money.delivery_discount_amount > 0 && (
-              <Row
-                tone="success"
-                label="خصم التوصيل (على حساب المنصة)"
-                value={`−${amount(money.delivery_discount_amount, true)}`}
-              />
+            {!isPickup && (
+              <>
+                <Row
+                  label={`التوصيل (${order.delivery_distance_km ?? 0} كم)`}
+                  value={
+                    money.is_free_delivery
+                      ? "مجاني على حساب المنصة"
+                      : formatCurrency(order.delivery_fee_amount)
+                  }
+                  hint={
+                    money.is_free_delivery
+                      ? undefined
+                      : `الأكبر بين الحد الأدنى ${amount(money.delivery_min_fee)} والكيلومترات مقرّبة للأعلى × ${formatCurrency(order.delivery_rate_per_km)}. المسافة = الخط المستقيم × ${money.delivery_distance_factor ?? "—"}`
+                  }
+                />
+                {!money.is_free_delivery && money.delivery_discount_amount > 0 && (
+                  <Row
+                    tone="success"
+                    label="خصم التوصيل (على حساب المنصة)"
+                    value={`−${amount(money.delivery_discount_amount, true)}`}
+                  />
+                )}
+              </>
             )}
             <Row emphasis label="دفعة الزبون" value={amount(money.customer_payment_amount)} />
           </Group>
@@ -178,24 +185,34 @@ export const OrderMoneyBreakdown: React.FC<OrderMoneyBreakdownProps> = ({ order 
             </Group>
           )}
 
-          <Group title="النقد عند التوصيل">
-            <Row
-              label="يدفعه الكابتن للمطعم عند الاستلام"
-              value={amount(money.pickup_payment_amount)}
-            />
-            <Row label="يقبضه الكابتن من الزبون" value={amount(money.customer_payment_amount)} />
-          </Group>
+          {isPickup ? (
+            <Group title="النقد عند الاستلام">
+              <Row label="يدفعه الزبون للمطعم" value={amount(money.customer_payment_amount)} />
+            </Group>
+          ) : (
+            <Group title="النقد عند التوصيل">
+              <Row
+                label="يدفعه الكابتن للمطعم عند الاستلام"
+                value={amount(money.pickup_payment_amount)}
+              />
+              <Row label="يقبضه الكابتن من الزبون" value={amount(money.customer_payment_amount)} />
+            </Group>
+          )}
 
           <Group title="المنصة">
             <Row
               label={`عمولة المنصة من المطعم (${percent(money.commission_rate)})`}
               value={amount(money.commission_amount, true)}
             />
-            <Row
-              label={`عمولة المنصة من التوصيل (${percent(money.driver_commission_rate)})`}
-              value={amount(money.driver_commission_amount, true)}
-            />
-            <Row label="مستحق الكابتن" value={amount(money.driver_payout_amount, true)} />
+            {!isPickup && (
+              <>
+                <Row
+                  label={`عمولة المنصة من التوصيل (${percent(money.driver_commission_rate)})`}
+                  value={amount(money.driver_commission_amount, true)}
+                />
+                <Row label="مستحق الكابتن" value={amount(money.driver_payout_amount, true)} />
+              </>
+            )}
           </Group>
 
           <p className="text-xs text-muted-foreground">

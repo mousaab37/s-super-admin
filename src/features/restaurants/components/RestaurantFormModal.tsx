@@ -145,6 +145,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
       isFeatured: false,
       isFamiliarBrand: false,
       priceMatches: true,
+      pickupEnabled: true,
     },
   });
 
@@ -154,6 +155,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
   const watchIsFeatured = watch("isFeatured");
   const watchIsFamiliarBrand = watch("isFamiliarBrand");
   const watchPriceMatches = watch("priceMatches");
+  const watchPickupEnabled = watch("pickupEnabled");
   const watchLatitude = watch("latitude") || DEIR_ALZOR_DEFAULT.latitude;
   const watchLongitude = watch("longitude") || DEIR_ALZOR_DEFAULT.longitude;
   const watchAddress = watch("address");
@@ -222,6 +224,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
         isFeatured: restaurantToEdit.isFeatured,
         isFamiliarBrand: restaurantToEdit.isFamiliarBrand,
         priceMatches: restaurantToEdit.priceMatches,
+        pickupEnabled: restaurantToEdit.pickupEnabled,
       });
       setImagePreview(restaurantToEdit.logoUrl || "");
       setCreatedVendorInfo(null);
@@ -255,6 +258,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
         isFeatured: false,
         isFamiliarBrand: false,
         priceMatches: true,
+        pickupEnabled: true,
       });
       setImagePreview("");
     }
@@ -459,6 +463,7 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
           isFeatured: data.isFeatured,
           isFamiliarBrand: data.isFamiliarBrand,
           priceMatches: data.priceMatches,
+          pickupEnabled: data.pickupEnabled,
           ownerId: createdVendorUserId,
           ownerName: vendorFullName || "التاجر المعتمد",
         };
@@ -955,6 +960,19 @@ export const RestaurantFormModal: React.FC<RestaurantFormModalProps> = ({
                     <Switch
                       checked={watchIsOpen}
                       onCheckedChange={(val) => setValue("isOpen", val, { shouldDirty: true })}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between p-2.5 rounded-lg border bg-background min-w-0">
+                    <div>
+                      <p className="text-xs font-semibold">الاستلام من المطعم</p>
+                      <p className="text-xs text-muted-foreground">عند الإيقاف يصبح التوصيل إلزامياً. الطلبات الحالية لا تتأثر.</p>
+                    </div>
+                    <Switch
+                      aria-label="الاستلام من المطعم"
+                      checked={watchPickupEnabled}
+                      disabled={!canEditRestaurant}
+                      onCheckedChange={(val) => setValue("pickupEnabled", val, { shouldDirty: true })}
                     />
                   </div>
 

@@ -6,7 +6,8 @@ import {
 } from "../../../components/ui/card";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
-import { OrderStatusBadge, OrderLateBadge, isOrderLate } from "./OrderStatusBadge";
+import { OrderStatusBadge, OrderLateBadge, PickupBadge } from "./OrderStatusBadge";
+import { isOrderLate, isOrderUrgent } from "../orderRules";
 import { FilterBar } from "../../../components/shared/FilterBar";
 import { useRealtimeOrders } from "../hooks/useRealtimeOrders";
 import {
@@ -68,7 +69,8 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
   }, [liveOrders]);
 
   // Filtered orders list
-  const filteredOrders = useMemo(() => {
+  // بلا useMemo: التأخر يعتمد على الساعة لا على البيانات وحدها
+  const filteredOrders = (() => {
     let list = liveOrders;
 
     if (activeTab !== "all") {
@@ -81,7 +83,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
 
     // المتأخرة أولاً؛ sort مستقر فيبقى ترتيب الخادم داخل كل مجموعة
     return [...list].sort((a, b) => Number(isOrderLate(b)) - Number(isOrderLate(a)));
-  }, [liveOrders, activeTab, searchQuery]);
+  })();
 
   // Format relative minutes
   const getElapsedMinutes = (dateStr: string) => {
@@ -162,9 +164,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredOrders.map((order) => {
-            const isHighUrgency =
-              order.status === "pending" ||
-              (order.status === "preparing" && !order.driver_id);
+            const isHighUrgency = isOrderUrgent(order);
 
             return (
               <Card
@@ -188,6 +188,7 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <OrderStatusBadge status={order.status} />
+                    <PickupBadge order={order} />
                     <OrderLateBadge order={order} />
                   </div>
                 </CardHeader>
@@ -212,14 +213,16 @@ export const LiveOrdersBoard: React.FC<LiveOrdersBoardProps> = ({ initialSearch 
                   {/* Captain status and assignment */}
                   <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
                     <div className="min-w-0 truncate">
-                      {order.driver ? (
+                      {order.order_type === "pickup" ? (
+                        <span className="text-muted-foreground">استلام من المطعم</span>
+                      ) : order.driver ? (
                         <span className="text-foreground">الكابتن: {order.driver.full_name}</span>
                       ) : (
                         <span className="font-medium text-warning-strong">بانتظار كابتن</span>
                       )}
                     </div>
 
-                    {canAssignDriver && (
+                    {canAssignDriver && order.order_type !== "pickup" && (
                       <Button
                         variant="ghost"
                         size="sm"

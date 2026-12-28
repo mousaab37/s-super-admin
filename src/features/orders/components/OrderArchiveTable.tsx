@@ -6,7 +6,7 @@ import { fetchAllArchive } from "../fetchAllArchive";
 import { toCsv } from "../../../lib/csv";
 import { type ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../../../components/shared/DataTable";
-import { OrderStatusBadge } from "./OrderStatusBadge";
+import { OrderStatusBadge, PickupBadge } from "./OrderStatusBadge";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import {
@@ -23,6 +23,7 @@ import {
   useAssignDriver,
 } from "../hooks/useOrders";
 import { formatCurrency, formatDate } from "../../../lib/utils";
+import { isPaidAtPickup } from "../orderRules";
 import { useDebouncedValue } from "../../../lib/useDebouncedValue";
 import { OrderDetailsDialog } from "./OrderDetailsDialog";
 import { OrderStatusTransitionModal } from "./OrderStatusTransitionModal";
@@ -45,6 +46,7 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
     status: "all",
     paymentStatus: "all",
     restaurantId: "all",
+    orderType: "all",
     search: initialSearch,
     page: 1,
     pageSize: 10,
@@ -112,7 +114,7 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
           o.customer?.full_name || "",
           o.customer?.phone || "",
           ORDER_STATUS_LABELS_AR[o.status] ?? o.status,
-          PAYMENT_STATUS_LABELS_AR[o.payment_status] ?? o.payment_status,
+          isPaidAtPickup(o) ? "—" : PAYMENT_STATUS_LABELS_AR[o.payment_status] ?? o.payment_status,
           o.subtotal_amount,
           o.delivery_fee_amount,
           o.total_amount,
@@ -143,8 +145,11 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
         accessorKey: "order_number",
         header: "رقم الطلب",
         cell: ({ row }) => (
-          <span className="font-medium tabular-nums text-foreground" dir="ltr">
-            #{row.original.order_number}
+          <span className="inline-flex items-center gap-2">
+            <span className="font-medium tabular-nums text-foreground" dir="ltr">
+              #{row.original.order_number}
+            </span>
+            <PickupBadge order={row.original} />
           </span>
         ),
       },
@@ -193,7 +198,7 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-          <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {/* Search Input */}
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground">
@@ -208,6 +213,32 @@ export const OrderArchiveTable: React.FC<OrderArchiveTableProps> = ({ initialSea
                 }
                 className="h-9"
               />
+            </div>
+
+            {/* Order Type Filter */}
+            <div className="space-y-1">
+              <label className="text-xs text-muted-foreground">
+                نوع الطلب
+              </label>
+              <Select
+                value={filters.orderType || "all"}
+                onValueChange={(val) =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    orderType: val as OrderArchiveFilters["orderType"],
+                    page: 1,
+                  }))
+                }
+              >
+                <SelectTrigger className="h-9" aria-label="نوع الطلب">
+                  <SelectValue placeholder="الكل" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">الكل</SelectItem>
+                  <SelectItem value="delivery">توصيل</SelectItem>
+                  <SelectItem value="pickup">استلام</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             {/* Restaurant Filter */}

@@ -150,7 +150,10 @@ export function mapRowToOrder(row: any): Order {
     user_id: String(row.user_id || ""),
     restaurant_id: String(row.restaurant_id || ""),
     driver_id: row.driver_id ? String(row.driver_id) : null,
-    address_id: String(row.address_id || ""),
+    address_id: row.address_id ? String(row.address_id) : null,
+    order_type: row.order_type === "pickup" ? "pickup" : "delivery",
+    no_show_confirmed_at: row.no_show_confirmed_at ?? null,
+    stage_deadline_at: row.stage_deadline_at ?? null,
     coupon_id: row.coupon_id ? String(row.coupon_id) : null,
 
     subtotal_amount: Number(row.subtotal_amount || 0),
@@ -328,6 +331,11 @@ export const ordersApi = {
     }
     if (filters.paymentStatus && filters.paymentStatus !== "all") {
       query = query.eq("payment_status", filters.paymentStatus);
+      // طلب استلام مسلَّم دُفع نقده للمطعم وإن بقي pending
+      if (filters.paymentStatus === "pending") query = query.or("order_type.neq.pickup,status.neq.delivered");
+    }
+    if (filters.orderType && filters.orderType !== "all") {
+      query = query.eq("order_type", filters.orderType);
     }
     if (filters.restaurantId && filters.restaurantId !== "all") {
       query = query.eq("restaurant_id", filters.restaurantId);
