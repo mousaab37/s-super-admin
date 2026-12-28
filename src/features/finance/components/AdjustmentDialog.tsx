@@ -30,6 +30,10 @@ export interface AdjustmentDialogProps {
   accountType: LedgerAccountType;
   accountId: string;
   accountName: string;
+  initialAmount?: number;
+  initialOrderNumber?: string;
+  /** تنبيه يظهر داخل النموذج */
+  notice?: React.ReactNode;
 }
 
 type AdjustmentSide = "credit" | "debit";
@@ -45,12 +49,15 @@ const AdjustmentForm: React.FC<Omit<AdjustmentDialogProps, "open" | "accountName
   onClose,
   accountType,
   accountId,
+  initialAmount,
+  initialOrderNumber = "",
+  notice,
 }) => {
   const mutation = useAddAdjustment();
   const [side, setSide] = useState<AdjustmentSide>("credit");
-  const [amountText, setAmountText] = useState("");
+  const [amountText, setAmountText] = useState(initialAmount ? String(initialAmount) : "");
   const [reason, setReason] = useState("");
-  const [orderNumber, setOrderNumber] = useState("");
+  const [orderNumber, setOrderNumber] = useState(initialOrderNumber);
   const [isLookingUp, setIsLookingUp] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -109,6 +116,7 @@ const AdjustmentForm: React.FC<Omit<AdjustmentDialogProps, "open" | "accountName
       <p className="rounded-lg border border-border bg-warning-soft p-3 text-sm text-warning-strong">
         القيد اليدوي لا يُحذف. للتراجع أضف قيداً معاكساً
       </p>
+      {notice}
 
       <div className="space-y-1.5">
         <Label>نوع القيد</Label>

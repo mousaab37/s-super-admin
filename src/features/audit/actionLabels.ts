@@ -19,6 +19,7 @@ export const ACTION_LABELS_AR: Record<string, string> = {
   "order.status_changed": "تغيير حالة طلب",
   "order.driver_assigned": "تعيين كابتن",
   "order.payment_collected": "تأكيد تحصيل الدفع",
+  "order.no_show_confirmed": "تأكيد عدم حضور زبون",
   "driver.acceptance_reset": "تصفير نسبة قبول كابتن",
   "driver.rating_unblocked": "رفع حظر تقييم كابتن",
   "support.reply": "رد على تذكرة دعم",

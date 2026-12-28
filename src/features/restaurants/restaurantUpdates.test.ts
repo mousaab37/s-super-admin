@@ -21,6 +21,7 @@ const data: RestaurantFormData = {
   isFeatured: true,
   isFamiliarBrand: false,
   priceMatches: true,
+  pickupEnabled: true,
 };
 
 const build = (over: Partial<Parameters<typeof buildRestaurantUpdates>[0]> = {}) =>
@@ -58,6 +59,13 @@ describe("buildRestaurantUpdates", () => {
   it("sends the home-screen flags only with restaurants.edit", () => {
     expect(build({ dirty: { isFeatured: true } })).toEqual({ isFeatured: true });
     expect(build({ dirty: { isFeatured: true }, canEditRestaurant: false })).toEqual({});
+  });
+
+  it("sends pickup only when changed, and only with restaurants.edit", () => {
+    const off = { ...data, pickupEnabled: false };
+    expect(build({ data: off })).toEqual({});
+    expect(build({ data: off, dirty: { pickupEnabled: true } })).toEqual({ pickupEnabled: false });
+    expect(build({ data: off, dirty: { pickupEnabled: true }, canEditRestaurant: false })).toEqual({});
   });
 
   it("moves a thumbnail that mirrors the logo with an uploaded logo", () => {

@@ -12,6 +12,7 @@ import { Label } from "../../../components/ui/label";
 import { Input } from "../../../components/ui/input";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { ORDER_STATUS_LABELS_AR } from "../statusLabels";
+import { allowedNextStatuses } from "../orderRules";
 import type { Order, OrderStatus } from "../types";
 import { useAuthStore } from "../../../store/authStore";
 import { ShieldAlert, AlertTriangle } from "lucide-react";
@@ -32,18 +33,6 @@ interface OrderStatusTransitionModalProps {
 }
 
 
-const NEXT_STATUS_OPTIONS: Record<OrderStatus, OrderStatus[]> = {
-  pending: ["cancelled", "no_driver_found"],
-  accepted: [],
-  preparing: ["ready_for_pickup", "cancelled"],
-  ready_for_pickup: ["cancelled"],
-  out_for_delivery: ["delivered", "cancelled"],
-  delivered: [],
-  cancelled: [],
-  rejected: [],
-  no_driver_found: [],
-};
-
 export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProps> = ({
   order,
   isOpen,
@@ -62,7 +51,7 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
   // Reset state when modal opens with an order
   React.useEffect(() => {
     if (order) {
-      const allowed = NEXT_STATUS_OPTIONS[order.status] || [];
+      const allowed = allowedNextStatuses(order, false);
       setSelectedStatus(allowed[0] || "");
       setReason("");
       setIsForceOverride(false);
@@ -75,11 +64,7 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
   // الخادم يرفض أي خروج من «تم التوصيل» لأن قيوده المالية سُجّلت
   const isLocked = order.status === "delivered";
 
-  const allowedStatuses = isForceOverride
-    ? (Object.keys(ORDER_STATUS_LABELS_AR) as OrderStatus[]).filter(
-        (s) => s !== order.status && s !== "accepted"
-      )
-    : NEXT_STATUS_OPTIONS[order.status] || [];
+  const allowedStatuses = allowedNextStatuses(order, isForceOverride);
 
   const requiresReason =
     selectedStatus === "cancelled" ||
@@ -197,7 +182,9 @@ export const OrderStatusTransitionModal: React.FC<OrderStatusTransitionModalProp
               )}
               {order.status === "pending" && !isForceOverride && (
                 <p className="text-xs text-muted-foreground">
-                  الطلب يتأكّد تلقائياً حين يقبل المطعم وكابتن. يمكنك هنا إلغاؤه فقط.
+                  {order.order_type === "pickup"
+                    ? "الطلب يتأكّد تلقائياً حين يقبل المطعم. يمكنك هنا إلغاؤه فقط."
+                    : "الطلب يتأكّد تلقائياً حين يقبل المطعم وكابتن. يمكنك هنا إلغاؤه فقط."}
                 </p>
               )}
             </div>

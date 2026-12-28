@@ -13,7 +13,8 @@ import {
 import { Button } from "../../../components/ui/button";
 import { ReasonDialog } from "../../../components/shared/ReasonDialog";
 import { useApplyRestaurantCancelCharge, useMarkCustomerRefusal } from "../hooks/useOrders";
-import { OrderStatusBadge, OrderLateBadge } from "./OrderStatusBadge";
+import { OrderStatusBadge, OrderLateBadge, PickupBadge } from "./OrderStatusBadge";
+import { isPaidAtPickup } from "../orderRules";
 import { OrderMoneyBreakdown } from "./OrderMoneyBreakdown";
 import type { Order } from "../types";
 import { OFFER_RESPONSE_LABELS_AR, failureReasonLabel } from "../statusLabels";
@@ -59,12 +60,15 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
   const { user } = useAuthStore();
   const canChangeStatus = hasPermission(user, "orders.change_status");
   const canManageFinance = hasPermission(user, "finance.manage");
-  const canAssignDriver = hasPermission(user, "orders.assign_driver");
+  const canAssignDriverPermission = hasPermission(user, "orders.assign_driver");
   const [exception, setException] = useState<"refusal" | "cancel_charge" | null>(null);
   const refusal = useMarkCustomerRefusal();
   const cancelCharge = useApplyRestaurantCancelCharge();
 
   if (!order) return null;
+
+  const isPickup = order.order_type === "pickup";
+  const canAssignDriver = canAssignDriverPermission && !isPickup;
 
   const canMarkRefusal = canChangeStatus && order.status === "out_for_delivery";
   const canChargeRestaurant =
@@ -129,13 +133,14 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                 </Link>
               )}
               <OrderStatusBadge status={order.status} />
+              <PickupBadge order={order} />
               <OrderLateBadge order={order} />
               {order.payment_status === "collected" ? (
                 <Badge variant="success">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   تم تحصيل النقد
                 </Badge>
-              ) : (
+              ) : isPaidAtPickup(order) ? null : (
                 <Badge variant="warning">
                   <AlertCircle className="w-3.5 h-3.5" />
                   النقد معلق (لم يُحصّل)
@@ -147,7 +152,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
 
         <div className="space-y-6 py-2">
           {/* Main Info 3-Column Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className={`grid grid-cols-1 gap-3 ${isPickup ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
             {/* Customer Box */}
             <div className="p-3.5 rounded-lg border bg-muted/20 space-y-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
@@ -168,29 +173,36 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                   <span>—</span>
                 )}
               </div>
-              <div className="text-xs text-muted-foreground pt-1 border-t flex items-start gap-1">
-                <MapPin className="w-3.5 h-3.5 shrink-0 text-muted-foreground mt-0.5" />
-                <div className="space-y-0.5">
-                  <span>{addressText || "—"}</span>
-                  {hasCoords && (
-                    <a
-                      href={`https://www.google.com/maps?q=${order.address!.latitude},${order.address!.longitude}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block text-primary hover:underline"
-                    >
-                      فتح في الخريطة
-                    </a>
-                  )}
+              {isPickup ? (
+                <div className="text-xs text-muted-foreground pt-1 border-t flex items-start gap-1">
+                  <MapPin className="w-3.5 h-3.5 shrink-0 text-muted-foreground mt-0.5" />
+                  <span>استلام من المطعم</span>
                 </div>
-              </div>
+              ) : (
+                <div className="text-xs text-muted-foreground pt-1 border-t flex items-start gap-1">
+                  <MapPin className="w-3.5 h-3.5 shrink-0 text-muted-foreground mt-0.5" />
+                  <div className="space-y-0.5">
+                    <span>{addressText || "—"}</span>
+                    {hasCoords && (
+                      <a
+                        href={`https://www.google.com/maps?q=${order.address!.latitude},${order.address!.longitude}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block text-primary hover:underline"
+                      >
+                        فتح في الخريطة
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Restaurant Box */}
             <div className="p-3.5 rounded-lg border bg-muted/20 space-y-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                 <UtensilsCrossed className="w-4 h-4 text-primary" />
-                <span>المطعم والفرع</span>
+                <span>{isPickup ? "الاستلام من" : "المطعم والفرع"}</span>
               </div>
               <div className="font-semibold text-sm">{order.restaurant?.restaurant_name}</div>
               <div dir="ltr" className="text-xs text-muted-foreground flex items-center gap-1">
@@ -208,6 +220,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
             </div>
 
             {/* Courier / Driver Box */}
+            {!isPickup && (
             <div className="p-3.5 rounded-lg border border-border bg-card space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
@@ -248,6 +261,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
                 </div>
               )}
             </div>
+            )}
           </div>
 
           {/* Failure reason */}
@@ -267,7 +281,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
           {order.status === "pending" && (
             <div className="p-3 rounded-lg border border-warning/20 bg-warning/5 text-xs text-warning-strong">
               {order.restaurant_accepted_at
-                ? `قبل المطعم في ${formatDate(order.restaurant_accepted_at)}، بانتظار كابتن`
+                ? `قبل المطعم في ${formatDate(order.restaurant_accepted_at)}${isPickup ? "" : "، بانتظار كابتن"}`
                 : "بانتظار رد المطعم"}
             </div>
           )}
@@ -404,7 +418,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
 
         <DialogFooter className="gap-2 border-t pt-3 flex-wrap">
           {/* Admin Payment Collection Action */}
-          {canManageFinance && order.payment_status === "pending" && order.status === "delivered" && (
+          {canManageFinance && order.payment_status === "pending" && order.status === "delivered" && !isPickup && (
             <Button
               variant="outline"
               size="sm"

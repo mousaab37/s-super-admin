@@ -27,6 +27,7 @@ export type AssignDriverPayload = z.infer<typeof assignDriverSchema>;
 
 export interface OrderArchiveFilters {
   restaurantId?: string;
+  orderType?: Order["order_type"] | "all";
   status?: OrderStatus | "all";
   paymentStatus?: PaymentStatus | "all";
   startDate?: string;

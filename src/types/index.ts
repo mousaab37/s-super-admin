@@ -130,6 +130,7 @@ export interface Restaurant {
   isFamiliarBrand: boolean;
   priceMatches: boolean; // admin-set: menu prices match real prices
   isActive: boolean;
+  pickupEnabled: boolean;
   isApproved: boolean;
   createdAt: string;
   openingHours?: RestaurantOpeningHour[];

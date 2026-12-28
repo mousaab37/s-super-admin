@@ -18,6 +18,8 @@ import {
 } from "../components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../components/ui/sheet";
 import { FilterBar } from "../components/shared/FilterBar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import { NoShowTable } from "../features/noShow/NoShowTable";
 import { DEFAULT_RPC_ERROR } from "../lib/http/rpcErrorMap";
 import { useCan } from "../lib/roles";
 import { formatCurrency, formatDate } from "../lib/utils";
@@ -170,9 +172,12 @@ interface BlockTarget {
 
 export const ClientsPage: React.FC = () => {
   const canToggle = useCan("customers.toggle_active");
+  const canViewOrders = useCan("orders.view");
   const [searchParams, setSearchParams] = useSearchParams();
   const filterParam = searchParams.get("filter");
   const filter: CustomerFilter = filterParam === "blocked" || filterParam === "refusals" ? filterParam : "all";
+
+  const tab = canViewOrders && searchParams.get("tab") === "no-show" ? "no-show" : "customers";
 
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -298,73 +303,86 @@ export const ClientsPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader title="العملاء" />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-          <Input
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="ابحث بالاسم أو الهاتف..."
-            className="ps-9 pe-3 h-9"
-          />
-        </div>
-        <FilterBar
-          value={filter}
-          onChange={changeFilter}
-          ariaLabel="تصفية الزبائن"
-          options={FILTERS.map((f) => ({ id: f.value, label: f.label }))}
-        />
-      </div>
-
-      {isError ? (
-        <ErrorState
-          title="تعذّر تحميل الزبائن"
-          description={error instanceof Error ? error.message : undefined}
-          retryLabel="إعادة المحاولة"
-          onRetry={() => refetch()}
-        />
-      ) : (
-        <>
-          <DataTable
-            columns={columns}
-            data={data?.rows ?? []}
-            isLoading={isLoading}
-            enableGlobalFilter={false}
-            hidePagination
-            initialPageSize={PAGE_SIZE}
-            onRowClick={(row) => setSelectedId(row.id)}
-            getRowLabel={(row) => row.full_name ?? row.phone ?? ""}
-            emptyTitle="لا يوجد زبائن"
-          />
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>
-              {total} زبون · صفحة {page + 1} من {pageCount}
-            </span>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={page === 0 || isFetching}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-              >
-                <ChevronRight className="h-4 w-4" />
-                السابق
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={page + 1 >= pageCount || isFetching}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                التالي
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
+      <Tabs value={tab} onValueChange={(v) => setSearchParams(v === "no-show" ? { tab: v } : {}, { replace: true })}>
+        {canViewOrders && (
+          <TabsList>
+            <TabsTrigger value="customers">الزبائن</TabsTrigger>
+            <TabsTrigger value="no-show">عدم الحضور</TabsTrigger>
+          </TabsList>
+        )}
+        <TabsContent value="customers" className="space-y-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <Input
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="ابحث بالاسم أو الهاتف..."
+                className="ps-9 pe-3 h-9"
+              />
             </div>
+            <FilterBar
+              value={filter}
+              onChange={changeFilter}
+              ariaLabel="تصفية الزبائن"
+              options={FILTERS.map((f) => ({ id: f.value, label: f.label }))}
+            />
           </div>
-        </>
-      )}
+
+          {isError ? (
+            <ErrorState
+              title="تعذّر تحميل الزبائن"
+              description={error instanceof Error ? error.message : undefined}
+              retryLabel="إعادة المحاولة"
+              onRetry={() => refetch()}
+            />
+          ) : (
+            <>
+              <DataTable
+                columns={columns}
+                data={data?.rows ?? []}
+                isLoading={isLoading}
+                enableGlobalFilter={false}
+                hidePagination
+                initialPageSize={PAGE_SIZE}
+                onRowClick={(row) => setSelectedId(row.id)}
+                getRowLabel={(row) => row.full_name ?? row.phone ?? ""}
+                emptyTitle="لا يوجد زبائن"
+              />
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  {total} زبون · صفحة {page + 1} من {pageCount}
+                </span>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={page === 0 || isFetching}
+                    onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                    السابق
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={page + 1 >= pageCount || isFetching}
+                    onClick={() => setPage((p) => p + 1)}
+                  >
+                    التالي
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+        </TabsContent>
+        <TabsContent value="no-show">
+          <NoShowTable />
+        </TabsContent>
+      </Tabs>
 
       <Sheet open={Boolean(selectedId)} onOpenChange={(open) => !open && setSelectedId(null)}>
         <SheetContent side="end" className="w-full sm:max-w-xl overflow-y-auto">

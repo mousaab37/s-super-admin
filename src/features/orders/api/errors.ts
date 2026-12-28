@@ -1,3 +1,5 @@
+export const ALREADY_CONFIRMED_MESSAGE = "أكّدها موظف آخر";
+
 const RPC_ERROR_MESSAGES: Array<[string, string]> = [
   ["FORBIDDEN", "ليست لديك صلاحية لهذه العملية"],
   ["ORDER_NOT_FOUND", "الطلب غير موجود"],
@@ -14,6 +16,8 @@ const RPC_ERROR_MESSAGES: Array<[string, string]> = [
   ["ALREADY_COLLECTED", "تم تأكيد تحصيل هذا الطلب مسبقاً"],
   ["ALREADY_CHARGED", "تم تحميل المطعم لهذا الطلب من قبل"],
   ["ORDER_NOT_CANCELLED", "هذا الإجراء للطلبات الملغاة أو المرفوضة فقط"],
+  ["ALREADY_CONFIRMED", ALREADY_CONFIRMED_MESSAGE],
+  ["NOT_PICKUP", "هذا الطلب ليس طلب استلام"],
 ];
 
 import { DEFAULT_RPC_ERROR } from "../../../lib/http/rpcErrorMap";

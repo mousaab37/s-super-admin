@@ -22,6 +22,8 @@ export const FAILURE_REASON_LABELS_AR: Record<string, string> = {
   admin_cancelled: "ألغته الإدارة",
   customer_refused: "رفض الزبون الاستلام",
   restaurant_cancelled: "ألغاه المطعم بعد القبول",
+  customer_no_show: "لم يحضر الزبون",
+  pickup_expired: "انتهت مهلة الاستلام",
 };
 
 export function failureReasonLabel(code: string | null | undefined): string | null {

@@ -21,6 +21,7 @@ export interface SupabaseRestaurantRow {
   is_featured?: boolean | null;
   is_familiar_brand?: boolean | null;
   price_matches?: boolean | null;
+  pickup_enabled?: boolean | null;
   is_active?: boolean | null;
   created_at?: string | null;
   owner_id?: string | null;
@@ -51,6 +52,7 @@ export function mapRowToRestaurant(row: SupabaseRestaurantRow): Restaurant {
     isFeatured: row.is_featured ?? false,
     isFamiliarBrand: row.is_familiar_brand ?? false,
     priceMatches: row.price_matches ?? true,
+    pickupEnabled: row.pickup_enabled ?? true,
     isActive: row.is_active ?? true,
     isApproved: true,
     createdAt: row.created_at || new Date().toISOString(),
@@ -190,6 +192,9 @@ export const restaurantsSupabaseApi = {
         is_active: payload.isActive ?? true,
       };
 
+      // الافتراضي في القاعدة true؛ لا نرسل العمود إلا عند الإيقاف
+      if (payload.pickupEnabled === false) insertData.pickup_enabled = false;
+
       if (ownerUuid && isUuid(ownerUuid)) {
         insertData.owner_id = ownerUuid;
       }
@@ -236,6 +241,7 @@ export const restaurantsSupabaseApi = {
       if (updates.isFamiliarBrand !== undefined)
         updateData.is_familiar_brand = updates.isFamiliarBrand;
       if (updates.priceMatches !== undefined) updateData.price_matches = updates.priceMatches;
+      if (updates.pickupEnabled !== undefined) updateData.pickup_enabled = updates.pickupEnabled;
       if (updates.isActive !== undefined) updateData.is_active = updates.isActive;
 
       const { data, error } = await supabase
