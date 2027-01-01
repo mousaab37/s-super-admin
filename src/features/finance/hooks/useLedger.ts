@@ -40,6 +40,16 @@ export function useSettlements(filter: SettlementFilter = {}, enabled = true, re
   });
 }
 
+/** بلاغات رفض الزبون بانتظار الموافقة على تعويض الكابتن. */
+export function usePendingRefusals(enabled = true, refetchInterval?: number) {
+  return useQuery({
+    queryKey: ledgerKeys.pendingRefusals(),
+    queryFn: () => ledgerApi.listPendingRefusals(),
+    enabled,
+    refetchInterval,
+  });
+}
+
 /** ربح المنصة للفترة من دفتر السيرفر (المفتاح يتضمن الفترة فيُعاد الجلب عند تغييرها). */
 export function usePlatformProfit(range: ProfitRange, enabled = true) {
   return useQuery({
@@ -87,6 +97,11 @@ export function useRecordSettlement() {
 export function useReviewSettlement() {
   const invalidate = useInvalidateLedger();
   return useMutation({ mutationFn: ledgerApi.reviewSettlement, onSettled: invalidate });
+}
+
+export function useReviewRefusal() {
+  const invalidate = useInvalidateLedger();
+  return useMutation({ mutationFn: ledgerApi.reviewRefusal, onSettled: invalidate });
 }
 
 export function useAddAdjustment() {

@@ -18,6 +18,8 @@ import type {
   PlatformProfitReport,
   ProfitRange,
   RecordSettlementInput,
+  RefusalRow,
+  ReviewRefusalInput,
   ReviewSettlementInput,
   SettlementDirection,
   SettlementFilter,
@@ -39,6 +41,8 @@ const LEDGER_ERROR_MESSAGES: RpcErrorMessages = [
   ["ACCOUNT_NOT_FOUND", "الحساب غير موجود"],
   ["SETTLEMENT_NOT_FOUND", "طلب التسوية غير موجود"],
   ["SETTLEMENT_NOT_PENDING", "تمت مراجعة هذا الطلب من قبل"],
+  ["ALREADY_CONFIRMED", "تمت مراجعة هذا التعويض من قبل"],
+  ["INVALID_TRANSITION", "تغيّرت حالة الطلب، ولم يعد مرفوضاً من الزبون"],
   ["INVALID_ACCOUNT_TYPE", "نوع الحساب غير صالح"],
   ["SETTLEMENT_BY_PARTY_ONLY", "سداد الدين يُرسله المطعم أو الكابتن، والإدارة تقبله من طلبات التسوية"],
 ];
@@ -348,6 +352,45 @@ export const ledgerApi = {
   async reviewSettlement(input: ReviewSettlementInput): Promise<void> {
     const { error } = await supabase.rpc("admin_review_settlement", {
       p_settlement_id: input.settlementId,
+      p_approve: input.approve,
+      p_reason: input.reason || null,
+    });
+    if (error) throw mapLedgerRpcError(error, LEDGER_ACTION_ERROR);
+  },
+
+  /** بلاغات رفض الزبون التي لم يُراجَع تعويضها، والأقدم أولاً. */
+  async listPendingRefusals(): Promise<RefusalRow[]> {
+    const { data, error } = await supabase
+      .from("orders")
+      .select(
+        "id, order_number, cancel_reason, updated_at, pickup_payment_amount, driver_payout_amount, driver:profiles!orders_driver_id_fkey(full_name, phone)",
+      )
+      .eq("status", "cancelled")
+      .eq("failure_reason", "customer_refused")
+      .is("refusal_reviewed_at", null)
+      .order("updated_at");
+    if (error) throw mapLedgerRpcError(error);
+
+    return ((data ?? []) as any[]).map((row) => {
+      const pickup = toNumber(row.pickup_payment_amount);
+      const payout = toNumber(row.driver_payout_amount);
+      return {
+        id: String(row.id),
+        order_number: String(row.order_number ?? ""),
+        driver_name: row.driver?.full_name ?? "—",
+        driver_phone: row.driver?.phone ?? null,
+        pickup_payment: pickup,
+        driver_payout: payout,
+        amount: pickup + payout,
+        reason: row.cancel_reason ?? null,
+        reported_at: String(row.updated_at),
+      };
+    });
+  },
+
+  async reviewRefusal(input: ReviewRefusalInput): Promise<void> {
+    const { error } = await supabase.rpc("admin_review_refusal", {
+      p_order_id: input.orderId,
       p_approve: input.approve,
       p_reason: input.reason || null,
     });

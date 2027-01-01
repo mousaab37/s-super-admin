@@ -46,7 +46,7 @@ import {
 import { useUIStore } from "../../store/uiStore";
 import { useAuthStore } from "../../store/authStore";
 import { hasPermission } from "../../lib/roles";
-import { useDebtOverview, useSettlements } from "../../features/finance/hooks/useLedger";
+import { useDebtOverview, usePendingRefusals, useSettlements } from "../../features/finance/hooks/useLedger";
 import { useRefusalCustomers } from "../../features/users/hooks/useRefusals";
 import { Button } from "../ui/button";
 import {
@@ -451,6 +451,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
   const canViewFinance = hasPermission(user, "finance.view");
   const canViewCustomers = hasPermission(user, "customers.view");
   const pendingSettlements = useSettlements({ status: "pending" }, canViewFinance, 60_000).data?.length ?? 0;
+  const pendingRefusals = usePendingRefusals(canViewFinance, 60_000).data?.length ?? 0;
   const overLimitCount =
     useDebtOverview(canViewFinance).data?.filter((row) => row.level === "over").length ?? 0;
   const blockedCustomers =
@@ -458,7 +459,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
   const itemBadge = (item: NavItemConfig) =>
     item.id === "clients" ? blockedCustomers || undefined : item.badge;
   const childBadge = (child: NavChildItemConfig) => {
-    if (child.id === "settlement-requests") return pendingSettlements || undefined;
+    if (child.id === "settlement-requests") return pendingSettlements + pendingRefusals || undefined;
     if (child.id === "debt-overview") return overLimitCount || undefined;
     return child.badge;
   };
