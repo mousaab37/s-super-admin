@@ -483,7 +483,7 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
         open={exception === "refusal"}
         onClose={() => setException(null)}
         title="رفض الزبون الاستلام"
-        description="سيُلغى الطلب، ويُعوَّض الكابتن بدفعة الاستلام ومستحقه، ويُحسب رفض على الزبون. لا يمكن التراجع"
+        description="سيُلغى الطلب، ويُحسب رفض على الزبون، ويُعوَّض الكابتن بدفعة الاستلام ومستحقه. إن لم تكن لديك صلاحية المالية فالتعويض ينتظر موافقتها. لا يمكن التراجع"
         confirmLabel="تسجيل الرفض"
         isPending={refusal.isPending}
         onSubmit={submitException}

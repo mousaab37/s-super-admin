@@ -16,6 +16,8 @@ export const ACTION_LABELS_AR: Record<string, string> = {
   customer_blocked: "منع زبون من الطلب",
   customer_unblocked: "رفع منع زبون",
   customer_refusal: "تسجيل رفض استلام",
+  refusal_approved: "الموافقة على تعويض رفض استلام",
+  refusal_rejected: "رفض تعويض رفض استلام",
   "order.status_changed": "تغيير حالة طلب",
   "order.driver_assigned": "تعيين كابتن",
   "order.payment_collected": "تأكيد تحصيل الدفع",

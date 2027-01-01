@@ -189,3 +189,22 @@ export interface CampaignCostRow {
   used_count: number;
   spent_amount: number;
 }
+
+/** بلاغ رفض استلام ينتظر الموافقة على تعويض الكابتن */
+export interface RefusalRow {
+  id: string;
+  order_number: string;
+  driver_name: string;
+  driver_phone: string | null;
+  pickup_payment: number;
+  driver_payout: number;
+  amount: number;
+  reason: string | null;
+  reported_at: string;
+}
+
+export interface ReviewRefusalInput {
+  orderId: string;
+  approve: boolean;
+  reason?: string;
+}
