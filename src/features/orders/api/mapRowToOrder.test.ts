@@ -12,6 +12,13 @@ describe("mapRowToOrder", () => {
     });
   });
 
+  it("ينقل ملاحظتي المطعم والكابتن مع فاصل الأسطر، والفارغ null", () => {
+    expect(mapRowToOrder({ id: 1, restaurant_note: "سطر\nسطر", driver_note: "" })).toMatchObject({
+      restaurant_note: "سطر\nسطر",
+      driver_note: null,
+    });
+  });
+
   it("يُبقي مسافة العرض وحلقته", () => {
     const offer = { id: 1, driver_id: 2, response: "pending", distance_km: "1.4", ring: 2 };
     const empty = { id: 3, driver_id: 4, response: "expired", distance_km: null, ring: null };

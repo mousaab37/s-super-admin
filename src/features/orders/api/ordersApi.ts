@@ -171,6 +171,8 @@ export function mapRowToOrder(row: any): Order {
     status: (row.status as OrderStatus) || "pending",
 
     note: row.note || null,
+    restaurant_note: row.restaurant_note || null,
+    driver_note: row.driver_note || null,
     driver_accept_deadline: row.driver_accept_deadline || null,
     estimated_prep_time_minutes: toNumberOrNull(row.estimated_prep_time_minutes),
     failure_reason: row.failure_reason ?? null,

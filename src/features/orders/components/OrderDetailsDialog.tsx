@@ -286,17 +286,23 @@ export const OrderDetailsDialog: React.FC<OrderDetailsDialogProps> = ({
             </div>
           )}
 
-          {/* Customer Note if exists */}
-          {order.note && (
-            <div className="p-3 rounded-lg border border-warning/20 bg-warning/5 text-xs flex items-start gap-2">
-              <FileText className="w-4 h-4 text-warning-strong shrink-0 mt-0.5" />
-              <div>
-                <span className="font-semibold text-warning-strong">
-                  ملاحظة الزبون:{" "}
-                </span>
-                <span className="text-muted-foreground">{order.note}</span>
+          {/* Customer notes, each in its own box */}
+          {[
+            { label: "ملاحظة الزبون", text: order.note },
+            { label: "ملاحظة للمطعم", text: order.restaurant_note, className: "whitespace-pre-line" },
+            { label: "تعليمات للكابتن", text: isPickup ? null : order.driver_note, className: "whitespace-pre-line" },
+          ].map(({ label, text, className = "" }) =>
+            text ? (
+              <div key={label} className="p-3 rounded-lg border border-warning/20 bg-warning/5 text-xs flex items-start gap-2">
+                <FileText className="w-4 h-4 text-warning-strong shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-semibold text-warning-strong">
+                    {label}:{" "}
+                  </span>
+                  <span className={`text-muted-foreground ${className}`}>{text}</span>
+                </div>
               </div>
-            </div>
+            ) : null
           )}
 
           {/* Order Items Table */}

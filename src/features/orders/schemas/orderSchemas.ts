@@ -156,6 +156,8 @@ export const orderSchema = z.object({
   status: orderStatusSchema.default("pending"),
 
   note: z.string().nullable().optional(),
+  restaurant_note: z.string().nullable().optional(),
+  driver_note: z.string().nullable().optional(),
   driver_accept_deadline: z.string().nullable().optional(),
   estimated_prep_time_minutes: z.number().nullable().optional(),
   failure_reason: z.string().nullable().optional(),
